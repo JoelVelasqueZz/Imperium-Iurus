@@ -383,8 +383,16 @@ export async function puedeGestionarCita(personal: Personal, cita: { solicitud_i
 
 // ─── Actividades, tareas y plazos ───────────────────────────────────────────
 
-/** Asistencia nunca crea ni recibe actividades jurídicas (es_juridica). */
+/**
+ * Asistencia nunca crea ni recibe actividades jurídicas. «Jurídica» = `es_juridica` O `es_plazo_juridico`
+ * (ver `esActividadJuridica`): un plazo jurídico lo es siempre, aunque llegue con `es_juridica: false`.
+ * Quien no las recibe debe filtrar AMBAS columnas en la consulta.
+ */
 export const recibeJuridicas = (rol: Rol) => rol !== 'asistencia'
+
+/** Una actividad es jurídica si está marcada así o si es un plazo jurídico (R-41). */
+export const esActividadJuridica = (a: { es_juridica: boolean; es_plazo_juridico: boolean }) =>
+  a.es_juridica || a.es_plazo_juridico
 
 /** Cronología según el nivel: completa, sin jurídicas (asistencia) o solo lo propio (externo). */
 export function cronologiaDe(nivel: NivelVista | null): 'completa' | 'sin_juridico' | 'propia' | null {
@@ -406,7 +414,7 @@ export function puedeCrearActividad(
   a: { tipo: string; es_juridica: boolean; es_plazo_juridico: boolean },
 ): boolean {
   if (!nivel || nivel === 'resumen') return false
-  const juridica = a.es_juridica || a.es_plazo_juridico
+  const juridica = esActividadJuridica(a)
   switch (personal.rol) {
     case 'direccion':
     case 'coordinacion':

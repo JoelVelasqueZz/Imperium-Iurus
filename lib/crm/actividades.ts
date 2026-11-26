@@ -10,7 +10,7 @@ import type { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { esTablaAusente, jsonError, respuestaErrorBD } from '@/lib/crm/errores'
 import {
-  CrmNoDisponibleError, categoriaAlcance, cronologiaDe, esMiembroActivo, esTitularActivo, puedeActuarSobreTarea, puedeCrearActividad,
+  CrmNoDisponibleError, categoriaAlcance, cronologiaDe, esActividadJuridica, esMiembroActivo, esTitularActivo, puedeActuarSobreTarea, puedeCrearActividad,
   puedeSerResponsable, puedeVerSolicitud, recibeJuridicas, veActividadesSinCaso, veTareasDeSusCasos, type AccionTarea, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
 import { alcancesDe } from '@/lib/crm/visibilidad'
@@ -77,6 +77,17 @@ function lanzar(contexto: string, error: { code?: string }): never {
 
 /** Combina varias condiciones OR con AND en un solo filtro (igual que `aplicarAlcance`). */
 type ConOr = { or: (f: string) => unknown }
+type ConEq = { eq: (columna: string, valor: boolean) => unknown }
+
+/**
+ * Deja fuera las actividades jurídicas EN la consulta: `es_juridica` y también `es_plazo_juridico`
+ * (un plazo jurídico es jurídico aunque `es_juridica` sea false). Para quien no `recibeJuridicas`.
+ */
+export function sinJuridicas<Q>(q: Q): Q {
+  const c = q as unknown as ConEq
+  return (c.eq('es_juridica', false) as ConEq).eq('es_plazo_juridico', false) as Q
+}
+
 function combinarOr<Q>(q: Q, ors: string[]): Q {
   if (ors.length === 0) return q
   const c = q as unknown as ConOr
@@ -160,7 +171,7 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(pag.limite + 1)
-  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = q.eq('es_juridica', false)
+  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = sinJuridicas(q)
   const ors: string[] = []
   if (modo === 'propia') ors.push(`responsable_id.eq.${personal.id},autor_id.eq.${personal.user_id ?? UUID_NULO}`)
   if (cursor) ors.push(`created_at.lt.${cursor.marca},and(created_at.eq.${cursor.marca},id.lt.${cursor.id})`)
@@ -222,7 +233,7 @@ export async function bandejaTareas(personal: Personal, f: {
       .select(soloContar ? 'id' : COLUMNAS_ACTIVIDAD, soloContar ? { count: 'exact', head: true } : { count: 'exact' })
       .eq('tipo', 'tarea')
     if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
-    if (!recibeJuridicas(personal.rol)) q = q.eq('es_juridica', false)
+    if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
     const ors = [...vis]
     if (seg === 'A') q = q.eq('es_plazo_juridico', true).not('plazo_verificado_at', 'is', null)
     if (seg === 'B') ors.push('es_plazo_juridico.eq.false,plazo_verificado_at.is.null')
@@ -324,7 +335,8 @@ export async function crearActividad(personal: Personal, d: ActividadCrear): Pro
   if (c.estado === 'cerrada') return fallo(jsonError(409, 'Caso cerrado — solo lectura'))
 
   const esTarea = d.tipo === 'tarea'
-  const juridica = d.es_juridica || d.es_plazo_juridico
+  // Un plazo jurídico es siempre jurídico: se guarda con es_juridica = true aunque llegue en false.
+  const juridica = esActividadJuridica(d)
   if (!puedeCrearActividad(personal, nivel, { tipo: d.tipo, es_juridica: d.es_juridica, es_plazo_juridico: d.es_plazo_juridico })) {
     return fallo(jsonError(403, juridica && !recibeJuridicas(personal.rol)
       ? 'Asistencia no registra notas ni plazos jurídicos'
@@ -338,7 +350,7 @@ export async function crearActividad(personal: Personal, d: ActividadCrear): Pro
     canal: d.canal ?? null,
     descripcion: d.descripcion,
     resultado: d.resultado ?? null,
-    es_juridica: d.es_juridica,
+    es_juridica: juridica,
     autor_id: personal.user_id,
   }
   if (esTarea) {
@@ -363,7 +375,7 @@ export async function crearActividad(personal: Personal, d: ActividadCrear): Pro
       entidad: 'crm_actividades',
       entidadId: id,
       despues: {
-        solicitud_id: c.id, tipo: d.tipo, canal: d.canal ?? null, es_juridica: d.es_juridica,
+        solicitud_id: c.id, tipo: d.tipo, canal: d.canal ?? null, es_juridica: juridica,
         ...(esTarea ? { responsable_id: d.responsable_id, vence_at: fila.vence_at, es_plazo_juridico: d.es_plazo_juridico } : {}),
       },
     })
@@ -393,7 +405,7 @@ export async function actualizarTarea(personal: Personal, id: string, cambio: Ca
     : (veActividadesSinCaso(personal.rol) ? 'completo' : null)
   const modo = cronologiaDe(nivel)
   const propia = a.responsable_id === personal.id || (!!personal.user_id && a.autor_id === personal.user_id)
-  if (!modo || (a.es_juridica && !recibeJuridicas(personal.rol)) || (modo === 'propia' && !propia)) {
+  if (!modo || (esActividadJuridica(a) && !recibeJuridicas(personal.rol)) || (modo === 'propia' && !propia)) {
     return fallo(jsonError(404, 'No encontrado'))
   }
   if (a.tipo !== 'tarea') return fallo(jsonError(422, 'Solo las tareas cambian de estado.'))
@@ -439,7 +451,7 @@ export async function actualizarTarea(personal: Personal, id: string, cambio: Ca
       if (cambio.responsable_id && cambio.responsable_id !== a.responsable_id) {
         if (!c) campos.responsable_id = 'Esta tarea no pertenece a un caso'
         else {
-          const errResp = await validarResponsable(cambio.responsable_id, c, a.es_juridica || a.es_plazo_juridico)
+          const errResp = await validarResponsable(cambio.responsable_id, c, esActividadJuridica(a))
           if (errResp) campos.responsable_id = errResp
           else {
             cambios.responsable_id = cambio.responsable_id
@@ -506,7 +518,7 @@ export async function contarVencimientos(personal: Personal, modo: 'mias' | 'tod
   const en7 = new Date(ahora.getTime() + 7 * 86_400_000).toISOString()
   const base = () => {
     let q = supabase.from('crm_actividades').select('id', { count: 'exact', head: true }).eq('tipo', 'tarea').eq('estado_tarea', 'pendiente')
-    if (!recibeJuridicas(personal.rol)) q = q.eq('es_juridica', false)
+    if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
     return combinarOr(q, vis)
   }
   const [vencidas, proximas] = await Promise.all([

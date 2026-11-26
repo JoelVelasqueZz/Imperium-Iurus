@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { esTablaAusente } from '@/lib/crm/errores'
 import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, type Alcance } from '@/lib/crm/visibilidad'
-import { bandejaTareas, contarVencimientos } from '@/lib/crm/actividades'
+import { bandejaTareas, contarVencimientos, sinJuridicas } from '@/lib/crm/actividades'
 import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
 import { TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
@@ -64,7 +64,7 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
     .eq('estado_tarea', 'pendiente')
     .order('vence_at', { ascending: true })
     .limit(50)
-  if (!recibeJuridicas(personal.rol)) qTareas = qTareas.eq('es_juridica', false)
+  if (!recibeJuridicas(personal.rol)) qTareas = sinJuridicas(qTareas)
 
   const { data: tareas, error: errTareas } = await qTareas
   if (errTareas) {
