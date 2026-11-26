@@ -42,6 +42,23 @@ Crear las cuentas en Supabase Auth (correo + contraseña de prueba, **nunca** la
 | `asociado2@prueba.test` | Asociado | Abogado, habilitación verificada, capacidad 5 | Suplente; no ve el caso hasta activarse |
 | `externo@prueba.test` | Externo | Perito, acuerdo de confidencialidad firmado | Vista reducida |
 
+### Preparar un abogado de prueba (mientras la invitación por correo no esté habilitada)
+
+Solo en la base de pruebas. Usa los marcadores `<correo>` e `<id ficha>`; no escribas correos ni ids reales en este documento.
+
+1. Crear la ficha desde `/admin/crm/usuarios/nuevo` con rol **Asociado** y **Es abogado/a**. El sistema avisa: «Ficha creada… la persona todavía no tiene cuenta de acceso».
+2. En Supabase: Authentication → Users → Add user, con el mismo correo y **Auto Confirm User**.
+3. Enlazar la cuenta con la ficha:
+   ```sql
+   update public.crm_personal set user_id = (select id from auth.users where email = '<correo>') where id = '<id ficha>';
+   ```
+4. Poner la marca de rol que usa el middleware (`lib/crm/roles.ts`, `rolAMetadata`):
+   ```sql
+   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"asociado"}'::jsonb where email = '<correo>';
+   ```
+   Sin esta marca, el login se queda en «Verificando…» porque el middleware redirige de vuelta a `/admin/login`. Después hay que iniciar sesión de nuevo.
+5. En Personal → Editar ficha: matrícula y «Habilitación profesional verificada» (sin ellas no puede ser titular ni aparece en «Proponer equipo»). Opcional: «Titular de referencia» en el área del caso, para que salga como sugerencia.
+
 Datos para las pruebas:
 
 - **Catálogo:** al menos 2 áreas y 2 servicios activos por área.
