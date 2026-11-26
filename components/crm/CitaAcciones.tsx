@@ -18,6 +18,10 @@ export type CitaAccionable = {
   abogado: string | null
   /** El servidor ya decidió si esta persona puede gestionar la cita. */
   gestionable: boolean
+  /** Quien mira puede abrir el caso; si es false no se ofrece «Ver caso». Omitido = sí. */
+  caso_visible?: boolean
+  /** Puede marcar el resultado. Omitido = igual que `gestionable`. Con `gestionable` falso solo se ofrece esa acción. */
+  marcable?: boolean
 }
 
 type Panel = 'cancelar' | 'marcar' | null
@@ -37,7 +41,14 @@ const fecha = (f: string, h: string) => {
  * Acciones de una cita: reagendar (página propia), confirmar, marcar atendida / no asistió (R-39: solo si
  * ya pasó) y cancelar con motivo (R-37). Una cita cancelada o concluida no ofrece reactivarla (R-38).
  */
-export default function CitaAcciones({ cita, onCambio }: { cita: CitaAccionable | null; onCambio?: () => void }) {
+export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verCaso = true }: {
+  cita: CitaAccionable | null
+  onCambio?: () => void
+  /** `false` dentro del propio caso (el enlace llevaría a la misma página). */
+  verCaso?: boolean
+  /** `en-linea` (pestaña del caso): botones en fila. `panel` (agenda): columna con ayudas y «Cancelar cita» aparte. */
+  layout?: 'en-linea' | 'panel'
+}) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [origen, setOrigen] = useState('')
@@ -55,10 +66,13 @@ export default function CitaAcciones({ cita, onCambio }: { cita: CitaAccionable 
     setPanel(null)
     setError(null)
     setCampos({})
+    if (cita) setExito(null)
   }
 
   const activa = !!cita && (cita.estado === 'pendiente' || cita.estado === 'confirmada')
   const puede = !!cita && cita.gestionable && activa
+  const puedeMarcar = !!cita && (cita.marcable ?? cita.gestionable) && activa
+  const soloMarcar = !!cita && !cita.gestionable && cita.marcable === true
 
   async function enviar(url: string, metodo: 'POST' | 'PATCH', cuerpo: unknown, mensajeExito: string) {
     setGuardando(true)
@@ -85,30 +99,8 @@ export default function CitaAcciones({ cita, onCambio }: { cita: CitaAccionable 
     }
   }
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {cita?.solicitud_id && (
-          <Link href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`} className={BOTON_BARRA}>Ver caso</Link>
-        )}
-        <button type="button" disabled={!puede} onClick={() => cita && router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={BOTON_BARRA}>
-          {cita && !cita.abogado ? 'Asignar abogado' : 'Reagendar'}
-        </button>
-        <button type="button" disabled={!puede || cita?.estado !== 'pendiente' || guardando}
-          onClick={() => cita && enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
-          className={BOTON_BARRA}>
-          Confirmar
-        </button>
-        <button type="button" disabled={!puede || !cita?.ya_paso} onClick={() => setPanel('marcar')} className={BOTON_BARRA}
-          title={cita && activa && !cita.ya_paso ? 'Disponible cuando haya pasado la hora de la cita' : undefined}>
-          Marcar resultado
-        </button>
-        <button type="button" disabled={!puede} onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar cita</button>
-      </div>
-
-      {exito && !panel && <Franja tipo="exito">{exito}</Franja>}
-
-      {cita && panel === 'cancelar' && (
+  const panelCancelar = (
+      cita && panel === 'cancelar' && (
         <PanelAccion
           titulo="Cancelar cita"
           delicada
@@ -135,9 +127,11 @@ export default function CitaAcciones({ cita, onCambio }: { cita: CitaAccionable 
             {campos.motivo && <p id="cc-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo}</p>}
           </div>
         </PanelAccion>
-      )}
+      )
+    )
 
-      {cita && panel === 'marcar' && (
+  const panelMarcar = (
+      cita && panel === 'marcar' && (
         <PanelAccion
           titulo="Resultado de la cita"
           resumen={<>Cita del {fecha(cita.fecha, cita.hora)}. Una vez marcada, no vuelve a estar activa.</>}
@@ -156,7 +150,89 @@ export default function CitaAcciones({ cita, onCambio }: { cita: CitaAccionable 
             ))}
           </fieldset>
         </PanelAccion>
-      )}
+      )
+    )
+
+  const franjaExito = exito && !panel ? <Franja tipo="exito">{exito}</Franja> : null
+
+  if (layout === 'panel') {
+    if (!cita) return franjaExito
+    const sinPermiso = !cita.gestionable ? 'No tienes permiso para gestionar esta cita.' : !activa ? 'Esta cita ya no está activa.' : null
+    const ayuda = (t: string | null) => (t ? <p className="font-montserrat text-[11px] leading-snug text-text-muted">{t}</p> : null)
+    const ayudaConfirmar = sinPermiso ?? (cita.estado !== 'pendiente' ? 'La cita ya está confirmada.' : null)
+    const ayudaMarcar = (!activa ? 'Esta cita ya no está activa.' : null) ?? (!cita.ya_paso ? 'Disponible cuando haya pasado la hora de la cita.' : null)
+    return (
+      <div className="space-y-4">
+        {franjaExito}
+        <div className="space-y-3">
+          {!soloMarcar && (<>
+          <div className="space-y-1">
+            <button type="button" disabled={!puede || cita.estado !== 'pendiente' || guardando}
+              onClick={() => enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
+              className={`${BOTON_BARRA} w-full`}>
+              Confirmar
+            </button>
+            {(!puede || cita.estado !== 'pendiente') && ayuda(ayudaConfirmar)}
+          </div>
+          <div className="space-y-1">
+            <button type="button" disabled={!puede} onClick={() => router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={`${BOTON_BARRA} w-full`}>
+              {!cita.abogado ? 'Asignar abogado' : 'Reagendar'}
+            </button>
+            {!puede && ayuda(sinPermiso)}
+          </div>
+          </>)}
+          <div className="space-y-1">
+            <button type="button" disabled={!puedeMarcar || !cita.ya_paso} onClick={() => setPanel('marcar')} className={`${BOTON_BARRA} w-full`}>
+              Marcar resultado
+            </button>
+            {(!puedeMarcar || !cita.ya_paso) && ayuda(!puedeMarcar ? sinPermiso : ayudaMarcar)}
+          </div>
+          {panelMarcar}
+        </div>
+        {!soloMarcar && (
+        <div className="space-y-1 border-t border-border pt-4">
+          <button type="button" disabled={!puede} onClick={() => setPanel('cancelar')}
+            className="focus-gold w-full border border-red-500/60 px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-red-400 transition-colors enabled:hover:bg-red-950/40 disabled:opacity-40">
+            Cancelar cita
+          </button>
+          {!puede && ayuda(sinPermiso)}
+          {panelCancelar}
+        </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {verCaso && cita?.solicitud_id && cita.caso_visible !== false && (
+          <Link href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`} className={BOTON_BARRA}>Ver caso</Link>
+        )}
+        {!soloMarcar && (
+          <button type="button" disabled={!puede} onClick={() => cita && router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={BOTON_BARRA}>
+            {cita && !cita.abogado ? 'Asignar abogado' : 'Reagendar'}
+          </button>
+        )}
+        {!soloMarcar && (
+          <button type="button" disabled={!puede || cita?.estado !== 'pendiente' || guardando}
+            onClick={() => cita && enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
+            className={BOTON_BARRA}>
+            Confirmar
+          </button>
+        )}
+        <button type="button" disabled={!puedeMarcar || !cita?.ya_paso} onClick={() => setPanel('marcar')} className={BOTON_BARRA}
+          title={cita && activa && !cita.ya_paso ? 'Disponible cuando haya pasado la hora de la cita' : undefined}>
+          Marcar resultado
+        </button>
+        {!soloMarcar && <button type="button" disabled={!puede} onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar cita</button>}
+      </div>
+
+      {franjaExito}
+
+      {panelCancelar}
+
+      {panelMarcar}
     </div>
   )
 }

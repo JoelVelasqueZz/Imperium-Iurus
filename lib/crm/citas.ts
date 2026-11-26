@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { esCruceCita, esTablaAusente, jsonError, respuestaErrorBD } from '@/lib/crm/errores'
 import {
   asumeTareaDeCancelacion, categoriaAlcance, CrmNoDisponibleError, esDireccion, ORDEN_RESPONSABLE_CANCELACION, puede, puedeGestionarCita,
-  puedeVerSolicitud, type Personal,
+  puedeGestionarCitasDe, puedeMarcarResultadoCita, puedeVerSolicitud, solicitudesReservadas, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
 import { alcancesDe } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
@@ -119,9 +119,12 @@ export type CitaVista = CitaFila & {
   ya_paso: boolean
 }
 
-/** Agrega código del caso y nombre del abogado a una lista de citas. */
-export async function enriquecer(citas: CitaFila[]): Promise<CitaVista[]> {
-  const sol = [...new Set(citas.map((c) => c.solicitud_id).filter((x): x is string => !!x))]
+/**
+ * Agrega código del caso y nombre del abogado a una lista de citas. `sinCodigo`: casos cuyo código NO debe
+ * consultarse (reservados a los que quien mira no tiene acceso): el código no llega ni a esta respuesta.
+ */
+export async function enriquecer(citas: CitaFila[], sinCodigo: ReadonlySet<string> = new Set()): Promise<CitaVista[]> {
+  const sol = [...new Set(citas.map((c) => c.solicitud_id).filter((x): x is string => !!x && !sinCodigo.has(x)))]
   const abo = [...new Set(citas.map((c) => c.abogado_id).filter((x): x is string => !!x))]
   const [s, a] = await Promise.all([
     sol.length > 0 ? supabase.from('crm_solicitudes').select('id,codigo').in('id', sol) : Promise.resolve({ data: [] }),
@@ -164,7 +167,40 @@ export async function listarCitas(personal: Personal, f: {
     console.error('[crm/citas] listar', error.code)
     throw new Error('CRM_ERROR')
   }
-  return enriquecer((data ?? []) as unknown as CitaFila[])
+  const filas = (data ?? []) as unknown as CitaFila[]
+  // El código de un caso reservado sin acceso no se consulta (ver `ocultarCitasReservadas`).
+  const sinCodigo = new Set<string>()
+  if (!esDireccion(personal.rol)) {
+    const niveles = new Map<string, NivelVista | null>()
+    for (const id of new Set(filas.map((c) => c.solicitud_id).filter((x): x is string => !!x))) {
+      niveles.set(id, await puedeVerSolicitud(personal, id))
+    }
+    for (const id of await reservadosSinAcceso(niveles)) sinCodigo.add(id)
+  }
+  return enriquecer(filas, sinCodigo)
+}
+
+/**
+ * Fechas de las citas ACTIVAS de un abogado en un rango, solo la columna `fecha` (vista Mes: basta contar).
+ * Misma visibilidad que `listarCitas`, pero sin nombres, códigos ni contacto en la respuesta.
+ */
+export async function fechasDeCitasActivas(personal: Personal, f: { desde: string; hasta: string; abogadoId: string }): Promise<string[]> {
+  let q = supabase
+    .from('citas')
+    .select('fecha')
+    .eq('abogado_id', f.abogadoId)
+    .in('estado', ESTADOS_CITA_ACTIVA)
+    .gte('fecha', f.desde)
+    .lte('fecha', f.hasta)
+    .limit(500)
+  q = aplicarFiltroCitas(q, await filtroCitasDe(personal))
+  const { data, error } = await q
+  if (error) {
+    if (esTablaAusente(error) || error.code === '42703') throw new CrmNoDisponibleError()
+    console.error('[crm/citas] fechas', error.code)
+    throw new Error('CRM_ERROR')
+  }
+  return ((data ?? []) as { fecha: string }[]).map((r) => r.fecha)
 }
 
 // ─── Escrituras ─────────────────────────────────────────────────────────────
@@ -456,29 +492,65 @@ export async function cancelarCita(
  * (calculado una vez por caso).
  */
 export async function citasParaPantalla(personal: Personal, citas: CitaVista[]) {
-  const porCaso = new Map<string, boolean>()
+  // Nivel de acceso a cada caso (una consulta por caso): decide si se gestiona la cita y si se enlaza al caso.
+  const porCaso = new Map<string, NivelVista | null>()
   // Dirección gestiona todas: no se consulta caso por caso (evita registrar «ver_reservado» por un listado).
   if (!esDireccion(personal.rol)) {
     for (const id of new Set(citas.map((c) => c.solicitud_id).filter((x): x is string => !!x))) {
-      porCaso.set(id, await puedeGestionarCita(personal, { solicitud_id: id }))
+      porCaso.set(id, await puedeVerSolicitud(personal, id))
     }
   }
   const sinCaso = await puedeGestionarCita(personal, { solicitud_id: null })
-  return citas.map((c) => ({
+  // Casos reservados a los que no tiene acceso: la cita se muestra ocupada, sin contacto, código ni enlace.
+  const reservadas = await reservadosSinAcceso(porCaso)
+  return citas.map((c) => {
+    const oculto = !!c.solicitud_id && reservadas.has(c.solicitud_id)
+    return {
     id: c.id,
     fecha: c.fecha,
     hora: c.hora,
     estado: c.estado,
     estado_etiqueta: c.estado_etiqueta,
     ya_paso: c.ya_paso,
-    solicitud_id: c.solicitud_id,
-    codigo: c.codigo,
+    solicitud_id: oculto ? null : c.solicitud_id,
+    codigo: oculto ? null : c.codigo,
     abogado: c.abogado,
     abogado_id: c.abogado_id,
-    nombre: c.nombre,
-    motivo_cancelacion: c.motivo_cancelacion,
-    gestionable: esDireccion(personal.rol) || (c.solicitud_id ? (porCaso.get(c.solicitud_id) ?? false) : sinCaso),
-  }))
+    nombre: oculto ? NOMBRE_CASO_RESERVADO : c.nombre,
+    duracion_min: c.duracion_min ?? DURACION_CITA_MIN,
+    motivo_cancelacion: oculto ? null : c.motivo_cancelacion,
+    gestionable: esDireccion(personal.rol) || (c.solicitud_id ? puedeGestionarCitasDe(personal, porCaso.get(c.solicitud_id) ?? null) : sinCaso),
+    /** Puede marcar el resultado (incluye al abogado con acceso `resumen_cita`, que no gestiona la cita). */
+    marcable: puedeMarcarResultadoCita(personal, c, esDireccion(personal.rol) ? 'completo' : (c.solicitud_id ? (porCaso.get(c.solicitud_id) ?? null) : null), true),
+    /** Quien mira puede abrir el caso (si no, el enlace llevaría a un 404). */
+    caso_visible: !oculto && !!c.solicitud_id && (esDireccion(personal.rol) || (porCaso.get(c.solicitud_id) ?? null) !== null),
+    }
+  })
+}
+
+export const NOMBRE_CASO_RESERVADO = 'Caso reservado'
+
+/** Casos de `niveles` a los que no se tiene acceso (nivel nulo) y que están reservados. */
+async function reservadosSinAcceso(niveles: Map<string, NivelVista | null>): Promise<Set<string>> {
+  const candidatos = [...niveles].filter(([, n]) => n === null).map(([id]) => id)
+  return candidatos.length > 0 ? solicitudesReservadas(candidatos) : new Set<string>()
+}
+
+/**
+ * Para las respuestas de la API (que devuelven las citas tal cual): quien no tiene acceso a un caso reservado
+ * ve la cita como ocupada, sin datos del contacto, código ni caso. Dirección no se toca.
+ */
+export async function ocultarCitasReservadas<T extends CitaVista>(personal: Personal, citas: T[]): Promise<T[]> {
+  if (esDireccion(personal.rol)) return citas
+  const niveles = new Map<string, NivelVista | null>()
+  for (const id of new Set(citas.map((c) => c.solicitud_id).filter((x): x is string => !!x))) {
+    niveles.set(id, await puedeVerSolicitud(personal, id))
+  }
+  const reservadas = await reservadosSinAcceso(niveles)
+  if (reservadas.size === 0) return citas
+  return citas.map((c) => c.solicitud_id && reservadas.has(c.solicitud_id)
+    ? { ...c, nombre: NOMBRE_CASO_RESERVADO, correo: '', telefono: '', mensaje: null, tipo_consulta: '', codigo: null, solicitud_id: null, motivo_cancelacion: null }
+    : c)
 }
 
 /** Datos de un caso para la pantalla de agendar (código, estado y si al contacto le faltan datos). */

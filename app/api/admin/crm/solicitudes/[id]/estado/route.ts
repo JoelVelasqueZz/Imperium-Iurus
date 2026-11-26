@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { autorizarApi, puedeVerSolicitud } from '@/lib/crm/permisos'
+import { autorizarApi, puedeOperarCaso, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { estadoCambiarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { cambiarEstado } from '@/lib/crm/estados'
@@ -17,14 +17,14 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = estadoCambiarSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const d = parsed.data
-
   try {
     const nivel = await puedeVerSolicitud(a.personal, id)
     if (!nivel) return jsonError(404, 'No encontrado')
-    if (nivel === 'resumen' || nivel === 'reducido') return jsonError(403, 'No tienes permiso para este cambio de estado')
+    if (!puedeOperarCaso(nivel)) return jsonError(403, 'No tienes permiso para este cambio de estado')
+
+    const parsed = estadoCambiarSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const d = parsed.data
 
     const r = await cambiarEstado({
       personal: a.personal,

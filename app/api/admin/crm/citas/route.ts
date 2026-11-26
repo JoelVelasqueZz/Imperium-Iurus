@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { abogadosVisiblesEnAgenda, autorizarApi, puedeGestionarCitasDe, puedeVerSolicitud } from '@/lib/crm/permisos'
+import { abogadosVisiblesEnAgenda, autorizarApi, puedeGestionarCitasDe, puedeVerCitasDelCaso, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { citaCrearSchema, citasQuerySchema, queryComoObjeto } from '@/lib/crm/schemas'
-import { agendarCita, listarCitas } from '@/lib/crm/citas'
+import { agendarCita, listarCitas, ocultarCitasReservadas } from '@/lib/crm/citas'
 import { diasEntre, esFechaValida } from '@/lib/crm/fechas'
 
 const ROLES = ['direccion', 'coordinacion', 'asistencia', 'asociado'] as const
@@ -26,12 +26,15 @@ export async function GET(request: NextRequest) {
   try {
     if (d.solicitud_id) {
       const nivel = await puedeVerSolicitud(a.personal, d.solicitud_id)
-      if (nivel !== 'completo' && nivel !== 'sin_juridico') return jsonError(404, 'No encontrado')
+      if (!puedeVerCitasDelCaso(nivel)) return jsonError(404, 'No encontrado')
     }
     if (abogadosVisiblesEnAgenda(a.personal) === 'propio' && d.abogado_id && d.abogado_id !== a.personal.id && !d.solicitud_id) {
       return jsonError(403, 'Solo puedes ver tu propia agenda')
     }
-    const items = await listarCitas(a.personal, { desde: d.desde, hasta: d.hasta, abogadoId: d.abogado_id, solicitudId: d.solicitud_id })
+    const items = await ocultarCitasReservadas(
+      a.personal,
+      await listarCitas(a.personal, { desde: d.desde, hasta: d.hasta, abogadoId: d.abogado_id, solicitudId: d.solicitud_id }),
+    )
     return NextResponse.json({ items, siguienteCursor: null, total: items.length })
   } catch (e) {
     return respuestaExcepcion('admin/crm/citas GET', e)
@@ -40,7 +43,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * Agenda una cita para un caso. Revalida la disponibilidad al guardar (11.1); un cruce de la base
- * responde 409 «Esa hora acaba de ocuparse» con las horas libres actualizadas.
+ * responde 409 «Esa hora acaba de ocuparse» (carrera) con las horas libres actualizadas; si ya estaba ocupada
+ * al comprobar, «Esa hora ya está ocupada».
  */
 export async function POST(request: NextRequest) {
   const a = await autorizarApi(ROLES)

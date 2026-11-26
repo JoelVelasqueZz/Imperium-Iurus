@@ -69,13 +69,14 @@ export default async function SolicitudPage({
   if (detalle === undefined) redirect('/admin/crm')
   if (detalle === null) notFound() // no existe o no le corresponde verla
 
-  const { solicitud: s, contacto, empresa, historial, registro, estados_permitidos, permisos, solo_lectura, nivel } = detalle
+  const { solicitud: s, contacto, empresa, historial, registro, estados_permitidos, permisos, nivel } = detalle
   const completa = nivel === 'completo' || nivel === 'sin_juridico'
   // Pestañas según el nivel (4.2): expediente solo con acceso completo; el externo ve resumen y su cronología.
   const pestanas: [string, string][] = completa
     ? [['resumen', 'Resumen'], ['equipo', 'Equipo'], ['cronologia', 'Cronología'], ['citas', 'Citas'],
       ...(puedeVerExpediente(nivel) ? [['expediente', 'Expediente'] as [string, string]] : []), ['historial', 'Historial']]
-    : nivel === 'reducido' ? [['resumen', 'Resumen'], ['cronologia', 'Cronología']] : []
+    : nivel === 'reducido' ? [['resumen', 'Resumen'], ['cronologia', 'Cronología']]
+      : nivel === 'resumen_cita' ? [['resumen', 'Resumen'], ['citas', 'Citas']] : []
   const pestana = pestanas.some(([c]) => c === tab) ? (tab as string) : 'resumen'
   const estado = s.estado as Estado
   const rol = personal.rol
@@ -145,9 +146,15 @@ export default async function SolicitudPage({
         reservada={s.reserva_reforzada}
         estados={estados_permitidos}
         permisos={permisos}
-        soloLectura={solo_lectura}
+        soloLectura={cerrada}
         aviso={aviso === 'creada' || aviso === 'editada' ? aviso : undefined}
       />
+
+      {nivel === 'resumen_cita' && (
+        <p className="border border-gold/40 bg-gold/5 px-4 py-3 font-montserrat text-xs leading-relaxed text-gold">
+          Tienes una cita en este caso. Solo ves el resumen y tus citas mientras la cita siga pendiente o confirmada.
+        </p>
+      )}
 
       {nivel === 'resumen' && (
         <p className="border border-gold/40 bg-gold/5 px-4 py-3 font-montserrat text-xs leading-relaxed text-gold">
@@ -182,14 +189,22 @@ export default async function SolicitudPage({
               ? <span className="text-text-muted">Los datos del contacto no están disponibles para tu rol.</span>
               : 'reservado' in contacto
                 ? <span className="text-text-muted">Contacto reservado</span>
-                : <Link href={`/admin/crm/contactos/${contacto.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{contacto.nombre}</Link>}
+                : !('id' in contacto)
+                  ? <span>{contacto.nombre}</span>
+                  : <Link href={`/admin/crm/contactos/${contacto.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{contacto.nombre}</Link>}
           </Dato>
+          {nivel === 'resumen_cita' && contacto && !('reservado' in contacto) && !('id' in contacto) && (
+            <>
+              <Dato etiqueta="Teléfono">{contacto.telefono ?? '—'}</Dato>
+              <Dato etiqueta="Correo">{contacto.correo ?? '—'}</Dato>
+            </>
+          )}
           {empresa && (
             <Dato etiqueta="En nombre de">
               {'reservado' in empresa ? <span className="text-text-muted">Contacto reservado</span> : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{empresa.nombre}</Link>}
             </Dato>
           )}
-          {completa && <Dato etiqueta="Canal">{CANAL[s.canal_origen] ?? s.canal_origen}</Dato>}
+          {(completa || nivel === 'resumen_cita') && <Dato etiqueta="Canal">{CANAL[s.canal_origen] ?? s.canal_origen}</Dato>}
           <Dato etiqueta="Área">{s.area ?? '—'}</Dato>
           <Dato etiqueta="Servicio">{s.servicio ?? '—'}</Dato>
           {completa && <Dato etiqueta="Modalidad">{s.modalidad ?? '—'}</Dato>}
@@ -288,7 +303,7 @@ export default async function SolicitudPage({
               <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
                 {registro.map((r) => (
                   <li key={r.id} className="px-5 py-3 font-montserrat text-xs">
-                    <p className="text-text-light">{ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}</p>
+                    <p className="text-text-light">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? ` · ${r.resumen}` : ''}</p>
                     <p className="mt-1 text-text-muted">{formatoFechaHora(r.created_at)} · {r.usuario ?? 'Automático'}{r.motivo ? ` · ${r.motivo}` : ''}</p>
                   </li>
                 ))}

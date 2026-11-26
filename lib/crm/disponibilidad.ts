@@ -164,7 +164,7 @@ const MENSAJE: Record<Exclude<Comprobacion, { ok: true }>['motivo'], string> = {
   sin_horario: 'Este abogado aún no tiene horario configurado',
   feriado: 'Ese día es feriado',
   fuera_de_horario: 'Esa hora está fuera del horario del abogado',
-  ocupada: 'Esa hora acaba de ocuparse',
+  ocupada: 'Esa hora ya está ocupada',
   antelacion: 'Esa hora ya no se puede agendar (se necesita al menos una hora de antelación)',
 }
 

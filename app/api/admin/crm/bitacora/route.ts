@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { ACCIONES, autorizarApi, CrmNoDisponibleError, puede, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaZod } from '@/lib/crm/errores'
 import { bitacoraQuerySchema, queryComoObjeto } from '@/lib/crm/schemas'
+import { etiquetaAccionVista, etiquetaEntidad, idsDePersonal, lineasCambio, lineasDetalle, nombresDePersonal } from '@/lib/crm/bitacora-vista'
 
 type FilaBitacora = {
   id: number
@@ -78,11 +79,19 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Presentación: etiquetas y líneas legibles (el valor guardado no cambia). El abogado sale por nombre, no por id.
+  const comoObjeto = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+  const personas = await nombresDePersonal([...new Set(pagina.flatMap((f) => idsDePersonal(comoObjeto(f.valores_antes), comoObjeto(f.valores_despues), comoObjeto(f.detalle))))])
+
   return NextResponse.json({
     items: pagina.map((f) => ({
       id: f.id,
       accion: f.accion,
+      accion_etiqueta: etiquetaAccionVista(f.accion, f.entidad, comoObjeto(f.valores_despues)),
       entidad: f.entidad,
+      entidad_etiqueta: etiquetaEntidad(f.entidad),
+      cambios: lineasCambio(f.entidad, comoObjeto(f.valores_antes), comoObjeto(f.valores_despues), personas),
+      detalle_lineas: lineasDetalle(comoObjeto(f.detalle), personas),
       entidad_id: f.entidad_id,
       usuario: f.user_id ? (nombres.get(f.user_id) ?? 'Cuenta sin ficha') : null,
       motivo: f.motivo,

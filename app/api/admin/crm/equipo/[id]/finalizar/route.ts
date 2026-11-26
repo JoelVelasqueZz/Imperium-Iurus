@@ -21,16 +21,16 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = equipoFinalizarSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const d = parsed.data
-
   try {
     const fila = await filaEquipo(id)
     if (!fila) return jsonError(404, 'No encontrado')
     const nivel = await puedeVerSolicitud(a.personal, fila.solicitud_id)
     if (!nivel) return jsonError(404, 'No encontrado')
     if (nivel !== 'completo') return jsonError(403, 'No tienes permiso para esta acción')
+
+    const parsed = equipoFinalizarSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const d = parsed.data
 
     if (!(ESTADOS_VIGENTES_EQUIPO as readonly string[]).includes(fila.estado)) {
       return jsonError(409, 'Esta persona ya no figura en el equipo; recarga.')

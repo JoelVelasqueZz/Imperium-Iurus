@@ -13,6 +13,8 @@ type Props = {
   error?: string | null
   onGuardar: () => unknown
   onCancelar: () => void
+  /** Para paneles de solo lectura: deja solo el botón principal (p. ej. «Cerrar»). Escape sigue cerrándolo. */
+  ocultarCancelar?: boolean
   children?: React.ReactNode
 }
 
@@ -22,7 +24,7 @@ type Props = {
  */
 export default function PanelAccion({
   titulo, resumen, etiquetaGuardar = 'Guardar', delicada = false, guardando = false,
-  error, onGuardar, onCancelar, children,
+  error, onGuardar, onCancelar, ocultarCancelar = false, children,
 }: Props) {
   const ref = useRef<HTMLFormElement>(null)
 
@@ -55,14 +57,16 @@ export default function PanelAccion({
         >
           {guardando ? 'Guardando…' : etiquetaGuardar}
         </button>
-        <button
-          type="button"
-          onClick={onCancelar}
-          disabled={guardando}
-          className="focus-gold border border-border px-5 py-2 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold disabled:opacity-60"
-        >
-          Cancelar
-        </button>
+        {!ocultarCancelar && (
+          <button
+            type="button"
+            onClick={onCancelar}
+            disabled={guardando}
+            className="focus-gold border border-border px-5 py-2 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
     </form>
   )

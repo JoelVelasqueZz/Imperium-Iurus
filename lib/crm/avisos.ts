@@ -10,10 +10,37 @@
 //     genérico (sin código ni enlace al caso).
 import { supabase } from '@/lib/supabase'
 import { sendPushToAdmin } from '@/lib/push'
-import { autorizadosParaAviso } from '@/lib/crm/permisos'
+import { autorizadosParaAviso, esDireccion, puedeVerSolicitud, solicitudesReservadas, type Personal } from '@/lib/crm/permisos'
 import { enviarCorreoAviso } from '@/lib/crm/correo'
 
 type Destinatario = { id: string; user_id: string; correo: string | null }
+
+/**
+ * Al LISTAR avisos: si el caso de referencia está reservado y quien mira no tiene acceso (aviso creado cuando
+ * el caso aún no lo estaba, o antes de que cambiara el equipo), el aviso se muestra sin código y sin enlace.
+ * Se aplica en el servidor; Dirección no se toca.
+ */
+export async function ocultarCasosReservadosEnAvisos<T extends { titulo: string; url: string | null; solicitud_id: string | null; cita_id: string | null }>(
+  personal: Personal, filas: T[],
+): Promise<T[]> {
+  if (esDireccion(personal.rol)) return filas
+  const ids = [...new Set(filas.map((f) => f.solicitud_id).filter((x): x is string => !!x))]
+  if (ids.length === 0) return filas
+  const reservadas = await solicitudesReservadas(ids)
+  const sinAcceso = new Set<string>()
+  for (const id of reservadas) if ((await puedeVerSolicitud(personal, id)) === null) sinAcceso.add(id)
+  if (sinAcceso.size === 0) return filas
+
+  const codigos = new Map<string, string>()
+  const { data } = await supabase.from('crm_solicitudes').select('id,codigo').in('id', [...sinAcceso])
+  for (const s of (data ?? []) as { id: string; codigo: string }[]) codigos.set(s.id, s.codigo)
+
+  return filas.map((f) => {
+    if (!f.solicitud_id || !sinAcceso.has(f.solicitud_id)) return f
+    const codigo = codigos.get(f.solicitud_id)
+    return { ...f, titulo: codigo ? f.titulo.split(codigo).join('Caso reservado') : f.titulo, url: null, solicitud_id: null, cita_id: null }
+  })
+}
 
 type Aviso = {
   tipo: string

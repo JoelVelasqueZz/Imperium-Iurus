@@ -4,6 +4,7 @@ import { autorizarApi } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { notificacionesQuerySchema, queryComoObjeto } from '@/lib/crm/schemas'
 import { condicionCursor, leerCursor, paginar } from '@/lib/crm/paginacion'
+import { ocultarCasosReservadosEnAvisos } from '@/lib/crm/avisos'
 
 /** Avisos del PANEL de la persona (cada quien, los suyos). */
 export async function GET(request: NextRequest) {
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest) {
     const { data, error, count } = await q
     if (error) return respuestaErrorBD('admin/crm/notificaciones GET', error)
     type Fila = { id: string; tipo: string; titulo: string; url: string | null; solicitud_id: string | null; cita_id: string | null; leida_at: string | null; created_at: string }
-    return NextResponse.json(paginar((data ?? []) as Fila[], limite, count ?? 0))
+    const pagina = paginar((data ?? []) as Fila[], limite, count ?? 0)
+    return NextResponse.json({ ...pagina, items: await ocultarCasosReservadosEnAvisos(a.personal, pagina.items) })
   } catch (e) {
     return respuestaExcepcion('admin/crm/notificaciones GET', e)
   }

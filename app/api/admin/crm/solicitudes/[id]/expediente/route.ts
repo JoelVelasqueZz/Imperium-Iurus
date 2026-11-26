@@ -14,10 +14,6 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = expedienteSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const { updated_at, ...valores } = parsed.data
-
   try {
     const nivel = await puedeVerSolicitud(a.personal, id)
     if (!nivel) return jsonError(404, 'No encontrado')
@@ -25,6 +21,10 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     if (!puedeEditarExpediente(a.personal, await esTitularActivo(a.personal.id, id))) {
       return jsonError(403, 'Solo Dirección, Coordinación y el titular del caso editan el expediente')
     }
+
+    const parsed = expedienteSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const { updated_at, ...valores } = parsed.data
 
     const { data: sol, error } = await supabase.from('crm_solicitudes').select('estado').eq('id', id).maybeSingle()
     if (error) return respuestaErrorBD('admin/crm/solicitudes/[id]/expediente PATCH', error)

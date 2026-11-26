@@ -7,6 +7,8 @@ export type CitaFilaVista = CitaAccionable & {
   nombre: string
   estado_etiqueta: string
   motivo_cancelacion: string | null
+  /** Duración en minutos (la agenda muestra «inicio – fin»). */
+  duracion_min: number
 }
 
 const fechaLarga = new Intl.DateTimeFormat('es-EC', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
@@ -27,7 +29,7 @@ export default function CitasLista({ citas, vacio, mostrarCaso = false }: { cita
       <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
         {seleccionada ? `Seleccionada: ${formatoDia(seleccionada.fecha)} ${seleccionada.hora}` : 'Ninguna cita seleccionada'}
       </p>
-      <CitaAcciones cita={seleccionada} onCambio={() => setSel(null)} />
+      <CitaAcciones cita={seleccionada} onCambio={() => setSel(null)} verCaso={mostrarCaso} />
       <ul className="divide-y divide-border border border-border bg-card-bg">
         {citas.map((c) => {
           const activa = c.id === sel

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi, puedeMarcarReservaEnCaso, puedeQuitarReserva, puedeVerSolicitud } from '@/lib/crm/permisos'
+import { autorizarApi, puedeMarcarReservaEnCaso, puedeOperarCaso, puedeQuitarReserva, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { solicitudEditarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { registrar } from '@/lib/crm/bitacora'
@@ -39,16 +39,17 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = solicitudEditarSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const d = parsed.data
   const rol = a.personal.rol
 
   try {
     const nivel = await puedeVerSolicitud(a.personal, id)
     if (!nivel) return jsonError(404, 'No encontrado')
-    // Resumen o vista reducida: no edita. El asociado edita solo con acceso completo (sus casos).
-    if (nivel === 'resumen' || nivel === 'reducido') return jsonError(403, 'No tienes permiso para editar este caso')
+    // Solo los niveles de gestión editan (lista de permitidos). El asociado edita solo con acceso completo.
+    if (!puedeOperarCaso(nivel)) return jsonError(403, 'No tienes permiso para editar este caso')
+
+    const parsed = solicitudEditarSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const d = parsed.data
 
     const { data, error } = await supabase.from('crm_solicitudes').select(COLUMNAS_SOLICITUD).eq('id', id).maybeSingle()
     if (error) return respuestaErrorBD('admin/crm/solicitudes/[id] PATCH (lectura)', error)

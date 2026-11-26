@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
 const TARJETAS: { clave: keyof Tablero['contadores']; etiqueta: string }[] = [
   { clave: 'nuevas',            etiqueta: 'Solicitudes nuevas' },
   { clave: 'por_validar',       etiqueta: 'Por validar' },
-  { clave: 'casos_activos',     etiqueta: 'Casos activos' },
+  { clave: 'casos_activos',     etiqueta: 'Casos asignados, en curso o en espera' },
   { clave: 'tareas_pendientes', etiqueta: 'Mis tareas pendientes' },
   { clave: 'tareas_vencidas',   etiqueta: 'Mis tareas vencidas' },
   { clave: 'avisos_sin_leer',   etiqueta: 'Avisos sin leer' },

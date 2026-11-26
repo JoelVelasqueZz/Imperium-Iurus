@@ -240,9 +240,63 @@ export async function personalDePagina(roles?: readonly Rol[]): Promise<Personal
  * `sin_juridico`  Asistencia: sin actividades jurídicas ni datos del expediente.
  * `resumen`       Asignación pendiente de confirmar: sin datos del contacto.
  * `reducido`      Externo activo: resumen del caso y sus propias tareas.
+ * `resumen_cita`  Asociado que es el abogado de una cita PENDIENTE o CONFIRMADA del caso sin ser del equipo:
+ *                 resumen con datos del contacto y sus propias citas. Nada más, ninguna acción sobre el caso.
+ *                 No aplica con reserva reforzada ni al externo; termina con la cita activa.
  * `null`          No puede verlo (las rutas responden 404, nunca 403).
  */
-export type NivelVista = 'completo' | 'sin_juridico' | 'resumen' | 'reducido'
+export type NivelVista = 'completo' | 'sin_juridico' | 'resumen' | 'reducido' | 'resumen_cita'
+
+/** ¿Tiene este abogado una cita pendiente o confirmada en el caso? (acceso `resumen_cita`). */
+async function tieneCitaActivaEnCaso(personalId: string, solicitudId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('citas')
+    .select('id')
+    .eq('solicitud_id', solicitudId)
+    .eq('abogado_id', personalId)
+    .in('estado', ['pendiente', 'confirmada'])
+    .limit(1)
+  if (error) {
+    // Sin la migración M5 (columna abogado_id) no hay citas con abogado: sin acceso.
+    if (!esTablaAusente(error) && error.code !== '42703') console.error('[crm/permisos] cita activa', error.code)
+    return false
+  }
+  return (data ?? []).length > 0
+}
+
+/**
+ * De estos casos, los que están RESERVADOS: reserva reforzada del caso o de su contacto/empresa. Ante un error
+ * de lectura se consideran todos reservados (revela menos). No decide quién los ve: eso es `puedeVerSolicitud`.
+ */
+export async function solicitudesReservadas(ids: string[]): Promise<Set<string>> {
+  const salida = new Set<string>()
+  if (ids.length === 0) return salida
+  const { data, error } = await supabase.from('crm_solicitudes').select('id,reserva_reforzada,contacto_id,empresa_id').in('id', ids)
+  if (error) {
+    console.error('[crm/permisos] reservados', error.code)
+    return new Set(ids)
+  }
+  const filas = (data ?? []) as { id: string; reserva_reforzada: boolean | null; contacto_id: string | null; empresa_id: string | null }[]
+  const contactos = [...new Set(filas.flatMap((f) => [f.contacto_id, f.empresa_id]).filter((x): x is string => !!x))]
+  const reservados = new Set<string>()
+  if (contactos.length > 0) {
+    const { data: fichas, error: errContactos } = await supabase.from('crm_contactos').select('id').in('id', contactos).eq('reserva_reforzada', true)
+    if (errContactos) {
+      console.error('[crm/permisos] reserva de contacto', errContactos.code)
+      return new Set(ids)
+    }
+    for (const f of (fichas ?? []) as { id: string }[]) reservados.add(f.id)
+  }
+  for (const f of filas) {
+    if (f.reserva_reforzada === true || (f.contacto_id && reservados.has(f.contacto_id)) || (f.empresa_id && reservados.has(f.empresa_id))) salida.add(f.id)
+  }
+  return salida
+}
+
+/** Caso (o su contacto/empresa) con reserva reforzada: el acceso por cita no aplica. */
+async function casoConReservaDeContacto(solicitudId: string): Promise<boolean> {
+  return (await solicitudesReservadas([solicitudId])).has(solicitudId)
+}
 
 export async function puedeVerSolicitud(personal: Personal, solicitudId: string): Promise<NivelVista | null> {
   const { data: sol, error } = await supabase
@@ -291,6 +345,13 @@ export async function puedeVerSolicitud(personal: Personal, solicitudId: string)
       }
       if (activo) return personal.rol === 'externo' ? 'reducido' : 'completo'
       if (equipo.some((f) => f.estado === 'pendiente_confirmacion')) return 'resumen'
+      // Acceso por cita: solo asociados, sin reserva reforzada, mientras tengan una cita activa en el caso.
+      // Cualquier acceso de equipo (arriba) prevalece sobre este.
+      if (
+        personal.rol === 'asociado' && !reservado
+        && (await tieneCitaActivaEnCaso(personal.id, solicitudId))
+        && !(await casoConReservaDeContacto(solicitudId))
+      ) return 'resumen_cita'
       return null
     }
   }
@@ -359,6 +420,31 @@ export function puedeGestionarCitasDe(personal: Personal, nivel: NivelVista | nu
   return false
 }
 
+/**
+ * Niveles desde los que se opera sobre el caso (editar sus datos, cambiar su estado). LISTA DE PERMITIDOS:
+ * un nivel nuevo o desconocido queda fuera por defecto.
+ */
+export const puedeOperarCaso = (nivel: NivelVista | null) => nivel === 'completo' || nivel === 'sin_juridico'
+
+/** Niveles que pueden pedir las citas de un caso (la consulta ya limita cuáles ve cada quien). */
+export const puedeVerCitasDelCaso = (nivel: NivelVista | null) =>
+  nivel === 'completo' || nivel === 'sin_juridico' || nivel === 'resumen_cita'
+
+/**
+ * «Marcar resultado» (atendida / no asistió). Quien gestiona las citas del caso lo hace como siempre; el
+ * asociado con acceso `resumen_cita` solo sobre SUS citas y cuando ya pasó la hora. Nunca reagenda ni cancela
+ * (`puedeGestionarCitasDe` no se amplía).
+ */
+export function puedeMarcarResultadoCita(
+  personal: Personal,
+  cita: { solicitud_id: string | null; abogado_id: string | null },
+  nivel: NivelVista | null,
+  yaPaso: boolean,
+): boolean {
+  if (nivel === 'resumen_cita') return personal.rol === 'asociado' && !!cita.abogado_id && cita.abogado_id === personal.id && yaPaso
+  return cita.solicitud_id ? puedeGestionarCitasDe(personal, nivel) : puedeGestionarCitaSinCaso(personal)
+}
+
 /** Cita sin caso vinculado (p. ej. reserva web cuyo ingreso al CRM falló): solo D, C y A. */
 export function puedeGestionarCitaSinCaso(personal: Personal): boolean {
   return personal.rol === 'direccion' || personal.rol === 'coordinacion' || personal.rol === 'asistencia'
@@ -413,7 +499,8 @@ export function puedeCrearActividad(
   nivel: NivelVista | null,
   a: { tipo: string; es_juridica: boolean; es_plazo_juridico: boolean },
 ): boolean {
-  if (!nivel || nivel === 'resumen') return false
+  // Lista de permitidos: `resumen`, `resumen_cita` y cualquier nivel nuevo no crean actividades.
+  if (nivel !== 'completo' && nivel !== 'sin_juridico' && nivel !== 'reducido') return false
   const juridica = esActividadJuridica(a)
   switch (personal.rol) {
     case 'direccion':

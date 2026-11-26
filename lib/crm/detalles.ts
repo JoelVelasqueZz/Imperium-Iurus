@@ -8,11 +8,24 @@ import {
 } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, contactosVisiblesEntre } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
+import { etiquetaAccionVista, resumenEntradaCita } from '@/lib/crm/bitacora-vista'
 import { obtenerPar } from '@/lib/crm/duplicados'
 import { COLUMNAS_CONTACTO, filaParaPantalla, nombreContacto, type ContactoFila } from '@/lib/crm/contactos'
 import { COLUMNAS_SOLICITUD, type SolicitudFila } from '@/lib/crm/solicitudes'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { ETIQUETA_ESTADO, estadosPermitidos, exigeMotivo, type ContextoEstado, type Estado } from '@/lib/crm/estados'
+
+const ETIQUETA_ACCION_CITA: Record<string, string> = {
+  agendar_cita: 'Cita agendada', reagendar_cita: 'Cita reagendada', cancelar_cita: 'Cita cancelada',
+}
+/** Texto de una entrada de bitácora de una cita en el historial del caso. */
+function etiquetaCita(accion: string, despues: Record<string, unknown> | null): string {
+  if (ETIQUETA_ACCION_CITA[accion]) return ETIQUETA_ACCION_CITA[accion]
+  if (accion === 'actualizar' && despues?.estado === 'confirmada') return 'Cita confirmada'
+  if (accion === 'actualizar' && despues?.estado === 'atendida') return 'Cita marcada como atendida'
+  if (accion === 'actualizar' && despues?.estado === 'no_asistio') return 'Cita marcada como no asistió'
+  return etiquetaAccionVista(accion, 'citas', despues).replace(/^Actualizar$/, 'Cita actualizada')
+}
 
 export type DetalleContacto = NonNullable<Awaited<ReturnType<typeof detalleContacto>>>
 
@@ -185,6 +198,29 @@ function resumirSolicitud(s: SolicitudFila): SolicitudFila {
   }
 }
 
+type SolicitudDetalle = SolicitudFila & { area: string | null; servicio: string | null; estado_etiqueta: string }
+
+/**
+ * Nivel `resumen_cita`: la respuesta se CONSTRUYE desde esta lista de campos permitidos (no se quitan campos
+ * a la fila completa). Los demás campos de `SolicitudFila` no existen en este objeto; la pantalla no los usa
+ * en este nivel (todas las acciones y pestañas dependen de `completa`).
+ */
+function solicitudPorCita(s: SolicitudFila, extra: { area: string | null; servicio: string | null; estado_etiqueta: string }): SolicitudDetalle {
+  const permitida = {
+    id: s.id,
+    codigo: s.codigo,
+    estado: s.estado,
+    estado_etiqueta: extra.estado_etiqueta,
+    urgencia: s.urgencia,
+    canal_origen: s.canal_origen,
+    area: extra.area,
+    servicio: extra.servicio,
+    modalidad: s.modalidad,
+    descripcion: s.descripcion,
+  }
+  return permitida as unknown as SolicitudDetalle
+}
+
 type ResumenContacto = Pick<ContactoFila, 'id' | 'tipo' | 'nombres' | 'apellidos' | 'razon_social' | 'correo' | 'telefono' | 'etapa_relacion' | 'reserva_reforzada'>
 
 /**
@@ -207,7 +243,7 @@ export async function detalleSolicitud(personal: Personal, id: string) {
   const completa = nivel === 'completo' || nivel === 'sin_juridico'
 
   // Contacto y empresa: solo si el nivel lo permite Y puede ver la ficha.
-  let contacto: (ResumenContacto & { nombre: string; completar_apellidos: boolean }) | { reservado: true } | null = null
+  let contacto: (ResumenContacto & { nombre: string; completar_apellidos: boolean }) | { reservado: true } | { nombre: string; telefono: string | null; correo: string | null } | null = null
   let empresa: { id: string; nombre: string } | { reservado: true } | null = null
   if (completa) {
     const al = await alcancesDe(personal)
@@ -229,6 +265,16 @@ export async function detalleSolicitud(personal: Personal, id: string) {
       contacto = { reservado: true }
       if (s.empresa_id) empresa = { reservado: true }
     }
+  } else if (nivel === 'resumen_cita') {
+    // Acceso por cita: el contacto (nombre, teléfono y correo) para atender la consulta. Los casos y contactos
+    // con reserva reforzada no llegan aquí (`puedeVerSolicitud` los excluye).
+    const { data: ficha } = await supabase
+      .from('crm_contactos')
+      .select('tipo,nombres,apellidos,razon_social,correo,telefono')
+      .eq('id', s.contacto_id)
+      .maybeSingle()
+    const f = ficha as unknown as (Parameters<typeof nombreContacto>[0] & { correo: string | null; telefono: string | null }) | null
+    if (f) contacto = { nombre: nombreContacto(f), telefono: f.telefono, correo: f.correo }
   }
 
   // Área y servicio (catálogo E5; vacío si aún no existe).
@@ -245,7 +291,7 @@ export async function detalleSolicitud(personal: Personal, id: string) {
     for (const f of (p ?? []) as { user_id: string; nombres: string; apellidos: string }[]) nombres.set(f.user_id, `${f.nombres} ${f.apellidos}`)
   }
   let historial: { id: number; estado_anterior: string | null; estado_nuevo: string; motivo: string | null; usuario: string | null; created_at: string }[] = []
-  let registro: { id: number; accion: string; usuario: string | null; motivo: string | null; created_at: string }[] = []
+  let registro: { id: number; accion: string; usuario: string | null; motivo: string | null; created_at: string; etiqueta: string | null; resumen: string | null }[] = []
   if (completa) {
     const { data: est } = await supabase
       .from('crm_solicitud_estados')
@@ -253,18 +299,40 @@ export async function detalleSolicitud(personal: Personal, id: string) {
       .eq('solicitud_id', id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)
     const filasEstado = (est ?? []) as { id: number; estado_anterior: string | null; estado_nuevo: string; motivo: string | null; user_id: string | null; created_at: string }[]
 
-    let filasRegistro: { id: number; accion: string; user_id: string | null; motivo: string | null; created_at: string }[] = []
+    type FilaRegistro = { id: number; accion: string; user_id: string | null; motivo: string | null; created_at: string; etiqueta: string | null; resumen: string | null }
+    let filasRegistro: FilaRegistro[] = []
     if (puede(personal.rol, 'bitacora.ver_caso')) {
       const { data: reg } = await supabase
         .from('crm_bitacora')
         .select('id,accion,user_id,motivo,created_at')
         .eq('entidad', 'crm_solicitudes').eq('entidad_id', id)
         .order('id', { ascending: false }).limit(50)
-      filasRegistro = (reg ?? []) as typeof filasRegistro
+      filasRegistro = ((reg ?? []) as Omit<FilaRegistro, 'etiqueta' | 'resumen'>[]).map((f) => ({ ...f, etiqueta: null, resumen: null }))
+
+      // Citas vinculadas al caso (agendar, reagendar, confirmar, cancelar), mezcladas por fecha. Solo lectura.
+      const { data: citasCaso } = await supabase.from('citas').select('id').eq('solicitud_id', id)
+      const idsCitas = ((citasCaso ?? []) as { id: string }[]).map((c) => c.id)
+      if (idsCitas.length > 0) {
+        const { data: regCitas } = await supabase
+          .from('crm_bitacora')
+          .select('id,accion,user_id,motivo,created_at,valores_despues,detalle')
+          .eq('entidad', 'citas').in('entidad_id', idsCitas)
+          .order('id', { ascending: false }).limit(50)
+        const objeto = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+        for (const f of (regCitas ?? []) as { id: number; accion: string; user_id: string | null; motivo: string | null; created_at: string; valores_despues: unknown; detalle: unknown }[]) {
+          filasRegistro.push({
+            id: f.id, accion: f.accion, user_id: f.user_id, motivo: f.motivo, created_at: f.created_at,
+            etiqueta: etiquetaCita(f.accion, objeto(f.valores_despues)),
+            resumen: resumenEntradaCita(objeto(f.valores_despues), objeto(f.detalle)),
+          })
+        }
+        filasRegistro.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+        filasRegistro = filasRegistro.slice(0, 80)
+      }
     }
     await nombreDe([...filasEstado, ...filasRegistro].map((f) => f.user_id).filter((u): u is string => !!u))
     historial = filasEstado.map((f) => ({ id: f.id, estado_anterior: f.estado_anterior, estado_nuevo: f.estado_nuevo, motivo: f.motivo, usuario: f.user_id ? (nombres.get(f.user_id) ?? null) : null, created_at: f.created_at }))
-    registro = filasRegistro.map((f) => ({ id: f.id, accion: f.accion, usuario: f.user_id ? (nombres.get(f.user_id) ?? null) : null, motivo: f.motivo, created_at: f.created_at }))
+    registro = filasRegistro.map((f) => ({ id: f.id, accion: f.accion, usuario: f.user_id ? (nombres.get(f.user_id) ?? null) : null, motivo: f.motivo, created_at: f.created_at, etiqueta: f.etiqueta, resumen: f.resumen }))
   }
 
   // Qué puede hacer esta persona ahora.
@@ -280,12 +348,14 @@ export async function detalleSolicitud(personal: Personal, id: string) {
 
   return {
     nivel,
-    solicitud: {
-      ...(completa ? s : resumirSolicitud(s)),
-      area,
-      servicio,
-      estado_etiqueta: ETIQUETA_ESTADO[estado] ?? s.estado,
-    },
+    solicitud: (nivel === 'resumen_cita'
+      ? solicitudPorCita(s, { area, servicio, estado_etiqueta: ETIQUETA_ESTADO[estado] ?? s.estado })
+      : {
+        ...(completa ? s : resumirSolicitud(s)),
+        area,
+        servicio,
+        estado_etiqueta: ETIQUETA_ESTADO[estado] ?? s.estado,
+      }) as SolicitudDetalle,
     contacto,
     empresa,
     historial,
@@ -302,6 +372,7 @@ export async function detalleSolicitud(personal: Personal, id: string) {
       quitar_reserva: abierta && puedeQuitarReserva(rol),
       validar: completa && estado === 'nueva' && s.requiere_validacion && puedeValidarEnvios(rol),
     },
-    solo_lectura: cerrada,
+    // `resumen_cita` es de solo lectura: ninguna acción sobre el caso.
+    solo_lectura: cerrada || nivel === 'resumen_cita',
   }
 }

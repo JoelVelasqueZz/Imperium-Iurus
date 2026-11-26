@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { autorizarApi, puedeGestionarCita, puedeVerCita } from '@/lib/crm/permisos'
+import { autorizarApi, puedeGestionarCita, puedeMarcarResultadoCita, puedeVerCita } from '@/lib/crm/permisos'
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { citaEditarSchema, uuidSchema } from '@/lib/crm/schemas'
-import { confirmarCita, marcarCita, obtenerCita, reprogramarCita } from '@/lib/crm/citas'
+import { confirmarCita, marcarCita, nivelDeCita, obtenerCita, reprogramarCita, yaPaso } from '@/lib/crm/citas'
 import { esFechaValida } from '@/lib/crm/fechas'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -14,14 +14,20 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = citaEditarSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const d = parsed.data
-
   try {
     const cita = await obtenerCita(id)
     if (!cita || !(await puedeVerCita(a.personal, cita))) return jsonError(404, 'No encontrado')
-    if (!(await puedeGestionarCita(a.personal, cita))) return jsonError(403, 'No tienes permiso para esta acción')
+    // Permisos ANTES de validar el cuerpo: quien no puede nada sobre la cita recibe 403, no un 400.
+    // El abogado con acceso `resumen_cita` solo marca el resultado de SUS citas ya pasadas.
+    const nivel = await nivelDeCita(a.personal, cita)
+    const gestiona = await puedeGestionarCita(a.personal, cita)
+    const marca = puedeMarcarResultadoCita(a.personal, cita, nivel, yaPaso(cita))
+    if (!gestiona && !marca) return jsonError(403, 'No tienes permiso para esta acción')
+
+    const parsed = citaEditarSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const d = parsed.data
+    if (d.accion === 'marcar' ? !marca : !gestiona) return jsonError(403, 'No tienes permiso para esta acción')
 
     let r
     switch (d.accion) {

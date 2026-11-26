@@ -1,64 +1,97 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import CitaAcciones from '@/components/crm/CitaAcciones'
+import EstadoCita from '@/components/crm/EstadoCita'
+import FilaCita, { rangoHora, tituloDia } from '@/components/crm/FilaCita'
+import SinAbogadoResumen from '@/components/crm/SinAbogadoResumen'
 import type { CitaFilaVista } from '@/components/crm/CitasLista'
 
 export type DiaAgenda = {
   fecha: string
-  etiqueta: string
+  /** «Viernes, 27 de noviembre» */
+  titulo: string
   feriado: boolean
-  franjas: string[]
   bloqueos: string[]
   citas: CitaFilaVista[]
 }
 
-/** Semana de un abogado: franjas, bloqueos y citas por día. Al elegir una cita se habilitan sus acciones. */
-export default function AgendaSemana({ dias }: { dias: DiaAgenda[] }) {
+/**
+ * Semana como lista agrupada por día (solo los días con citas, bloqueos o feriado), con las reservas sin
+ * abogado arriba. Al elegir una fila se muestran sus acciones al lado; sin selección, la barra queda desactivada.
+ */
+export default function AgendaSemana({
+  dias, sinAbogado, mostrarAbogado,
+}: {
+  dias: DiaAgenda[]
+  sinAbogado: CitaFilaVista[]
+  mostrarAbogado: boolean
+}) {
   const [sel, setSel] = useState<string | null>(null)
-  const todas = dias.flatMap((d) => d.citas)
-  const seleccionada = todas.find((c) => c.id === sel) ?? null
+  const visibles = dias.filter((d) => d.citas.length > 0 || d.bloqueos.length > 0 || d.feriado)
+  const hayCitas = dias.some((d) => d.citas.length > 0)
+  const seleccionada = [...dias.flatMap((d) => d.citas), ...sinAbogado].find((c) => c.id === sel) ?? null
 
   return (
     <div className="space-y-4">
-      <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
-        {seleccionada ? `Seleccionada: ${seleccionada.fecha} ${seleccionada.hora}${seleccionada.codigo ? ` · ${seleccionada.codigo}` : ''}` : 'Ninguna cita seleccionada'}
-      </p>
-      <CitaAcciones cita={seleccionada} onCambio={() => setSel(null)} />
+      <SinAbogadoResumen citas={sinAbogado} sel={sel} onSel={setSel} />
 
-      <div className="grid gap-3 md:grid-cols-7">
-        {dias.map((d) => (
-          <section key={d.fecha} aria-label={d.etiqueta} className="min-w-0 border border-border bg-card-bg">
-            <h2 className="border-b border-border px-3 py-2 font-montserrat text-[10px] uppercase tracking-widest text-gold/80">{d.etiqueta}</h2>
-            <div className="space-y-2 px-3 py-3 font-montserrat text-xs">
-              {d.feriado && <p className="text-text-muted">Feriado</p>}
-              {!d.feriado && d.franjas.length === 0 && <p className="text-text-muted/70">Sin horario</p>}
-              {!d.feriado && d.franjas.length > 0 && <p className="text-text-muted">Atiende: {d.franjas.join(', ')}</p>}
-              {d.bloqueos.map((b) => <p key={b} className="text-text-muted">Bloqueo: {b}</p>)}
-              {d.citas.length === 0 && <p className="text-text-muted/70">Sin citas</p>}
-              <ul className="space-y-1.5">
-                {d.citas.map((c) => {
-                  const activa = c.id === sel
-                  const terminada = c.estado !== 'pendiente' && c.estado !== 'confirmada'
-                  return (
-                    <li
-                      key={c.id}
-                      tabIndex={0}
-                      aria-current={activa ? 'true' : undefined}
-                      title={`${c.hora} · ${c.nombre} · ${c.estado_etiqueta}`}
-                      onClick={() => setSel(activa ? null : c.id)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(activa ? null : c.id) } }}
-                      className={`focus-gold cursor-pointer truncate border px-2 py-1.5 outline-none ${activa ? 'border-gold bg-gold/10' : 'border-border hover:border-gold/40'} ${terminada ? 'text-text-muted/70' : 'text-text-light'}`}
-                    >
-                      <span className="text-gold">{c.hora}</span> {c.codigo ?? c.nombre}
-                      <span className="block truncate text-[10px] text-text-muted">{c.estado_etiqueta}</span>
-                    </li>
-                  )
-                })}
-              </ul>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {!hayCitas && (
+            <p className="border border-border bg-card-bg px-4 py-6 text-center font-montserrat text-xs text-text-muted">No hay citas esta semana.</p>
+          )}
+          {visibles.map((d) => (
+            <section key={d.fecha} id={`dia-${d.fecha}`} aria-labelledby={`dia-t-${d.fecha}`} className="scroll-mt-24 border border-border bg-card-bg">
+              <h2 id={`dia-t-${d.fecha}`} className="border-b border-border px-4 py-2 font-montserrat text-[10px] uppercase tracking-widest text-gold/80">
+                {d.titulo}
+              </h2>
+              {(d.feriado || d.bloqueos.length > 0) && (
+                <div className="space-y-1 border-b border-border px-4 py-2 font-montserrat text-xs text-text-muted">
+                  {d.feriado && <p>Feriado</p>}
+                  {d.bloqueos.map((b) => <p key={b}>Ausencia: {b}</p>)}
+                </div>
+              )}
+              {d.citas.length > 0 && (
+                <ul className="divide-y divide-border">
+                  {d.citas.map((c) => (
+                    <FilaCita key={c.id} cita={c} activa={c.id === sel} mostrarAbogado={mostrarAbogado}
+                      onSel={() => setSel(c.id === sel ? null : c.id)} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+
+        <aside aria-label="Cita seleccionada" className="h-fit space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-4">
+          {seleccionada ? (
+            <div aria-live="polite" className="space-y-1 font-montserrat text-xs">
+              <p className="text-[10px] font-medium uppercase tracking-widest text-gold/80">Cita seleccionada</p>
+              <p className="pt-1 text-sm text-text-light">{tituloDia(seleccionada.fecha)}</p>
+              <p className="whitespace-nowrap text-gold">{rangoHora(seleccionada)}</p>
+              <p className="break-words text-text-light">
+                {seleccionada.nombre}
+                {(mostrarAbogado || !seleccionada.abogado) && <span className="text-text-muted"> · {seleccionada.abogado ?? 'Sin abogado'}</span>}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
+                <EstadoCita estado={seleccionada.estado} etiqueta={seleccionada.estado_etiqueta} />
+                {seleccionada.solicitud_id && seleccionada.codigo && !seleccionada.caso_visible && (
+                  <span className="whitespace-nowrap text-text-muted">Caso {seleccionada.codigo}</span>
+                )}
+                {seleccionada.solicitud_id && seleccionada.codigo && seleccionada.caso_visible && (
+                  <Link href={`/admin/crm/solicitudes/${seleccionada.solicitud_id}?tab=citas`} className="focus-gold whitespace-nowrap text-gold underline underline-offset-2">
+                    Ver caso {seleccionada.codigo}
+                  </Link>
+                )}
+              </div>
             </div>
-          </section>
-        ))}
+          ) : (
+            <p aria-live="polite" className="font-montserrat text-xs text-text-muted">Selecciona una cita de la lista para ver sus acciones.</p>
+          )}
+          <CitaAcciones layout="panel" cita={seleccionada} onCambio={() => setSel(null)} />
+        </aside>
       </div>
     </div>
   )

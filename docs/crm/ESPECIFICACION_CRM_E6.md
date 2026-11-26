@@ -124,7 +124,7 @@ Estas operaciones cambian varias tablas y deben usarse **siempre** en lugar de h
 | `crm_responder_asignacion(p_equipo, p_usuario, p_acepta, p_motivo)` | La persona asignada confirma (→ `en_curso`) o rechaza (→ `aceptada_pendiente_asignacion`). La base verifica que `p_usuario` sea su cuenta |
 | `crm_reasignar_titular(p_solicitud, p_nuevo_titular, p_motivo, p_autorizado_por, p_detalle, p_entrega_documentada, p_supera_capacidad, p_motivo_capacidad)` | Cambia el titular o activa al suplente |
 | `crm_fusionar_contactos(p_conserva, p_fusionada, p_usuario, p_motivo)` | Fusiona dos fichas |
-| `crm_cancelar_cita(p_cita, p_origen, p_motivo, p_usuario, p_responsable_tarea)` | Cancela, libera la hora, devuelve el caso a calificación y crea la tarea de reagendar |
+| `crm_cancelar_cita(p_cita, p_origen, p_motivo, p_usuario, p_responsable_tarea)` | Cancela con motivo y origen y libera la hora. Si la solicitud estaba en «consulta agendada» y no le quedan otras citas activas, la devuelve a «en calificación». Si tiene solicitud y se indicó responsable, crea la tarea de reagendar |
 | `crm_carga_titular(p_personal, p_excluir_solicitud)` | Carga actual de una persona |
 
 Todas escriben su propio registro en `crm_bitacora`: **no lo dupliques** desde el servidor.
@@ -160,6 +160,7 @@ Toda ruta y toda página del CRM ejecuta, en este orden:
 - `asistencia`: igual que coordinación, pero nunca recibe actividades con `es_juridica = true` ni los datos de `crm_expedientes`.
 - `asociado` y `externo`: solo si tienen una fila de equipo `activo`. Con `pendiente_confirmacion` reciben un **resumen** (código, área, servicio, urgencia, descripción) sin datos del contacto. `propuesto` y `en_reserva` no dan acceso.
 - `externo`: vista reducida aun estando activo — resumen del caso y sus propias tareas; sin datos de contacto del cliente ni el resto de la cronología.
+- **Acceso de resumen por cita (`resumen_cita`).** Solo para asociados. Un asociado que es el abogado de al menos una cita pendiente o confirmada de una solicitud, y que no es parte del equipo, obtiene acceso de solo lectura al resumen del caso: la cabecera (código, estado y urgencia), Resumen (contacto con nombre, teléfono y correo; canal, área, servicio y descripción) y Citas, con solo sus citas del caso. No ve Equipo, Cronología, Expediente, Historial, notas jurídicas, documentos ni citas de otros abogados, y no puede ejecutar acciones sobre el caso (editar, cambiar estado, reserva reforzada, proponer equipo). Sobre sus propias citas de ese caso puede marcar «atendida» o «no asistió» cuando ya pasó la hora; nunca reagendar ni cancelar. En casos con reserva reforzada no se concede el acceso de resumen (el caso le responde 404) y la cita aparece en su agenda como «Caso reservado», sin nombre del contacto, código ni enlace. El acceso termina cuando no le queda ninguna cita pendiente o confirmada en el caso (al marcarla atendida o no asistida, o al cancelarla). Cualquier acceso de equipo prevalece sobre este. La decisión vive solo en `lib/crm/permisos.ts` (`puedeVerSolicitud`, `puedeMarcarResultadoCita`); las rutas y las pantallas solo la llaman y los bloqueos por nivel son listas de permitidos.
 - **Caso cerrado:** solo lectura para todos. Lo ven Dirección, coordinación y, del equipo, únicamente el titular.
 
 **Los filtros de visibilidad se aplican en la consulta** (por ejemplo, `.in('id', idsPermitidos)` y `.eq('reserva_reforzada', false)`), nunca filtrando después de traer los datos: así la carga progresiva y los conteos son correctos.
@@ -621,7 +622,7 @@ Para cada entrega: `npx tsc --noEmit`, lint y `npm run build` sin errores, y est
 - [ ] Dirección configura el horario de un abogado y el selector ofrece solo esas horas; los demás roles no pueden editarlo.
 - [ ] El selector no muestra horas ocupadas, bloqueadas ni fuera de horario; los días sin cupo están deshabilitados.
 - [ ] Dos navegadores reservando la misma hora: el segundo recibe "esa hora acaba de ocuparse" con las horas actualizadas y sin perder lo escrito.
-- [ ] Cancelar pide motivo, libera la hora, devuelve el caso a calificación y crea la tarea de reagendar.
+- [ ] Cancelar pide motivo y origen, libera la hora y crea la tarea de reagendar. Si el caso estaba en «consulta agendada» y no tiene otras citas activas, vuelve a «en calificación»; en cualquier otro estado (p. ej. «en curso») conserva su estado.
 - [ ] Una cita cancelada no se puede reactivar.
 - [ ] Asistencia no ve notas jurídicas (comprobado en la respuesta de la API, no solo en pantalla).
 - [ ] No se cierra un caso con citas futuras ni, sin justificarlo, con tareas pendientes.

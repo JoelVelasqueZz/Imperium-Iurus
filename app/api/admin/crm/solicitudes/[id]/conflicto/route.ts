@@ -22,14 +22,14 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = conflictoSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const d = parsed.data
-
   try {
     const nivel = await puedeVerSolicitud(a.personal, id)
     if (!nivel) return jsonError(404, 'No encontrado')
     if (nivel !== 'completo') return jsonError(403, 'No tienes permiso para esta acción')
+
+    const parsed = conflictoSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const d = parsed.data
 
     const { data: sol, error } = await supabase
       .from('crm_solicitudes').select('id,estado,conflicto_revision').eq('id', id).maybeSingle()

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi, puedeVerSolicitud } from '@/lib/crm/permisos'
+import { autorizarApi, puedeOperarCaso, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { uuidSchema, validarSolicitudSchema } from '@/lib/crm/schemas'
 import { registrar } from '@/lib/crm/bitacora'
@@ -18,13 +18,14 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = validarSolicitudSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const { accion, motivo } = parsed.data
-
   try {
     const nivel = await puedeVerSolicitud(a.personal, id)
     if (!nivel) return jsonError(404, 'No encontrado')
+    if (!puedeOperarCaso(nivel)) return jsonError(403, 'No tienes permiso para esta acción')
+
+    const parsed = validarSolicitudSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
+    const { accion, motivo } = parsed.data
 
     const { data: sol, error } = await supabase
       .from('crm_solicitudes').select('id,estado,requiere_validacion').eq('id', id).maybeSingle()

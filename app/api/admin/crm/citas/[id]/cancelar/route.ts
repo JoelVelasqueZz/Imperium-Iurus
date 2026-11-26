@@ -16,13 +16,13 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'No encontrado')
 
-  const parsed = citaCancelarSchema.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return respuestaZod(parsed.error)
-
   try {
     const cita = await obtenerCita(id)
     if (!cita || !(await puedeVerCita(a.personal, cita))) return jsonError(404, 'No encontrado')
     if (!(await puedeGestionarCita(a.personal, cita))) return jsonError(403, 'No tienes permiso para esta acción')
+
+    const parsed = citaCancelarSchema.safeParse(await request.json().catch(() => ({})))
+    if (!parsed.success) return respuestaZod(parsed.error)
 
     const r = await cancelarCita({ personal: a.personal, userId: a.user.id }, cita, parsed.data)
     if (!r.ok) return r.respuesta
