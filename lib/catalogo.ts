@@ -1,11 +1,13 @@
-// Solo servidor — importa lib/supabase que usa SUPABASE_SERVICE_ROLE_KEY.
+// SERVER-ONLY — importa lib/supabase que usa SUPABASE_SERVICE_ROLE_KEY.
 // No importar este archivo desde client components.
 
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { supabase } from '@/lib/supabase'
 
-// Solo columnas públicas.
+export const CATALOGO_TAG = 'catalogo'
+
+// Solo columnas públicas: no agregar objeto_actuacion, servicio_ofrecido ni descripcion_publica.
 const AREA_COLUMNS = 'slug, numero, nombre, orden'
 const SERVICIO_COLUMNS = 'slug, numero, nombre, orden'
 
@@ -61,10 +63,10 @@ async function consultarCatalogo(): Promise<AreaConServicios[]> {
   }))
 }
 
-// Se guarda 5 minutos, el tag permite refrescarlo desde el admin con revalidateTag('catalogo').
+// Se guarda 5 minutos. El admin lo refresca con revalidateTag(CATALOGO_TAG).
 const catalogoEnCache = unstable_cache(consultarCatalogo, ['catalogo'], {
   revalidate: 300,
-  tags: ['catalogo'],
+  tags: [CATALOGO_TAG],
 })
 
 // Áreas activas con sus servicios activos.
