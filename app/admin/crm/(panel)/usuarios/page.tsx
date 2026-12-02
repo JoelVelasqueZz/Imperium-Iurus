@@ -1,18 +1,6 @@
-import UsuariosLista from '@/components/crm/UsuariosLista'
-import { personalDePagina } from '@/lib/crm/permisos'
-import { ROLES, ROL_LABEL } from '@/lib/crm/roles'
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function UsuariosPage({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
-  const personal = await personalDePagina(['direccion'])
-  const { aviso } = await searchParams
-
-  return (
-    <UsuariosLista
-      miId={personal.id}
-      roles={ROLES.map((r) => ({ valor: r, etiqueta: ROL_LABEL[r] }))}
-      aviso={aviso === 'creado' || aviso === 'editado' ? aviso : undefined}
-    />
-  )
+/** «Usuarios» se unió a «Personal»: los enlaces antiguos llevan a la lista única. */
+export default function UsuariosPage() {
+  redirect('/admin/crm/personal')
 }

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi } from '@/lib/crm/permisos'
+import { autorizarApi, puedeGestionarCuentas } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaZod } from '@/lib/crm/errores'
 import { personalQuerySchema, queryComoObjeto } from '@/lib/crm/schemas'
 import { normalizarBusqueda } from '@/lib/crm/normalizar'
@@ -16,16 +16,20 @@ export async function GET(request: NextRequest) {
   const parsed = personalQuerySchema.safeParse(queryComoObjeto(request.nextUrl.searchParams))
   if (!parsed.success) return respuestaZod(parsed.error)
   const { q, rol, abogados, cursor, limite } = parsed.data
+  // Estado de las cuentas: solo quien las gestiona (Dirección) puede pedir inactivos o sin cuenta. Para
+  // cualquier otro rol el servidor fuerza «activo», diga lo que diga la petición.
+  const estado = puedeGestionarCuentas(a.personal.rol) ? (parsed.data.estado ?? 'activo') : 'activo'
 
   let consulta = supabase
     .from('crm_personal')
     .select(COLUMNAS_FICHA)
-    .eq('activo', true)
+    .eq('activo', estado !== 'inactivo')
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(LIMITE_BUSQUEDA)
   if (rol) consulta = consulta.eq('rol', rol)
   if (abogados) consulta = consulta.eq('es_abogado', true)
+  if (estado === 'sin_cuenta') consulta = consulta.is('user_id', null)
 
   const { data, error } = await consulta
   if (error) return respuestaErrorBD('admin/crm/personal GET', error)

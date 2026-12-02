@@ -470,7 +470,6 @@ Texto normal con un marcador pequeño. Paleta limitada a los tonos del sitio; el
 | Pantalla | Ruta | Quién | Entrega |
 |---|---|---|---|
 | Tablero | `/` | Todos (cada quien lo suyo) | 1 / 5 |
-| Usuarios | `/usuarios`, `/usuarios/nuevo`, `/usuarios/[id]/editar` | Dirección | 1 |
 | Historial | `/bitacora` | Dirección | 1 |
 | Solicitudes | `/solicitudes` | D, C, A; asociado y externo sus casos | 2 |
 | Nueva solicitud | `/solicitudes/nueva` | D, C, A | 2 |
@@ -480,10 +479,10 @@ Texto normal con un marcador pequeño. Paleta limitada a los tonos del sitio; el
 | Duplicados | `/duplicados`, `/duplicados/[id]` (dos fichas lado a lado; se elige cuál se conserva) | D, C, A (fusiona D, C) | 2 |
 | Asignar equipo | `/solicitudes/[id]/equipo/proponer` | D, C | 3 |
 | Mis asignaciones | `/asignaciones` | Asociado, externo | 3 |
-| Personal | `/personal`, `/personal/[id]`, `/personal/[id]/editar` | D, C; cada quien su ficha | 3 |
+| Personal (une las antiguas «Personal» y «Usuarios») | Lista `/personal` (D, C; estado de las cuentas, «Nuevo miembro», desactivar y reactivar solo D). Ficha `/personal/[id]` con pestañas en la URL: `resumen` y `profesional` (D, C; cada quien su ficha), `horario` (ver fila Horario), `acceso` (solo D: rol, estado, cuenta enlazada, historial de altas, cambios de rol y desactivaciones; «Cambiar rol» con motivo, «Desactivar», «Reactivar»). `/personal/[id]/editar` (datos profesionales y áreas: D, C), `/personal/nuevo` y `/personal/[id]/cuenta` (solo D; sin cambio de rol). `/usuarios/**` redirige aquí | D, C; cada quien su ficha | 1 / 3 |
 | Agenda | `/agenda` (semana por abogado) | D, C, A; asociado la suya | 4 |
 | Agendar / reagendar | `/citas/nueva?solicitud=…`, `/citas/[id]/reagendar` | Quien puede agendar | 4 |
-| Horario | `/personal/[id]/horario` | Dirección edita; C, A y el propio abogado lo ven | 4 |
+| Horario | Pestaña `horario` de la ficha (`/personal/[id]?tab=horario`; `/personal/[id]/horario` redirige). Asistencia solo ve esta pestaña | Dirección edita; C, A y el propio abogado lo ven | 4 |
 | Tareas | `/tareas`, `/tareas/nueva` | Todos (las propias o las de sus casos) | 4 |
 | Reportes | `/reportes` | D, C | 5 |
 | Turnos | `/turnos` | D, C | 5 |

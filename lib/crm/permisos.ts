@@ -157,7 +157,6 @@ const SECCIONES: (SeccionMenu & { accion: Accion })[] = [
   { href: '/admin/crm/personal',    label: 'Personal',    icono: 'personal',    accion: 'personal.ver' },
   { href: '/admin/crm/reportes',    label: 'Reportes',    icono: 'reportes',    accion: 'reportes.ver' },
   { href: '/admin/crm/turnos',      label: 'Turnos',      icono: 'turnos',      accion: 'turnos.gestionar' },
-  { href: '/admin/crm/usuarios', label: 'Usuarios',  icono: 'usuarios', accion: 'usuarios.gestionar' },
   { href: '/admin/crm/bitacora', label: 'Historial', icono: 'bitacora', accion: 'bitacora.ver' },
 ]
 
@@ -668,6 +667,28 @@ export const puedeVerFicha = (personal: Personal, fichaId: string) =>
 
 /** Quién puede editarla: Dirección y Coordinación. */
 export const puedeEditarFicha = (personal: Personal) => personal.rol === 'direccion' || personal.rol === 'coordinacion'
+
+/**
+ * Gestionar cuentas del personal (sección «Personal»): crear miembros, editar los datos de la cuenta, cambiar
+ * rol, desactivar y reactivar, ver el estado de las cuentas y su historial. Es la acción `usuarios.gestionar`
+ * (Dirección); las rutas /api/admin/crm/usuarios mantienen su propia comprobación.
+ */
+export const puedeGestionarCuentas = (rol: Rol) => puede(rol, 'usuarios.gestionar')
+
+export type PestanaFicha = 'resumen' | 'profesional' | 'horario' | 'acceso'
+
+/**
+ * Pestañas de la ficha de una persona que puede ver quien consulta. No hay reglas nuevas: combina las que ya
+ * existen. Resumen y Datos profesionales = `puedeVerFicha`; Horario y ausencias = `puedeVerHorario` (asistencia
+ * llega solo a esta pestaña); Acceso = `puedeGestionarCuentas`. Lista vacía = la ficha no existe para esa persona.
+ */
+export function pestanasFicha(personal: Personal, fichaId: string): PestanaFicha[] {
+  const pestanas: PestanaFicha[] = []
+  if (puedeVerFicha(personal, fichaId)) pestanas.push('resumen', 'profesional')
+  if (puedeVerHorario(personal, fichaId)) pestanas.push('horario')
+  if (puedeGestionarCuentas(personal.rol)) pestanas.push('acceso')
+  return pestanas
+}
 
 // ─── Solicitudes y contactos ────────────────────────────────────────────────
 

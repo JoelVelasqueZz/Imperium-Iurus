@@ -1,10 +1,6 @@
-import UsuarioForm from '@/components/crm/UsuarioForm'
-import { personalDePagina } from '@/lib/crm/permisos'
-import { ROLES, ROL_LABEL } from '@/lib/crm/roles'
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function NuevoUsuarioPage() {
-  await personalDePagina(['direccion'])
-  return <UsuarioForm modo="nuevo" roles={ROLES.map((r) => ({ valor: r, etiqueta: ROL_LABEL[r] }))} />
+/** «Nuevo usuario» ahora es «Nuevo miembro» en Personal. */
+export default function NuevoUsuarioPage() {
+  redirect('/admin/crm/personal/nuevo')
 }

@@ -21,21 +21,26 @@ const ETIQUETAS: Record<string, string> = {
   horario: 'Horario',
   turnos: 'Turnos',
   reportes: 'Reportes',
-  usuarios: 'Usuarios',
   equipo: 'Equipo',
   proponer: 'Proponer',
   nuevo: 'Nuevo',
   nueva: 'Nueva',
   editar: 'Editar',
+  cuenta: 'Datos de la cuenta',
   bitacora: 'Historial',
 }
 
-/** "/admin/crm/usuarios/nuevo" → "Usuarios / Nuevo". Los identificadores no se muestran. */
-function ubicacion(pathname: string): string {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * "/admin/crm/personal/nuevo" → "Personal / Nuevo". Los identificadores no se muestran; si la página fijó
+ * un nombre (UbicacionNombre), ocupa el lugar del identificador: "Personal / Ana Pérez".
+ */
+function ubicacion(pathname: string, nombre: string | null): string {
   const segmentos = pathname.split('/').filter(Boolean).slice(1) // quita "admin"
   const partes = segmentos
-    .filter((s) => s in ETIQUETAS)
-    .map((s) => ETIQUETAS[s])
+    .filter((s) => s in ETIQUETAS || (nombre !== null && UUID.test(s)))
+    .map((s) => (s in ETIQUETAS ? ETIQUETAS[s] : (nombre as string)))
   if (partes.length > 1 && partes[0] === 'Tablero') partes.shift()
   return partes.join(' / ') || 'Tablero'
 }
@@ -43,13 +48,15 @@ function ubicacion(pathname: string): string {
 type Props = {
   nombre: string
   rolEtiqueta: string
+  /** Nombre fijado por la página actual (ver UbicacionNombre). */
+  nombreUbicacion: string | null
   /** Botón de menú (solo debajo de lg): abre el menú lateral como panel. */
   menuAbierto: boolean
   onAbrirMenu: () => void
   botonMenuRef: RefObject<HTMLButtonElement | null>
 }
 
-export default function CrmTopBar({ nombre, rolEtiqueta, menuAbierto, onAbrirMenu, botonMenuRef }: Props) {
+export default function CrmTopBar({ nombre, rolEtiqueta, nombreUbicacion, menuAbierto, onAbrirMenu, botonMenuRef }: Props) {
   const pathname = usePathname()
 
   return (
@@ -66,7 +73,7 @@ export default function CrmTopBar({ nombre, rolEtiqueta, menuAbierto, onAbrirMen
         >
           <Menu size={22} aria-hidden="true" />
         </button>
-        <p className="truncate font-cinzel text-xs uppercase tracking-[0.25em] text-gold/70">{ubicacion(pathname)}</p>
+        <p className="truncate font-cinzel text-xs uppercase tracking-[0.25em] text-gold/70">{ubicacion(pathname, nombreUbicacion)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-4">
         <p className="hidden text-right font-montserrat leading-tight sm:block">

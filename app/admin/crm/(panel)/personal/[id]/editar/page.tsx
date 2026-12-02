@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import PersonalForm from '@/components/crm/PersonalForm'
+import UbicacionNombre from '@/components/crm/UbicacionNombre'
 import { personalDePagina } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { areasDe, obtenerFicha } from '@/lib/crm/personal'
@@ -22,6 +23,8 @@ export default async function EditarFichaPage({ params }: { params: Promise<{ id
 
   const [areas, catalogo] = await Promise.all([areasDe(id), obtenerCatalogo()])
   return (
+    <>
+    <UbicacionNombre nombre={`${ficha.nombres} ${ficha.apellidos}`.trim()} />
     <PersonalForm
       ficha={{
         id: ficha.id, rol: ficha.rol, nombres: ficha.nombres, apellidos: ficha.apellidos, es_abogado: ficha.es_abogado,
@@ -33,5 +36,6 @@ export default async function EditarFichaPage({ params }: { params: Promise<{ id
       areasIniciales={areas}
       catalogoDisponible={catalogo.disponible}
     />
+    </>
   )
 }

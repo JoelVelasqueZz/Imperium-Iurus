@@ -35,7 +35,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const cambiaActivo = d.activo !== undefined && d.activo !== actual.activo
   const desactiva = cambiaActivo && d.activo === false
 
-  if (desactiva && !d.motivo) {
+  // Motivo obligatorio (mínimo 5, lo valida el esquema) al desactivar y al cambiar el rol; queda en la bitácora.
+  if ((desactiva || cambiaRol) && !d.motivo) {
     return jsonError(400, 'Revisa los datos enviados.', { campos: { motivo: 'Indica el motivo (mínimo 5 caracteres)' } })
   }
 

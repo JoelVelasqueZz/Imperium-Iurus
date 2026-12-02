@@ -21,6 +21,8 @@ type Props = {
   modo: 'nuevo' | 'editar'
   roles: { valor: string; etiqueta: string }[]
   inicial?: UsuarioInicial
+  /** En edición, sin selector de rol: el rol solo se cambia desde «Cambiar rol» (pestaña Acceso), con motivo. */
+  ocultarRol?: boolean
 }
 
 type Campos = Record<string, string>
@@ -39,9 +41,10 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
   )
 }
 
-export default function UsuarioForm({ modo, roles, inicial }: Props) {
+export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }: Props) {
   const router = useRouter()
   const editar = modo === 'editar'
+  const conRol = !(editar && ocultarRol)
 
   const [nombres, setNombres] = useState(inicial?.nombres ?? '')
   const [apellidos, setApellidos] = useState(inicial?.apellidos ?? '')
@@ -77,7 +80,7 @@ export default function UsuarioForm({ modo, roles, inicial }: Props) {
       cuerpo = { updated_at: inicial.updated_at }
       if (nombres.trim() !== inicial.nombres) cuerpo.nombres = nombres
       if (apellidos.trim() !== inicial.apellidos) cuerpo.apellidos = apellidos
-      if (rol !== inicial.rol) cuerpo.rol = rol
+      if (conRol && rol !== inicial.rol) cuerpo.rol = rol
       if (telefono.trim() !== (inicial.telefono ?? '')) cuerpo.telefono = telefono
       if (ciudad.trim() !== (inicial.ciudad ?? '')) cuerpo.ciudad = ciudad
       if (matricula.trim() !== (inicial.matricula ?? '')) cuerpo.matricula = matricula
@@ -102,7 +105,7 @@ export default function UsuarioForm({ modo, roles, inicial }: Props) {
         }
         return
       }
-      router.push(`/admin/crm/usuarios?aviso=${editar ? 'editado' : 'creado'}`)
+      router.push(editar && inicial ? `/admin/crm/personal/${inicial.id}?tab=acceso&aviso=editado` : '/admin/crm/personal?aviso=creado')
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
@@ -118,8 +121,9 @@ export default function UsuarioForm({ modo, roles, inicial }: Props) {
     <form onSubmit={enviar} noValidate className="mx-auto max-w-2xl space-y-5 px-6 pb-16 pt-8">
       <div className="border-b border-border pb-5">
         <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-          {editar ? 'Editar usuario' : 'Nuevo usuario'}
+          {editar ? 'Editar datos de la cuenta' : 'Nuevo miembro'}
         </h1>
+        {editar && inicial && <p className="mt-2 font-montserrat text-xs text-text-muted">{inicial.nombres} {inicial.apellidos}</p>}
         {!editar && (
           <p className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">
             Se crea la ficha de la persona. El envío de la invitación por correo para que defina su
@@ -155,11 +159,13 @@ export default function UsuarioForm({ modo, roles, inicial }: Props) {
       </Campo>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Campo id={id('rol')} etiqueta="Rol" error={errores.rol}>
-          <select id={id('rol')} value={rol} onChange={(e) => setRol(e.target.value)} className={CLASE_INPUT} {...ariaError('rol')}>
-            {roles.map((r) => <option key={r.valor} value={r.valor}>{r.etiqueta}</option>)}
-          </select>
-        </Campo>
+        {conRol && (
+          <Campo id={id('rol')} etiqueta="Rol" error={errores.rol}>
+            <select id={id('rol')} value={rol} onChange={(e) => setRol(e.target.value)} className={CLASE_INPUT} {...ariaError('rol')}>
+              {roles.map((r) => <option key={r.valor} value={r.valor}>{r.etiqueta}</option>)}
+            </select>
+          </Campo>
+        )}
         <Campo id={id('telefono')} etiqueta="Teléfono (opcional)" error={errores.telefono}>
           <input id={id('telefono')} value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="0991234567" maxLength={20} autoComplete="off" className={CLASE_INPUT} {...ariaError('telefono')} />
         </Campo>
@@ -195,7 +201,7 @@ export default function UsuarioForm({ modo, roles, inicial }: Props) {
           disabled={guardando}
           className="focus-gold border border-gold bg-gold px-6 py-3 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright disabled:opacity-60"
         >
-          {guardando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Crear usuario'}
+          {guardando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Crear miembro'}
         </button>
         <button
           type="button"

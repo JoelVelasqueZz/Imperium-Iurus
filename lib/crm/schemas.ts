@@ -364,6 +364,8 @@ export const personalQuerySchema = paginacion.extend({
   q: z.string().max(80).optional(),
   rol: z.enum(ROLES).optional(),
   abogados: z.enum(['true']).optional(),
+  /** Sin indicar = activos (como siempre). `inactivo` y `sin_cuenta` solo los obtiene quien gestiona cuentas. */
+  estado: z.enum(['activo', 'inactivo', 'sin_cuenta']).optional(),
 })
 
 const fechaOpcional = z.preprocess(

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import CrmNav from '@/components/crm/CrmNav'
 import CrmTopBar from '@/components/crm/CrmTopBar'
+import { NombreUbicacionContext } from '@/components/crm/UbicacionNombre'
 import type { SeccionMenu } from '@/lib/crm/permisos'
 
 type Props = {
@@ -26,6 +27,8 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
   const abierto = abiertoEn === pathname
   const botonMenu = useRef<HTMLButtonElement>(null)
   const devolverFoco = useRef(false)
+  // Nombre que fija la página actual (p. ej. la ficha de una persona) para la barra superior.
+  const [nombreUbicacion, setNombreUbicacion] = useState<string | null>(null)
 
   // Escape, fondo o «Cerrar menú»: el foco vuelve al botón «Abrir menú» una vez cerrado el panel (si se
   // enfocara en el mismo evento, el navegador lo suelta en <body> al ocultar el panel que lo tenía).
@@ -43,12 +46,14 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
   }
 
   return (
+    <NombreUbicacionContext.Provider value={setNombreUbicacion}>
     <div className="flex min-h-screen bg-primary">
       <CrmNav items={items} contadores={contadores} mostrarPanelAdmin={mostrarPanelAdmin} abierto={abierto} onCerrar={cerrar} />
       <div className="min-w-0 flex-1 lg:ml-56">
         <CrmTopBar
           nombre={nombre}
           rolEtiqueta={rolEtiqueta}
+          nombreUbicacion={nombreUbicacion}
           menuAbierto={abierto}
           onAbrirMenu={() => setAbiertoEn(pathname)}
           botonMenuRef={botonMenu}
@@ -56,5 +61,6 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
         <main className="min-w-0">{children}</main>
       </div>
     </div>
+    </NombreUbicacionContext.Provider>
   )
 }
