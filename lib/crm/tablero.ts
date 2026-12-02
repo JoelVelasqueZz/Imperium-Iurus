@@ -7,10 +7,17 @@ import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
 import { TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 import { ESTADOS_SOLICITUD } from '@/lib/crm/schemas'
+import type { AccesoCaso } from '@/lib/crm/tablero-vista'
+
+/** Filas que se muestran en «Tareas y plazos» (las demás se cuentan, no se leen). */
+const FILAS_TAREAS_TABLERO = 20
 
 export type Pendiente = {
   id: string
   solicitud_id: string | null
+  /** Código del caso solo si la persona puede abrirlo (ver `acceso`). */
+  codigo: string | null
+  acceso: AccesoCaso
   descripcion: string
   vence_at: string
   es_plazo_juridico: boolean
@@ -49,29 +56,61 @@ async function contarSolicitudes(
   return count ?? 0
 }
 
+/**
+ * Para cada caso: su código si la persona puede abrirlo (alcance aplicado EN la consulta); si no, si es
+ * reservado o simplemente no disponible (p. ej. cerrado para asistencia). Si la consulta falla, ninguno se enlaza.
+ */
+async function accesoCasos(alcance: Alcance, ids: (string | null)[]): Promise<Map<string, { codigo: string | null; acceso: AccesoCaso }>> {
+  const res = new Map<string, { codigo: string | null; acceso: AccesoCaso }>()
+  const unicos = [...new Set(ids.filter((x): x is string => !!x))]
+  if (unicos.length === 0) return res
+  const { data, error } = await aplicarAlcance(supabase.from('crm_solicitudes').select('id,codigo').in('id', unicos), alcance)
+  if (error) {
+    if (esTablaAusente(error)) throw new CrmNoDisponibleError()
+    console.error('[crm/tablero] acceso casos', error.code)
+  }
+  for (const s of (error ? [] : data ?? []) as { id: string; codigo: string }[]) res.set(s.id, { codigo: s.codigo, acceso: 'enlace' })
+  const ocultos = unicos.filter((id) => !res.has(id))
+  if (ocultos.length > 0) {
+    const { data: r } = await supabase.from('crm_solicitudes').select('id,reserva_reforzada').in('id', ocultos)
+    const reservados = new Set(((r ?? []) as { id: string; reserva_reforzada: boolean }[]).filter((x) => x.reserva_reforzada).map((x) => x.id))
+    for (const id of ocultos) res.set(id, { codigo: null, acceso: reservados.has(id) ? 'reservado' : 'no_disponible' })
+  }
+  return res
+}
+
+const accesoDe = (m: Map<string, { codigo: string | null; acceso: AccesoCaso }>, id: string | null) =>
+  (id ? m.get(id) : undefined) ?? { codigo: null, acceso: (id ? 'no_disponible' : 'sin_caso') as AccesoCaso }
+
 /** Versión básica (Entrega 1): pendientes propios y contadores. */
 export async function obtenerTablero(personal: Personal): Promise<Tablero> {
   const ahora = new Date().toISOString()
   const veTodo = categoriaAlcance(personal.rol) !== 'equipo'
   const { solicitudes: alcance } = await alcancesDe(personal)
 
-  // Tareas propias. Asistencia nunca recibe actividades jurídicas.
-  let qTareas = supabase
-    .from('crm_actividades')
-    .select('id,solicitud_id,descripcion,vence_at,es_plazo_juridico,plazo_verificado_at')
-    .eq('responsable_id', personal.id)
-    .eq('tipo', 'tarea')
-    .eq('estado_tarea', 'pendiente')
-    .order('vence_at', { ascending: true })
-    .limit(50)
-  if (!recibeJuridicas(personal.rol)) qTareas = sinJuridicas(qTareas)
-
-  const { data: tareas, error: errTareas } = await qTareas
+  // Tareas propias. Asistencia nunca recibe actividades jurídicas. Los totales son reales (conteo exacto).
+  const propias = (columnas: string, opciones?: { count: 'exact'; head?: boolean }) => {
+    let q = supabase
+      .from('crm_actividades')
+      .select(columnas, opciones)
+      .eq('responsable_id', personal.id)
+      .eq('tipo', 'tarea')
+      .eq('estado_tarea', 'pendiente')
+    if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
+    return q
+  }
+  const [{ data: tareas, error: errTareas, count: totalPropias }, { count: vencidasPropias, error: errVencidas }] = await Promise.all([
+    propias('id,solicitud_id,descripcion,vence_at,es_plazo_juridico,plazo_verificado_at', { count: 'exact' })
+      .order('vence_at', { ascending: true })
+      .limit(50),
+    propias('id', { count: 'exact', head: true }).lt('vence_at', ahora),
+  ])
   if (errTareas) {
     if (esTablaAusente(errTareas)) throw new CrmNoDisponibleError()
     console.error('[crm/tablero] tareas', errTareas.code)
   }
-  const filas = (tareas ?? []) as {
+  if (errVencidas && !esTablaAusente(errVencidas)) console.error('[crm/tablero] tareas vencidas', errVencidas.code)
+  const filas = (tareas ?? []) as unknown as {
     id: string
     solicitud_id: string | null
     descripcion: string
@@ -99,10 +138,12 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
     avisos = count ?? 0
   }
 
-  const [nuevas, porValidar, activos] = await Promise.all([
+  const mostradas = ordenadas.slice(0, FILAS_TAREAS_TABLERO)
+  const [nuevas, porValidar, activos, accesos] = await Promise.all([
     veTodo ? contarSolicitudes(alcance, { estados: ['nueva'] }) : Promise.resolve(null),
     veTodo ? contarSolicitudes(alcance, { porValidar: true }) : Promise.resolve(null),
     contarSolicitudes(alcance, { estados: ['asignada', 'en_curso', 'en_espera'] }),
+    accesoCasos(alcance, mostradas.map((t) => t.solicitud_id)),
   ])
 
   return {
@@ -110,13 +151,14 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
       nuevas,
       por_validar: porValidar,
       casos_activos: activos,
-      tareas_pendientes: filas.length,
-      tareas_vencidas: filas.filter((t) => t.vence_at < ahora).length,
+      tareas_pendientes: totalPropias ?? filas.length,
+      tareas_vencidas: errVencidas ? filas.filter((t) => t.vence_at < ahora).length : (vencidasPropias ?? 0),
       avisos_sin_leer: avisos,
     },
-    pendientes: ordenadas.slice(0, 8).map((t) => ({
+    pendientes: mostradas.map((t) => ({
       id: t.id,
       solicitud_id: t.solicitud_id,
+      ...accesoDe(accesos, t.solicitud_id),
       descripcion: t.descripcion,
       vence_at: t.vence_at,
       es_plazo_juridico: t.es_plazo_juridico,
@@ -137,9 +179,13 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
 export type FilaVencimiento = {
   id: string
   solicitud_id: string | null
+  /** Código del caso solo si la persona puede abrirlo (ver `acceso`). */
   codigo: string | null
+  acceso: AccesoCaso
   descripcion: string
   responsable: string | null
+  /** La tarea es de quien mira el tablero. */
+  es_mia: boolean
   vence_at: string | null
   es_plazo_juridico: boolean
   plazo_verificado: boolean
@@ -161,7 +207,8 @@ export type FilaCarga = {
 export type TableroCompleto = {
   nivel: 'completo' | 'propio'
   casos_por_estado: { estado: string; total: number }[]
-  vencimientos: { vencidas: number; proximas_7_dias: number; lista: FilaVencimiento[] }
+  /** `total`: tareas pendientes visibles (conteo real); `lista`: las primeras FILAS_TAREAS_TABLERO. */
+  vencimientos: { total: number; vencidas: number; proximas_7_dias: number; lista: FilaVencimiento[] }
   objetivos: {
     /** Solicitudes sin primera respuesta evaluadas (máx. TOPE_OBJETIVOS_TABLERO). */
     evaluadas: number
@@ -252,18 +299,21 @@ export async function obtenerTableroCompleto(personal: Personal, nivel: 'complet
   const [porEstado, venc, bandeja, objetivos, carga, basico] = await Promise.all([
     casosPorEstado(alcance),
     contarVencimientos(personal, 'todas'),
-    bandejaTareas(personal, { modo: 'todas', estado: 'pendiente', limite: 10 }),
+    bandejaTareas(personal, { modo: 'todas', estado: 'pendiente', limite: FILAS_TAREAS_TABLERO }),
     objetivosIncumplidos(alcance),
     cargaPorPersona(personal, nivel),
     obtenerTablero(personal),
   ])
 
-  const lista: FilaVencimiento[] = bandeja === 'cursor_invalido' ? [] : bandeja.items.map((t) => ({
+  const items = bandeja === 'cursor_invalido' ? [] : bandeja.items
+  const accesos = await accesoCasos(alcance, items.map((t) => t.solicitud_id))
+  const lista: FilaVencimiento[] = items.map((t) => ({
     id: t.id,
     solicitud_id: t.solicitud_id,
-    codigo: t.codigo,
+    ...accesoDe(accesos, t.solicitud_id),
     descripcion: t.descripcion,
     responsable: t.responsable,
+    es_mia: t.responsable_id === personal.id,
     vence_at: t.vence_at,
     es_plazo_juridico: t.es_plazo_juridico,
     plazo_verificado: t.plazo_verificado_at !== null,
@@ -272,7 +322,7 @@ export async function obtenerTableroCompleto(personal: Personal, nivel: 'complet
   return {
     nivel,
     casos_por_estado: porEstado,
-    vencimientos: { vencidas: venc.vencidas, proximas_7_dias: venc.proximas_7_dias, lista },
+    vencimientos: { total: bandeja === 'cursor_invalido' ? lista.length : bandeja.total, vencidas: venc.vencidas, proximas_7_dias: venc.proximas_7_dias, lista },
     objetivos,
     carga,
     basico,
