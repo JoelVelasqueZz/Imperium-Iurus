@@ -3,15 +3,18 @@
 // carga progresiva, los conteos, los buscadores y los avisos sean correctos.
 import { supabase } from '@/lib/supabase'
 import { esTablaAusente } from '@/lib/crm/errores'
-import { categoriaAlcance, CrmNoDisponibleError, puede, type Personal } from '@/lib/crm/permisos'
+import { categoriaAlcance, CrmNoDisponibleError, puede, titularAlCierre, veCasosCerrados, type Personal } from '@/lib/crm/permisos'
 
 /** UUID que nunca existe: sirve para pedir «ninguna fila» sin romper la sintaxis de `in.()`. */
 const UUID_NULO = '00000000-0000-0000-0000-000000000000'
 
 export type Alcance =
   | { modo: 'todo' }
-  /** Todo lo no reservado, más lo reservado cuyos ids se indican (el equipo propio). */
-  | { modo: 'sin_reservados'; incluir: string[] }
+  /**
+   * Todo lo no reservado, más lo reservado cuyos ids se indican (el equipo propio). Con `cerradas`
+   * (quien no ve casos cerrados, 4.2), además se excluyen los cerrados salvo los indicados (titular al cierre).
+   */
+  | { modo: 'sin_reservados'; incluir: string[]; cerradas?: { incluir: string[] } }
   | { modo: 'solo'; ids: string[] }
   | { modo: 'ninguno' }
 
@@ -20,6 +23,7 @@ export type Alcance =
 type Filtrable = {
   in: (columna: string, valores: readonly string[]) => any
   eq: (columna: string, valor: boolean) => any
+  neq: (columna: string, valor: string) => any
   or: (filtros: string) => any
 }
 
@@ -37,6 +41,10 @@ export function aplicarAlcance<Q>(consulta: Q, alcance: Alcance, colId = 'id', e
     case 'sin_reservados':
       if (alcance.incluir.length > 0) ors.push(`reserva_reforzada.eq.false,${colId}.in.(${alcance.incluir.join(',')})`)
       else q = q.eq('reserva_reforzada', false)
+      if (alcance.cerradas) {
+        if (alcance.cerradas.incluir.length > 0) ors.push(`estado.neq.cerrada,${colId}.in.(${alcance.cerradas.incluir.join(',')})`)
+        else q = q.neq('estado', 'cerrada')
+      }
       break
     case 'solo':
       q = q.in(colId, alcance.ids.length > 0 ? alcance.ids : [UUID_NULO])
@@ -53,6 +61,7 @@ export function aplicarAlcance<Q>(consulta: Q, alcance: Alcance, colId = 'id', e
 type FiltrableEmbebido = {
   in: (columna: string, valores: readonly string[]) => any
   eq: (columna: string, valor: boolean) => any
+  neq: (columna: string, valor: string) => any
   or: (filtros: string, opciones: { referencedTable: string }) => any
 }
 
@@ -67,10 +76,19 @@ export function aplicarAlcanceEmbebido<Q>(consulta: Q, alcance: Alcance, tabla =
   switch (alcance.modo) {
     case 'todo':
       break
-    case 'sin_reservados':
-      if (alcance.incluir.length > 0) q = q.or(`reserva_reforzada.eq.false,id.in.(${alcance.incluir.join(',')})`, { referencedTable: tabla })
+    case 'sin_reservados': {
+      // Las condiciones OR sobre la tabla embebida van en UN solo filtro (como en `aplicarAlcance`).
+      const ors: string[] = []
+      if (alcance.incluir.length > 0) ors.push(`reserva_reforzada.eq.false,id.in.(${alcance.incluir.join(',')})`)
       else q = q.eq(`${tabla}.reserva_reforzada`, false)
+      if (alcance.cerradas) {
+        if (alcance.cerradas.incluir.length > 0) ors.push(`estado.neq.cerrada,id.in.(${alcance.cerradas.incluir.join(',')})`)
+        else q = q.neq(`${tabla}.estado`, 'cerrada')
+      }
+      if (ors.length === 1) q = q.or(ors[0], { referencedTable: tabla })
+      else if (ors.length > 1) q = q.or(`and(${ors.map((e) => `or(${e})`).join(',')})`, { referencedTable: tabla })
       break
+    }
     case 'solo':
       q = q.in(`${tabla}.id`, alcance.ids.length > 0 ? alcance.ids : [UUID_NULO])
       break
@@ -97,13 +115,14 @@ type FilaEquipo = {
   solicitud_id: string
   rol: string
   estado: string
-  crm_solicitudes: { estado: string; contacto_id: string; empresa_id: string | null } | null
+  finalizado_at: string | null
+  crm_solicitudes: { estado: string; cerrada_at: string | null; contacto_id: string; empresa_id: string | null } | null
 }
 
 async function membresias(personalId: string): Promise<FilaEquipo[]> {
   const { data, error } = await supabase
     .from('crm_solicitud_equipo')
-    .select('solicitud_id,rol,estado,crm_solicitudes(estado,contacto_id,empresa_id)')
+    .select('solicitud_id,rol,estado,finalizado_at,crm_solicitudes(estado,cerrada_at,contacto_id,empresa_id)')
     .eq('personal_id', personalId)
     .in('estado', ['activo', 'finalizado'])
   if (error) {
@@ -132,7 +151,8 @@ export type Alcances = {
  * Alcances de una persona sobre solicitudes y contactos:
  *   · Dirección: todo.
  *   · Coordinación y asistencia: todo lo no reservado, más lo reservado donde estén ACTIVAS en el equipo.
- *   · Asociado y externo: solo sus casos. Un caso cerrado solo lo ve el titular.
+ *     Asistencia, además, no ve casos cerrados salvo donde era titular al cierre (`veCasosCerrados`).
+ *   · Asociado y externo: solo sus casos. Un caso cerrado solo lo ve quien era titular al cierre.
  *   · Contactos: igual, salvo que el externo no accede a ninguno.
  */
 export async function alcancesDe(personal: Personal): Promise<Alcances> {
@@ -154,23 +174,19 @@ export async function alcancesDe(personal: Personal): Promise<Alcances> {
   const contactosActivos = contactosDe(activas)
 
   if (categoriaAlcance(personal.rol) === 'sin_reservados') {
+    const cerradas = veCasosCerrados(personal.rol) ? undefined : { incluir: titularesAlCierre(filas) }
     return {
-      solicitudes: { modo: 'sin_reservados', incluir: solicitudesActivas },
+      solicitudes: { modo: 'sin_reservados', incluir: solicitudesActivas, ...(cerradas ? { cerradas } : {}) },
       contactos: { modo: 'sin_reservados', incluir: contactosActivos },
       solicitudesActivas,
       contactosActivos,
     }
   }
 
-  // Asociado y externo: casos abiertos donde están activos + casos cerrados donde fueron titulares.
-  const visibles = new Set<string>()
+  // Asociado y externo: casos abiertos donde están activos + casos cerrados donde eran titulares al cierre.
+  const visibles = new Set<string>(titularesAlCierre(filas))
   for (const f of filas) {
-    const cerrado = f.crm_solicitudes?.estado === 'cerrada'
-    if (cerrado) {
-      if (f.rol === 'titular') visibles.add(f.solicitud_id)
-    } else if (f.estado === 'activo') {
-      visibles.add(f.solicitud_id)
-    }
+    if (f.crm_solicitudes?.estado !== 'cerrada' && f.estado === 'activo') visibles.add(f.solicitud_id)
   }
   return {
     solicitudes: { modo: 'solo', ids: [...visibles] },
@@ -178,6 +194,31 @@ export async function alcancesDe(personal: Personal): Promise<Alcances> {
     solicitudesActivas,
     contactosActivos,
   }
+}
+
+/** Casos cerrados en los que la persona era titular al cierre (ver `titularAlCierre`). */
+function titularesAlCierre(filas: FilaEquipo[]): string[] {
+  return [...new Set(filas
+    .filter((f) => f.crm_solicitudes?.estado === 'cerrada' && titularAlCierre(f, f.crm_solicitudes.cerrada_at))
+    .map((f) => f.solicitud_id))]
+}
+
+/**
+ * Casos cerrados que la persona NO ve, para excluir sus citas y tareas (esas tablas no tienen el estado
+ * del caso). Vacío si ve todos los cerrados. Mismo tope que la exclusión de reservados.
+ */
+export async function cerradasAjenas(al: Alcances): Promise<string[]> {
+  const s = al.solicitudes
+  if (s.modo !== 'sin_reservados' || !s.cerradas) return []
+  let q = supabase.from('crm_solicitudes').select('id').eq('estado', 'cerrada').limit(1000)
+  if (s.cerradas.incluir.length > 0) q = q.not('id', 'in', `(${s.cerradas.incluir.join(',')})`)
+  const { data, error } = await q
+  if (error) {
+    if (esTablaAusente(error)) throw new CrmNoDisponibleError()
+    console.error('[crm/visibilidad] cerradas', error.code)
+    throw new Error('CRM_ERROR')
+  }
+  return (data ?? []).map((f) => (f as { id: string }).id)
 }
 
 function contactosDe(filas: FilaEquipo[]): string[] {

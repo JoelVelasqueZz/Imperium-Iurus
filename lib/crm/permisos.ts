@@ -301,7 +301,7 @@ async function casoConReservaDeContacto(solicitudId: string): Promise<boolean> {
 export async function puedeVerSolicitud(personal: Personal, solicitudId: string): Promise<NivelVista | null> {
   const { data: sol, error } = await supabase
     .from('crm_solicitudes')
-    .select('id,estado,reserva_reforzada')
+    .select('id,estado,reserva_reforzada,cerrada_at')
     .eq('id', solicitudId)
     .maybeSingle()
   if (error) {
@@ -313,17 +313,19 @@ export async function puedeVerSolicitud(personal: Personal, solicitudId: string)
 
   const { data: filas, error: errEquipo } = await supabase
     .from('crm_solicitud_equipo')
-    .select('rol,estado')
+    .select('rol,estado,finalizado_at')
     .eq('solicitud_id', solicitudId)
     .eq('personal_id', personal.id)
   if (errEquipo) {
     console.error('[crm/permisos] equipo', errEquipo.code)
     return null
   }
-  const equipo = (filas ?? []) as { rol: string; estado: string }[]
+  const equipo = (filas ?? []) as FilaTitularidad[]
   const activo = equipo.some((f) => f.estado === 'activo')
   const reservado = sol.reserva_reforzada === true
   const cerrado = sol.estado === 'cerrada'
+  // Caso cerrado (4.2): fuera de Dirección y coordinación, solo quien era titular al cierre.
+  const titularDelCierre = cerrado && equipo.some((f) => titularAlCierre(f, sol.cerrada_at as string | null))
 
   switch (personal.rol) {
     case 'direccion':
@@ -334,13 +336,14 @@ export async function puedeVerSolicitud(personal: Personal, solicitudId: string)
     case 'coordinacion':
       return reservado && !activo ? null : 'completo'
     case 'asistencia':
-      return reservado && !activo ? null : 'sin_juridico'
+      if (reservado && !activo) return null
+      if (cerrado && !veCasosCerrados(personal.rol) && !titularDelCierre) return null
+      return 'sin_juridico'
     case 'asociado':
     case 'externo': {
       if (cerrado) {
-        // Caso cerrado: del equipo solo lo ve el titular.
-        const titular = equipo.some((f) => f.rol === 'titular' && (f.estado === 'activo' || f.estado === 'finalizado'))
-        if (!titular) return null
+        // Caso cerrado: del equipo solo lo ve quien era titular al cierre.
+        if (!titularDelCierre) return null
         return personal.rol === 'externo' ? 'reducido' : 'completo'
       }
       if (activo) return personal.rol === 'externo' ? 'reducido' : 'completo'
@@ -635,6 +638,23 @@ export function categoriaAlcance(rol: Rol): CategoriaAlcance {
   if (rol === 'direccion') return 'todo'
   if (rol === 'coordinacion' || rol === 'asistencia') return 'sin_reservados'
   return 'equipo'
+}
+
+/** Caso cerrado (4.2): lo ven Dirección y coordinación; el resto, solo quien era titular al cierre. */
+export const veCasosCerrados = (rol: Rol) => rol === 'direccion' || rol === 'coordinacion'
+
+export type FilaTitularidad = { rol: string; estado: string; finalizado_at: string | null }
+
+/**
+ * ¿Era esta fila de equipo la del titular en el momento del cierre? Cerrar el caso no finaliza el equipo:
+ * el titular vigente sigue «activo». Uno «finalizado» cuenta solo si se finalizó con el cierre o después
+ * (`finalizado_at >= cerrada_at`); un titular reemplazado antes del cierre (reasignación) no.
+ */
+export function titularAlCierre(f: FilaTitularidad, cerradaAt: string | null): boolean {
+  if (f.rol !== 'titular') return false
+  if (f.estado === 'activo') return true
+  if (f.estado !== 'finalizado' || !f.finalizado_at || !cerradaAt) return false
+  return new Date(f.finalizado_at).getTime() >= new Date(cerradaAt).getTime()
 }
 
 /** Enlace «Panel Admin» del armazón del CRM: solo Dirección (equivale al admin). */

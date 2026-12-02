@@ -39,6 +39,8 @@ type Props<T> = {
   etiquetaSeleccion: (fila: T) => string
   singular: string
   plural: string
+  /** El sustantivo es femenino («Ninguna solicitud seleccionada»). */
+  femenino?: boolean
   buscador?: { placeholder: string }
   filtros?: FiltroDef[]
   accionPrincipal?: { href: string; etiqueta: string }
@@ -60,7 +62,7 @@ const ESPERA_BUSCADOR_MS = 250
 
 /** Patrón de listado obligatorio del CRM (sección 9.3). */
 export default function ListaSeleccionable<T>({
-  titulo, endpoint, parametrosFijos, columnas, idDe, etiquetaSeleccion, singular, plural, buscador, filtros = [],
+  titulo, endpoint, parametrosFijos, columnas, idDe, etiquetaSeleccion, singular, plural, femenino = false, buscador, filtros = [],
   accionPrincipal, barraAcciones, panel, mensaje, vacio, onCambioSeleccion,
 }: Props<T>) {
   const params = useSearchParams()
@@ -234,8 +236,8 @@ export default function ListaSeleccionable<T>({
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
           <p aria-live="polite" className="flex-1 font-montserrat text-xs text-text-muted">
             {filaSeleccionada
-              ? <>Seleccionado: <span className="text-text-light">{etiquetaSeleccion(filaSeleccionada)}</span></>
-              : `Ningún ${singular} seleccionado`}
+              ? <>{femenino ? 'Seleccionada' : 'Seleccionado'}: <span className="text-text-light">{etiquetaSeleccion(filaSeleccionada)}</span></>
+              : femenino ? `Ninguna ${singular} seleccionada` : `Ningún ${singular} seleccionado`}
           </p>
           {barraAcciones?.(filaSeleccionada, ctx)}
         </div>

@@ -24,23 +24,10 @@ export type FilaBitacora = {
 }
 
 type Props = {
-  acciones: string[]
+  /** Acciones con su etiqueta ya armada en el servidor (`lib/crm/bitacora-vista.ts`). */
+  acciones: { valor: string; etiqueta: string }[]
   usuarios: { valor: string; etiqueta: string }[]
 }
-
-const ETIQUETA_ACCION: Record<string, string> = {
-  crear: 'Crear',
-  actualizar: 'Actualizar',
-  cambiar_estado: 'Cambiar estado',
-  crear_usuario: 'Crear usuario',
-  cambiar_rol: 'Cambiar rol',
-  desactivar_usuario: 'Desactivar usuario',
-  reactivar_usuario: 'Reactivar usuario',
-  ver_reservado: 'Ver caso reservado',
-}
-
-const etiquetaAccion = (a: string) =>
-  ETIQUETA_ACCION[a] ?? a.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
 const json = (v: unknown) => (v === null || v === undefined ? '—' : JSON.stringify(v, null, 2))
 
@@ -48,7 +35,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
   const [verDetalle, setVerDetalle] = useState(false)
 
   const filtros: FiltroDef[] = [
-    { nombre: 'accion', etiqueta: 'Acción', tipo: 'select', opciones: acciones.map((a) => ({ valor: a, etiqueta: etiquetaAccion(a) })) },
+    { nombre: 'accion', etiqueta: 'Acción', tipo: 'select', opciones: acciones },
     { nombre: 'usuario', etiqueta: 'Usuario', tipo: 'select', opciones: usuarios },
     { nombre: 'entidad', etiqueta: 'Entidad', tipo: 'select', opciones: [
       { valor: 'crm_personal', etiqueta: 'Personal' },

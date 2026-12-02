@@ -44,7 +44,8 @@ export async function middleware(request: NextRequest) {
       url.searchParams.set('redirect', pathname)
       return NextResponse.redirect(url)
     }
-    if (isAdmin && isLoginPage) {
+    // /admin no tiene página: Dirección (admin) va a la agenda. El personal del CRM cae en la regla siguiente.
+    if (isAdmin && (isLoginPage || pathname === '/admin' || pathname === '/admin/')) {
       return NextResponse.redirect(new URL('/admin/agenda', request.url))
     }
     if (esPersonalCrm && (isLoginPage || !isCrmRoute)) {

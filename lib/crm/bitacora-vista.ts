@@ -15,12 +15,43 @@ const ETIQUETA_ENTIDAD: Record<string, string> = {
 
 const cap = (t: string) => t.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
+/** Etiqueta de cada acción de la bitácora (una por valor del CHECK de M4). Filtro y listado usan este mapa. */
+export const ETIQUETA_ACCION: Record<string, string> = {
+  crear: 'Crear',
+  actualizar: 'Actualizar',
+  cambiar_estado: 'Cambiar estado',
+  revisar_conflicto: 'Revisar conflicto',
+  proponer_asignacion: 'Proponer asignación',
+  aprobar_asignacion: 'Aprobar asignación',
+  confirmar_asignacion: 'Confirmar asignación',
+  rechazar_asignacion: 'Rechazar asignación',
+  reasignar: 'Reasignar',
+  autorizar_capacidad: 'Autorizar capacidad',
+  fusionar: 'Fusionar',
+  descartar_duplicado: 'Descartar duplicado',
+  cerrar: 'Cerrar',
+  reabrir: 'Reabrir',
+  agendar_cita: 'Agendar cita',
+  reagendar_cita: 'Reagendar cita',
+  cancelar_cita: 'Cancelar cita',
+  verificar_plazo: 'Verificar plazo',
+  exportar: 'Exportar',
+  ver_reservado: 'Ver caso reservado',
+  acceso_excepcional: 'Acceso excepcional',
+  crear_usuario: 'Crear usuario',
+  cambiar_rol: 'Cambiar rol',
+  desactivar_usuario: 'Desactivar usuario',
+  reactivar_usuario: 'Reactivar usuario',
+}
+
+export const etiquetaAccion = (accion: string) => ETIQUETA_ACCION[accion] ?? cap(accion)
+
 export const etiquetaEntidad = (entidad: string) => ETIQUETA_ENTIDAD[entidad] ?? cap(entidad.replace(/^crm_/, ''))
 
 /** «Actualizar» sobre una cita que pasa a confirmada se muestra como «Confirmar cita» (solo en pantalla). */
 export function etiquetaAccionVista(accion: string, entidad: string, despues: Valores): string {
   if (entidad === 'citas' && accion === 'actualizar' && despues?.estado === 'confirmada') return 'Confirmar cita'
-  return cap(accion)
+  return etiquetaAccion(accion)
 }
 
 const esUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)

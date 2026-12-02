@@ -16,19 +16,21 @@ import { enviarCorreoAviso } from '@/lib/crm/correo'
 type Destinatario = { id: string; user_id: string; correo: string | null }
 
 /**
- * Al LISTAR avisos: si el caso de referencia está reservado y quien mira no tiene acceso (aviso creado cuando
- * el caso aún no lo estaba, o antes de que cambiara el equipo), el aviso se muestra sin código y sin enlace.
- * Se aplica en el servidor; Dirección no se toca.
+ * Al LISTAR avisos: si el caso de referencia está reservado o cerrado y quien mira ya no tiene acceso (aviso
+ * creado antes de la reserva, del cierre o de un cambio de equipo), el aviso se muestra sin código y sin
+ * enlace. Se aplica en el servidor; Dirección no se toca.
  */
-export async function ocultarCasosReservadosEnAvisos<T extends { titulo: string; url: string | null; solicitud_id: string | null; cita_id: string | null }>(
+export async function ocultarCasosSinAccesoEnAvisos<T extends { titulo: string; url: string | null; solicitud_id: string | null; cita_id: string | null }>(
   personal: Personal, filas: T[],
 ): Promise<T[]> {
   if (esDireccion(personal.rol)) return filas
   const ids = [...new Set(filas.map((f) => f.solicitud_id).filter((x): x is string => !!x))]
   if (ids.length === 0) return filas
   const reservadas = await solicitudesReservadas(ids)
+  const { data: cerr } = await supabase.from('crm_solicitudes').select('id').in('id', ids).eq('estado', 'cerrada')
+  const cerradas = new Set(((cerr ?? []) as { id: string }[]).map((s) => s.id))
   const sinAcceso = new Set<string>()
-  for (const id of reservadas) if ((await puedeVerSolicitud(personal, id)) === null) sinAcceso.add(id)
+  for (const id of new Set([...reservadas, ...cerradas])) if ((await puedeVerSolicitud(personal, id)) === null) sinAcceso.add(id)
   if (sinAcceso.size === 0) return filas
 
   const codigos = new Map<string, string>()
@@ -38,7 +40,8 @@ export async function ocultarCasosReservadosEnAvisos<T extends { titulo: string;
   return filas.map((f) => {
     if (!f.solicitud_id || !sinAcceso.has(f.solicitud_id)) return f
     const codigo = codigos.get(f.solicitud_id)
-    return { ...f, titulo: codigo ? f.titulo.split(codigo).join('Caso reservado') : f.titulo, url: null, solicitud_id: null, cita_id: null }
+    const texto = reservadas.has(f.solicitud_id) ? 'Caso reservado' : 'Caso no disponible'
+    return { ...f, titulo: codigo ? f.titulo.split(codigo).join(texto) : f.titulo, url: null, solicitud_id: null, cita_id: null }
   })
 }
 

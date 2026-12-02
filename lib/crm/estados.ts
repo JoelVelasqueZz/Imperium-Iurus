@@ -93,13 +93,33 @@ export function rolPuedeCambiar(rol: Rol, ctx: ContextoEstado, hacia: Estado): b
   return puedeCambiarEstado(rol, { desde: ctx.estado, hacia, requiereValidacion: ctx.requiereValidacion, esTitularActivo: ctx.esTitularActivo })
 }
 
+export type RechazoTransicion = { status: 403 | 409 | 422; mensaje: string; codigo?: string }
+
+/**
+ * ÚNICA regla de qué cambio de estado se permite: la usan `estadosPermitidos` (lo que ofrece la pantalla) y
+ * `cambiarEstado` (lo que acepta el servidor), para que nunca discrepen. Devuelve `null` si se permite.
+ * Con `ctx.conflicto` sin indicar no se aplican R-20 ni R-21.
+ */
+export function rechazoTransicion(rol: Rol, ctx: ContextoEstado, hacia: Estado): RechazoTransicion | null {
+  // R-12: transición válida (409: choca con el estado actual).
+  if (!transicionValida(ctx.estado, hacia)) {
+    return { status: 409, mensaje: `No se puede pasar de «${ETIQUETA_ESTADO[ctx.estado]}» a «${ETIQUETA_ESTADO[hacia]}» desde aquí.` }
+  }
+  if (!rolPuedeCambiar(rol, ctx, hacia)) return { status: 403, mensaje: 'No tienes permiso para este cambio de estado' }
+  // R-21: con conflicto el caso solo puede descartarse (o reabrirse, si ya estaba cerrado o descartado).
+  if (ctx.conflicto === 'con_conflicto' && hacia !== 'descartada' && !esReapertura(ctx.estado)) {
+    return { status: 422, mensaje: 'La revisión de conflictos dio «con conflicto»: el caso solo puede descartarse.', codigo: 'R-21' }
+  }
+  // R-20: sin revisión «sin conflicto» no se acepta el encargo.
+  if (hacia === 'aceptada_pendiente_asignacion' && ctx.conflicto !== undefined && ctx.conflicto !== 'sin_conflicto') {
+    return { status: 422, mensaje: 'Sin una revisión de conflictos con resultado «sin conflicto» no se puede aceptar el encargo.', codigo: 'R-20' }
+  }
+  return null
+}
+
 /** Estados que ofrece «Cambiar estado» a esa persona: solo los permitidos desde el actual. */
 export function estadosPermitidos(rol: Rol, ctx: ContextoEstado): Estado[] {
-  return TRANSICIONES[ctx.estado]
-    .filter((h) => rolPuedeCambiar(rol, ctx, h))
-    // R-21: con conflicto el caso solo puede descartarse. R-20: sin «sin conflicto» no se acepta el encargo.
-    .filter((h) => ctx.conflicto !== 'con_conflicto' || h === 'descartada' || esReapertura(ctx.estado))
-    .filter((h) => h !== 'aceptada_pendiente_asignacion' || ctx.conflicto === undefined || ctx.conflicto === 'sin_conflicto')
+  return TRANSICIONES[ctx.estado].filter((h) => rechazoTransicion(rol, ctx, h) === null)
 }
 
 /** R-13: espera, descarte, cierre y reapertura exigen motivo en ese mismo cambio. */
@@ -143,11 +163,6 @@ export async function cambiarEstado(c: CambioEstado): Promise<ResultadoCambio> {
 
   const desde = sol.estado as Estado
 
-  // R-12: transición válida (409: choca con el estado actual).
-  if (!transicionValida(desde, hacia)) {
-    return fallo(jsonError(409, `No se puede pasar de «${ETIQUETA_ESTADO[desde]}» a «${ETIQUETA_ESTADO[hacia]}» desde aquí.`))
-  }
-
   // Titular activo (para en espera / cierre por el titular).
   const { data: titular, error: errTit } = await supabase
     .from('crm_solicitud_equipo')
@@ -159,23 +174,19 @@ export async function cambiarEstado(c: CambioEstado): Promise<ResultadoCambio> {
     .limit(1)
   if (errTit && !esTablaAusente(errTit)) console.error('[crm/estados] titular', errTit.code)
 
+  // El mismo contexto que usa la pantalla (incluida la revisión de conflictos): R-12, rol, R-21 y R-20.
   const ctx: ContextoEstado = {
     estado: desde,
     requiereValidacion: sol.requiere_validacion === true,
     esTitularActivo: (titular ?? []).length > 0,
+    conflicto: (sol.conflicto_revision as string | null) ?? 'pendiente',
   }
-  if (!rolPuedeCambiar(personal.rol, ctx, hacia)) {
-    return fallo(jsonError(403, 'No tienes permiso para este cambio de estado'))
-  }
+  const rechazo = rechazoTransicion(personal.rol, ctx, hacia)
+  if (rechazo) return fallo(jsonError(rechazo.status, rechazo.mensaje, rechazo.codigo ? { codigo: rechazo.codigo } : undefined))
 
   // R-13: motivo en este mismo cambio.
   if (exigeMotivo(desde, hacia) && !motivo) {
     return fallo(jsonError(400, 'Revisa los datos enviados.', { campos: { motivo: 'Indica el motivo (mínimo 5 caracteres)' } }))
-  }
-
-  // R-20: sin revisión «sin conflicto» no se acepta el encargo.
-  if (hacia === 'aceptada_pendiente_asignacion' && sol.conflicto_revision !== 'sin_conflicto') {
-    return fallo(jsonError(422, 'Sin una revisión de conflictos con resultado «sin conflicto» no se puede aceptar el encargo.', { codigo: 'R-20' }))
   }
 
   // R-18: no se cierra ni descarta con citas futuras activas (la base también lo impone con M5).

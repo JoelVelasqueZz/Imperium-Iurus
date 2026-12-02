@@ -73,6 +73,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
       idDe={(f) => f.id}
       etiquetaSeleccion={(f) => `${f.codigo} · ${f.contacto ?? 'sin contacto'}`}
       singular="solicitud"
+      femenino
       plural="solicitudes"
       buscador={{ placeholder: 'Buscar por código o por datos del contacto' }}
       filtros={filtros}

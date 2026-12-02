@@ -78,6 +78,7 @@ export default function AsignacionesLista() {
       idDe={(f) => f.equipo_id}
       etiquetaSeleccion={(f) => `${f.codigo} · ${ROL[f.rol] ?? f.rol}`}
       singular="asignación"
+      femenino
       plural="asignaciones"
       onCambioSeleccion={cerrar}
       vacio={<>No tienes asignaciones por confirmar. Cuando Dirección te asigne un caso, aparecerá aquí.</>}

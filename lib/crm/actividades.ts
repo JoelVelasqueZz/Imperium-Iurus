@@ -13,7 +13,7 @@ import {
   CrmNoDisponibleError, categoriaAlcance, cronologiaDe, esActividadJuridica, esMiembroActivo, esTitularActivo, puedeActuarSobreTarea, puedeCrearActividad,
   puedeSerResponsable, puedeVerSolicitud, recibeJuridicas, veActividadesSinCaso, veTareasDeSusCasos, type AccionTarea, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
-import { alcancesDe } from '@/lib/crm/visibilidad'
+import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
 import { marcarPrimeraRespuesta } from '@/lib/crm/solicitudes'
 import { avisarTareaAsignada } from '@/lib/crm/avisos'
@@ -204,7 +204,7 @@ async function visibilidadTareas(personal: Personal, modo: 'mias' | 'todas'): Pr
     if (al.solicitudesActivas.length > 0) q = q.not('id', 'in', `(${al.solicitudesActivas.join(',')})`)
     const { data, error } = await q
     if (error) lanzar('reservados', error)
-    const ajenos = (data ?? []).map((f) => (f as { id: string }).id)
+    const ajenos = [...new Set([...(data ?? []).map((f) => (f as { id: string }).id), ...(await cerradasAjenas(al))])]
     return ajenos.length > 0 ? [`responsable_id.eq.${personal.id},solicitud_id.not.in.(${ajenos.join(',')})`] : []
   }
   const ids = al.solicitudes.modo === 'solo' ? al.solicitudes.ids : []

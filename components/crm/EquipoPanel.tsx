@@ -74,7 +74,10 @@ export default function EquipoPanel(p: Props) {
   const [candidatos, setCandidatos] = useState<Candidato[] | null>(null)
 
   function abrir(nuevo: Panel) {
-    setMensaje(null); setError(null); setCampos({}); setPideCapacidad(false); setMotivoCapacidad('')
+    // R-26: si la pantalla ya sabe que la persona está en su límite, el motivo se pide desde el principio.
+    const enSuLimite = nuevo?.tipo === 'aprobar' && nuevo.miembro.capacidad !== null && nuevo.miembro.carga !== null
+      && nuevo.miembro.carga >= nuevo.miembro.capacidad
+    setMensaje(null); setError(null); setCampos({}); setPideCapacidad(enSuLimite); setMotivoCapacidad('')
     setMotivo(''); setDetalle(''); setNuevoId(nuevo?.tipo === 'reasignar' ? (nuevo.nuevo?.personal_id ?? '') : '')
     setMotivoReasignacion(''); setEntrega(false)
     setPanel(nuevo)

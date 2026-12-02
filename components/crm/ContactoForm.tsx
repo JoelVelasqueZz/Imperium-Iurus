@@ -67,10 +67,19 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
     preferencia_comunicacion: inicial?.preferencia_comunicacion ?? '', como_nos_conocio: inicial?.como_nos_conocio ?? '',
     notas_internas: inicial?.notas_internas ?? '',
   })
-  const set = (c: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setV((p) => ({ ...p, [c]: e.target.value }))
-
   const [errores, setErrores] = useState<Errores>({})
+  // Al cambiar un campo se borra su error (el servidor lo vuelve a validar al guardar).
+  const set = (c: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setV((p) => ({ ...p, [c]: e.target.value }))
+    setErrores((p) => {
+      if (!p[c] && !(c === 'tipo_identificacion' && p.identificacion)) return p
+      const { [c]: _quitado, ...resto } = p
+      // Cambiar el tipo de identificación invalida también el error de la identificación.
+      if (c === 'tipo_identificacion') delete resto.identificacion
+      return resto
+    })
+  }
+
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [coincidencias, setCoincidencias] = useState<Coincidencia[] | null>(null)

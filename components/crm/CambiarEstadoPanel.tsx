@@ -19,7 +19,10 @@ const OPCIONES_DELICADAS = new Set(['descartada', 'cerrada'])
 
 /** «Cambiar estado»: ofrece SOLO los estados permitidos y pide motivo cuando la regla lo exige. */
 export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCancelar }: Props) {
-  const [opciones, setOpciones] = useState<OpcionEstado[] | null>(estados ?? null)
+  // Con `estados` (detalle del caso) las opciones salen SIEMPRE de las props: si la página se refresca, el
+  // desplegable sigue al servidor. Sin ellas (listado), se cargan una vez al abrir el panel.
+  const [cargadas, setOpciones] = useState<OpcionEstado[] | null>(null)
+  const opciones = estados ?? cargadas
   const [hacia, setHacia] = useState('')
   const [motivo, setMotivo] = useState('')
   const [resultado, setResultado] = useState('')

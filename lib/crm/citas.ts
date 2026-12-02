@@ -11,7 +11,7 @@ import {
   asumeTareaDeCancelacion, categoriaAlcance, CrmNoDisponibleError, esDireccion, ORDEN_RESPONSABLE_CANCELACION, puede, puedeGestionarCita,
   puedeGestionarCitasDe, puedeMarcarResultadoCita, puedeVerSolicitud, solicitudesReservadas, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
-import { alcancesDe } from '@/lib/crm/visibilidad'
+import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
 import { cambiarEstado, type Estado } from '@/lib/crm/estados'
 import { recalcularEtapa } from '@/lib/crm/etapas'
@@ -88,7 +88,8 @@ async function reservadosAjenos(incluir: string[]): Promise<string[]> {
 /**
  * Qué citas puede ver la persona (4.2 aplicado a citas, que no tienen columna de reserva):
  *   · Dirección: todas.
- *   · Coordinación y asistencia: todas salvo las de casos reservados donde no estén activas.
+ *   · Coordinación y asistencia: todas salvo las de casos reservados donde no estén activas (y, para
+ *     asistencia, las de casos cerrados que no ve).
  *   · Asociado: las de sus casos y las que atiende como abogado.
  *   · Externo: ninguna (no usa la agenda).
  */
@@ -97,7 +98,7 @@ export async function filtroCitasDe(personal: Personal): Promise<FiltroCitas> {
   if (!puede(personal.rol, 'agenda.ver')) return { modo: 'ninguno' }
   const al = await alcancesDe(personal)
   if (categoriaAlcance(personal.rol) === 'sin_reservados') {
-    const ajenos = await reservadosAjenos(al.solicitudesActivas)
+    const ajenos = [...new Set([...(await reservadosAjenos(al.solicitudesActivas)), ...(await cerradasAjenas(al))])]
     return ajenos.length === 0 ? { modo: 'todo' } : { modo: 'or', expresion: `solicitud_id.is.null,solicitud_id.not.in.(${ajenos.join(',')})` }
   }
   const ids = al.solicitudes.modo === 'solo' ? al.solicitudes.ids : []

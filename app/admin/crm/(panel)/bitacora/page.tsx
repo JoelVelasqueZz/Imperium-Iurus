@@ -1,6 +1,7 @@
 import BitacoraLista from '@/components/crm/BitacoraLista'
 import { supabase } from '@/lib/supabase'
 import { ACCIONES_BITACORA } from '@/lib/crm/bitacora'
+import { etiquetaAccion } from '@/lib/crm/bitacora-vista'
 import { personalDePagina } from '@/lib/crm/permisos'
 
 export const dynamic = 'force-dynamic'
@@ -21,5 +22,6 @@ export default async function BitacoraPage() {
     etiqueta: `${p.nombres} ${p.apellidos}`,
   }))
 
-  return <BitacoraLista acciones={[...ACCIONES_BITACORA]} usuarios={usuarios} />
+  const acciones = ACCIONES_BITACORA.map((a) => ({ valor: a, etiqueta: etiquetaAccion(a) }))
+  return <BitacoraLista acciones={acciones} usuarios={usuarios} />
 }

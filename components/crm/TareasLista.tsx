@@ -70,6 +70,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       idDe={(t) => t.id}
       etiquetaSeleccion={(t) => `${t.codigo ? `${t.codigo} · ` : ''}${t.descripcion}`}
       singular="tarea"
+      femenino
       plural="tareas"
       filtros={filtros}
       accionPrincipal={verTodas ? { href: '/admin/crm/tareas/nueva', etiqueta: '+ Nueva tarea' } : undefined}

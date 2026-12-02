@@ -54,6 +54,7 @@ export default function PersonalLista({ roles }: Props) {
       idDe={(f) => f.id}
       etiquetaSeleccion={(f) => `${f.nombres} ${f.apellidos} · ${etiquetaRol(f.rol)}`}
       singular="persona"
+      femenino
       plural="personas"
       buscador={{ placeholder: 'Buscar por nombre, correo o matrícula' }}
       filtros={filtros}
