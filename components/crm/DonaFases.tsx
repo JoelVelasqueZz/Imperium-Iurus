@@ -1,5 +1,5 @@
 import { etiquetaDona, segmentosDona, type ClaveFaseAbierta } from '@/lib/crm/tablero-vista'
-import { TARJETA_EJECUTIVA, TITULO_TARJETA_EJECUTIVA } from '@/components/crm/MateriasActivas'
+import { TARJETA_EJECUTIVA, TITULO_TARJETA_EJECUTIVA } from '@/components/crm/estilos'
 
 // Vista ejecutiva: «Casos abiertos por fase». Dona en SVG propio (sin librerías), Server Component.
 

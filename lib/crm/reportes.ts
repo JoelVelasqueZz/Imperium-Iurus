@@ -131,7 +131,7 @@ export async function leerConTope<T>(
 }
 
 /** Si hay responsable elegido, deja solo las filas cuyo caso tiene a esa persona como último titular. */
-async function conResponsable<T extends { solicitud_id: string }>(filas: T[], responsable: string | undefined): Promise<T[]> {
+export async function conResponsable<T extends { solicitud_id: string }>(filas: T[], responsable: string | undefined): Promise<T[]> {
   if (!responsable || filas.length === 0) return filas
   const titulares = await titularesDe(filas.map((f) => f.solicitud_id))
   return filas.filter((f) => titulares.get(f.solicitud_id) === responsable)
@@ -190,7 +190,9 @@ export async function solicitudesDelPeriodo<T extends SolicitudReporte = Solicit
   return conResponsable(conId, f.responsable) as unknown as Promise<T[]>
 }
 
-// ─── El reporte ─────────────────────────────────────────────────────────────
+// ─── Bloques del reporte ────────────────────────────────────────────────────
+// Cada bloque lee lo mínimo y se puede usar solo (las pestañas de /reportes calculan únicamente lo que
+// muestran). `generarReporte` los compone con los mismos valores de siempre (GET /api/admin/crm/reportes).
 
 export type FilaPrimeraRespuesta = {
   urgencia: string
@@ -202,6 +204,9 @@ export type FilaPrimeraRespuesta = {
   incumplidas: number
   en_curso: number
 }
+
+export type ResumenCitas = { total: number; vigentes: number; atendidas: number; no_asistio: number; canceladas: number; pct_asistencia: number | null }
+export type ResumenTareas = { vencidas_pendientes: number; completadas_tarde: number; plazos_juridicos_vencidos: number }
 
 export type Reporte = {
   periodo: { desde: string; hasta: string }
@@ -218,16 +223,16 @@ export type Reporte = {
     por_canal: Conteo[]
     duplicados: { total: number; por_estado: Conteo[]; por_coincidencia: Conteo[] }
   }
-  citas: { total: number; vigentes: number; atendidas: number; no_asistio: number; canceladas: number; pct_asistencia: number | null }
+  citas: ResumenCitas
   embudo: { propuestas: number; contrataciones: number }
   primera_respuesta: FilaPrimeraRespuesta[]
   asignacion: { casos: number; horas: Estadistica }
-  tareas: { vencidas_pendientes: number; completadas_tarde: number; plazos_juridicos_vencidos: number }
+  tareas: ResumenTareas
   descartes: { total: number; motivos: ConteoTexto[] }
   cierres: { total: number; por_resultado: ConteoTexto[] }
 }
 
-type Transicion = {
+export type Transicion = {
   id: number
   solicitud_id: string
   estado_anterior: string | null
@@ -236,27 +241,40 @@ type Transicion = {
   created_at: string
 }
 
-export async function generarReporte(personal: Personal, f: FiltrosReporte): Promise<Reporte> {
-  const al = await alcancesDe(personal)
-  const { desdeIso, hastaIso } = rangoIso(f)
-  const ahora = new Date()
-  const [fer, catalogo] = await Promise.all([feriados(), obtenerCatalogo()])
-  const nombreArea = new Map(catalogo.areas.map((a) => [a.id, a.nombre]))
+/** Lo que comparten los bloques de un mismo reporte. */
+export type ContextoReporte = {
+  personal: Personal
+  f: FiltrosReporte
+  al: Awaited<ReturnType<typeof alcancesDe>>
+  desdeIso: string
+  hastaIso: string
+  ahora: Date
+}
 
-  // Filtros de la solicitud embebida (historial de estados y tareas): área y canal, más la visibilidad.
-  const embebido = (q: any) => {
-    let x = aplicarAlcanceEmbebido(q, al.solicitudes)
-    if (f.area) x = x.eq('crm_solicitudes.area_principal_id', f.area)
-    if (f.canal) x = x.eq('crm_solicitudes.canal_origen', f.canal)
+export async function contextoReporte(personal: Personal, f: FiltrosReporte): Promise<ContextoReporte> {
+  const al = await alcancesDe(personal)
+  return { personal, f, al, ...rangoIso(f), ahora: new Date() }
+}
+
+export const URGENCIAS_REPORTE = ['critica', 'alta', 'media', 'ordinaria'] as const
+
+/** Filtros de la solicitud embebida (historial de estados y tareas): área y canal, más la visibilidad. */
+function embebidoDe(c: ContextoReporte) {
+  return (q: any) => {
+    let x = aplicarAlcanceEmbebido(q, c.al.solicitudes)
+    if (c.f.area) x = x.eq('crm_solicitudes.area_principal_id', c.f.area)
+    if (c.f.canal) x = x.eq('crm_solicitudes.canal_origen', c.f.canal)
     return x
   }
+}
 
-  // 1. Solicitudes recibidas
-  const solicitudes = await solicitudesDelPeriodo(personal, f)
-
-  // 2. Primera respuesta y objetivos (R-43)
-  const urgencias = ['critica', 'alta', 'media', 'ordinaria']
-  const primera: FilaPrimeraRespuesta[] = urgencias.map((u) => {
+/** Primera respuesta y objetivos (R-43) por urgencia, sobre las solicitudes ya leídas. */
+export function primeraRespuestaPorUrgencia(
+  solicitudes: Pick<SolicitudReporte, 'urgencia' | 'fecha_recepcion' | 'primera_respuesta_at'>[],
+  fer: Awaited<ReturnType<typeof feriados>>,
+  ahora: Date,
+): FilaPrimeraRespuesta[] {
+  return URGENCIAS_REPORTE.map((u) => {
     const delGrupo = solicitudes.filter((s) => s.urgencia === u)
     let cumplidas = 0, incumplidas = 0, enCurso = 0
     const horas: number[] = []
@@ -271,24 +289,28 @@ export async function generarReporte(personal: Personal, f: FiltrosReporte): Pro
     }
     return { urgencia: u, recibidas: delGrupo.length, con_respuesta: horas.length, horas_habiles: estadistica(horas), cumplidas, incumplidas, en_curso: enCurso }
   })
+}
 
-  // 3. Contactos nuevos (no aplica área ni responsable: un contacto nace antes de calificarse)
-  const contactos = await leerConTope<{ id: string; canal_primer_contacto: string | null }>(
+/** Contactos nuevos (no aplica área ni responsable: un contacto nace antes de calificarse). */
+export async function leerContactosNuevos(c: ContextoReporte) {
+  return leerConTope<{ id: string; canal_primer_contacto: string | null }>(
     'contactos nuevos', 'crm_contactos', 'id,canal_primer_contacto',
     (q) => {
-      let x = aplicarAlcance(q, al.contactos).gte('created_at', desdeIso).lt('created_at', hastaIso).is('fusionado_en', null)
-      if (f.canal) x = x.eq('canal_primer_contacto', f.canal)
+      let x = aplicarAlcance(q, c.al.contactos).gte('created_at', c.desdeIso).lt('created_at', c.hastaIso).is('fusionado_en', null)
+      if (c.f.canal) x = x.eq('canal_primer_contacto', c.f.canal)
       return x
     },
     ['created_at', 'id'],
   )
+}
 
-  // 4. Posibles duplicados creados en el período (sin pares con fichas que la persona no ve)
-  const bloqueados = await contactosBloqueados(al.contactos)
-  const duplicados = await leerConTope<{ id: string; estado: string; coincidencia: string }>(
+/** Posibles duplicados creados en el período (sin pares con fichas que la persona no ve). */
+export async function leerDuplicados(c: ContextoReporte) {
+  const bloqueados = await contactosBloqueados(c.al.contactos)
+  return leerConTope<{ id: string; estado: string; coincidencia: string }>(
     'duplicados', 'crm_posibles_duplicados', 'id,estado,coincidencia',
     (q) => {
-      let x = q.gte('created_at', desdeIso).lt('created_at', hastaIso)
+      let x = q.gte('created_at', c.desdeIso).lt('created_at', c.hastaIso)
       if (bloqueados.length > 0) {
         const lista = `(${bloqueados.join(',')})`
         x = x.not('contacto_a', 'in', lista).not('contacto_b', 'in', lista)
@@ -297,9 +319,12 @@ export async function generarReporte(personal: Personal, f: FiltrosReporte): Pro
     },
     ['created_at', 'id'],
   )
+}
 
-  // 5. Citas: consultas agendadas vs. atendidas (fecha de la cita en el período)
-  const filtroCitas = await filtroCitasDe(personal)
+/** Citas con fecha en el período (con responsable: el abogado de la cita). */
+export async function resumenCitasPeriodo(c: ContextoReporte): Promise<ResumenCitas> {
+  const { f } = c
+  const filtroCitas = await filtroCitasDe(c.personal)
   const porCaso = !!f.area || !!f.canal
   const citas = await leerConTope<{ id: string; estado: string }>(
     'citas', 'citas', porCaso ? 'id,estado,crm_solicitudes!inner(id)' : 'id,estado',
@@ -312,26 +337,37 @@ export async function generarReporte(personal: Personal, f: FiltrosReporte): Pro
     },
     ['fecha', 'id'],
   )
-  const nCitas = (e: string) => citas.filter((c) => c.estado === e).length
-  const atendidas = nCitas('atendida')
-  const noAsistio = nCitas('no_asistio')
+  const n = (e: string) => citas.filter((x) => x.estado === e).length
+  const atendidas = n('atendida')
+  const noAsistio = n('no_asistio')
+  return {
+    total: citas.length,
+    vigentes: n('pendiente') + n('confirmada'),
+    atendidas,
+    no_asistio: noAsistio,
+    canceladas: n('cancelada'),
+    pct_asistencia: atendidas + noAsistio > 0 ? (atendidas / (atendidas + noAsistio)) * 100 : null,
+  }
+}
 
-  // 6. Transiciones de estado dentro del período: propuestas, contrataciones, descartes y asignación
-  const transiciones = await conResponsable(
+/** Transiciones de estado dentro del período hacia los estados pedidos (con el filtro de responsable). */
+export async function leerTransiciones(c: ContextoReporte, estados: string[]): Promise<Transicion[]> {
+  return conResponsable(
     await leerConTope<Transicion & { crm_solicitudes: unknown }>(
       'historial de estados', 'crm_solicitud_estados',
       'id,solicitud_id,estado_anterior,estado_nuevo,motivo,created_at,crm_solicitudes!inner(id)',
-      (q) => embebido(q.gte('created_at', desdeIso).lt('created_at', hastaIso)
-        .in('estado_nuevo', ['propuesta_enviada', 'aceptada_pendiente_asignacion', 'descartada', 'en_curso'])),
+      (q) => embebidoDe(c)(q.gte('created_at', c.desdeIso).lt('created_at', c.hastaIso).in('estado_nuevo', estados)),
       ['created_at', 'id'],
     ),
-    f.responsable,
+    c.f.responsable,
   )
-  const distintas = (estado: string) => new Set(transiciones.filter((t) => t.estado_nuevo === estado).map((t) => t.solicitud_id)).size
-  const descartes = transiciones.filter((t) => t.estado_nuevo === 'descartada')
+}
 
-  // Tiempo de asignación: de la primera entrada a «aceptada_pendiente_asignacion» al titular activo
-  // (asignada → en_curso, la confirmación de la persona asignada), con la confirmación dentro del período.
+/**
+ * Tiempo de asignación: de la primera entrada a «aceptada_pendiente_asignacion» al titular activo
+ * (asignada → en_curso, la confirmación de la persona asignada), con la confirmación dentro del período.
+ */
+export async function tiempoAsignacion(transiciones: Transicion[]): Promise<{ casos: number; horas: Estadistica }> {
   const confirmaciones = new Map<string, string>()
   for (const t of transiciones) {
     if (t.estado_nuevo === 'en_curso' && t.estado_anterior === 'asignada' && !confirmaciones.has(t.solicitud_id)) {
@@ -355,40 +391,77 @@ export async function generarReporte(personal: Personal, f: FiltrosReporte): Pro
       }
     }
   }
-  const horasAsignacion: number[] = []
+  const horas: number[] = []
   for (const [id, fin] of confirmaciones) {
     const inicio = inicios.get(id)
-    if (inicio && Date.parse(fin) >= Date.parse(inicio)) horasAsignacion.push((Date.parse(fin) - Date.parse(inicio)) / 3_600_000)
+    if (inicio && Date.parse(fin) >= Date.parse(inicio)) horas.push((Date.parse(fin) - Date.parse(inicio)) / 3_600_000)
   }
+  return { casos: horas.length, horas: estadistica(horas) }
+}
 
-  // 7. Cierres del período, por resultado (cerrar no equivale a éxito)
-  const cierres = await conResponsable(
+/** Cierres del período, por resultado (cerrar no equivale a éxito). */
+export async function leerCierres(c: ContextoReporte): Promise<{ id: string; resultado_cierre: string | null }[]> {
+  return conResponsable(
     (await leerConTope<{ id: string; resultado_cierre: string | null }>(
       'cierres', 'crm_solicitudes', 'id,resultado_cierre',
       (q) => {
-        let x = aplicarAlcance(q, al.solicitudes).gte('cerrada_at', desdeIso).lt('cerrada_at', hastaIso)
-        if (f.area) x = x.eq('area_principal_id', f.area)
-        if (f.canal) x = x.eq('canal_origen', f.canal)
+        let x = aplicarAlcance(q, c.al.solicitudes).gte('cerrada_at', c.desdeIso).lt('cerrada_at', c.hastaIso)
+        if (c.f.area) x = x.eq('area_principal_id', c.f.area)
+        if (c.f.canal) x = x.eq('canal_origen', c.f.canal)
         return x
       },
       ['cerrada_at', 'id'],
-    )).map((c) => ({ ...c, solicitud_id: c.id })),
-    f.responsable,
+    )).map((x) => ({ ...x, solicitud_id: x.id })),
+    c.f.responsable,
   )
+}
 
-  // 8. Tareas de casos con vencimiento en el período que ya pasó
-  const limiteVence = ahora.toISOString() < hastaIso ? ahora.toISOString() : hastaIso
+/** Tareas de casos con vencimiento en el período que ya pasó. */
+export async function resumenTareasVencidas(c: ContextoReporte): Promise<ResumenTareas> {
+  const limiteVence = c.ahora.toISOString() < c.hastaIso ? c.ahora.toISOString() : c.hastaIso
   const tareas = await leerConTope<{ id: string; estado_tarea: string; vence_at: string; completada_at: string | null; es_plazo_juridico: boolean }>(
     'tareas vencidas', 'crm_actividades',
     'id,estado_tarea,vence_at,completada_at,es_plazo_juridico,crm_solicitudes!inner(id)',
     (q) => {
-      let x = embebido(q.eq('tipo', 'tarea').neq('estado_tarea', 'cancelada').gte('vence_at', desdeIso).lt('vence_at', limiteVence))
-      if (f.responsable) x = x.eq('responsable_id', f.responsable)
+      let x = embebidoDe(c)(q.eq('tipo', 'tarea').neq('estado_tarea', 'cancelada').gte('vence_at', c.desdeIso).lt('vence_at', limiteVence))
+      if (c.f.responsable) x = x.eq('responsable_id', c.f.responsable)
       return x
     },
     ['vence_at', 'id'],
   )
   const pendientesVencidas = tareas.filter((t) => t.estado_tarea === 'pendiente')
+  return {
+    vencidas_pendientes: pendientesVencidas.length,
+    completadas_tarde: tareas.filter((t) => t.estado_tarea === 'hecha' && t.completada_at !== null && t.completada_at > t.vence_at).length,
+    plazos_juridicos_vencidos: pendientesVencidas.filter((t) => t.es_plazo_juridico).length,
+  }
+}
+
+/** Nombre de cada área del catálogo (para los desgloses por área). */
+export async function nombresDeAreas(): Promise<Map<string, string>> {
+  const catalogo = await obtenerCatalogo()
+  return new Map(catalogo.areas.map((a) => [a.id, a.nombre]))
+}
+
+export const etiquetaArea = (nombres: Map<string, string>, id: string | null) => (id ? (nombres.get(id) ?? 'Área sin nombre') : null)
+
+// ─── El reporte completo (GET /api/admin/crm/reportes) ──────────────────────
+
+export async function generarReporte(personal: Personal, f: FiltrosReporte): Promise<Reporte> {
+  const c = await contextoReporte(personal, f)
+  const [fer, nombreArea] = await Promise.all([feriados(), nombresDeAreas()])
+
+  const solicitudes = await solicitudesDelPeriodo(personal, f)
+  const primera = primeraRespuestaPorUrgencia(solicitudes, fer, c.ahora)
+  const contactos = await leerContactosNuevos(c)
+  const duplicados = await leerDuplicados(c)
+  const citas = await resumenCitasPeriodo(c)
+  const transiciones = await leerTransiciones(c, ['propuesta_enviada', 'aceptada_pendiente_asignacion', 'descartada', 'en_curso'])
+  const distintas = (estado: string) => new Set(transiciones.filter((t) => t.estado_nuevo === estado).map((t) => t.solicitud_id)).size
+  const descartes = transiciones.filter((t) => t.estado_nuevo === 'descartada')
+  const asignacion = await tiempoAsignacion(transiciones)
+  const cierres = await leerCierres(c)
+  const tareas = await resumenTareasVencidas(c)
 
   return {
     periodo: { desde: f.desde, hasta: f.hasta },
@@ -398,34 +471,23 @@ export async function generarReporte(personal: Personal, f: FiltrosReporte): Pro
       por_estado: contarPor(solicitudes, (s) => s.estado),
       por_canal: contarPor(solicitudes, (s) => s.canal_origen),
       por_urgencia: contarPor(solicitudes, (s) => s.urgencia),
-      por_area: contarPor(solicitudes, (s) => (s.area_principal_id ? (nombreArea.get(s.area_principal_id) ?? 'Área sin nombre') : null), 'Sin área'),
+      por_area: contarPor(solicitudes, (s) => etiquetaArea(nombreArea, s.area_principal_id), 'Sin área'),
     },
     contactos: {
       nuevos: contactos.length,
-      por_canal: contarPor(contactos, (c) => c.canal_primer_contacto, 'Sin canal'),
+      por_canal: contarPor(contactos, (x) => x.canal_primer_contacto, 'Sin canal'),
       duplicados: {
         total: duplicados.length,
         por_estado: contarPor(duplicados, (d) => d.estado),
         por_coincidencia: contarPor(duplicados, (d) => d.coincidencia),
       },
     },
-    citas: {
-      total: citas.length,
-      vigentes: nCitas('pendiente') + nCitas('confirmada'),
-      atendidas,
-      no_asistio: noAsistio,
-      canceladas: nCitas('cancelada'),
-      pct_asistencia: atendidas + noAsistio > 0 ? (atendidas / (atendidas + noAsistio)) * 100 : null,
-    },
+    citas,
     embudo: { propuestas: distintas('propuesta_enviada'), contrataciones: distintas('aceptada_pendiente_asignacion') },
     primera_respuesta: primera,
-    asignacion: { casos: horasAsignacion.length, horas: estadistica(horasAsignacion) },
-    tareas: {
-      vencidas_pendientes: pendientesVencidas.length,
-      completadas_tarde: tareas.filter((t) => t.estado_tarea === 'hecha' && t.completada_at !== null && t.completada_at > t.vence_at).length,
-      plazos_juridicos_vencidos: pendientesVencidas.filter((t) => t.es_plazo_juridico).length,
-    },
+    asignacion,
+    tareas,
     descartes: { total: descartes.length, motivos: agruparTexto(descartes.map((d) => d.motivo), 20, 'Sin motivo indicado') },
-    cierres: { total: cierres.length, por_resultado: agruparTexto(cierres.map((c) => c.resultado_cierre), 20, 'Sin resultado indicado') },
+    cierres: { total: cierres.length, por_resultado: agruparTexto(cierres.map((x) => x.resultado_cierre), 20, 'Sin resultado indicado') },
   }
 }

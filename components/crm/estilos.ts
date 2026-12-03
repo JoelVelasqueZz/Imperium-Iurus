@@ -22,3 +22,8 @@ export const CAMPO = 'focus-gold h-11 w-full min-w-0 rounded-md border border-bo
 export const AYUDA = 'mt-1 font-montserrat text-[11px] leading-relaxed text-text-muted'
 /** Error debajo de un campo. */
 export const ERROR_CAMPO = 'mt-1 font-montserrat text-xs text-red-400'
+
+// Vista ejecutiva del tablero y Reportes.
+/** Tarjeta #111C31 con borde de 1 px #1B2740. */
+export const TARJETA_EJECUTIVA = 'min-w-0 rounded-[14px] border border-[#1B2740] bg-[#111C31] p-5 sm:p-6'
+export const TITULO_TARJETA_EJECUTIVA = 'font-montserrat text-base font-semibold text-[#F2F4F8]'

@@ -1,5 +1,6 @@
 import DonaFases from '@/components/crm/DonaFases'
-import { CasosPorMateria, OtrasMaterias, TARJETA_EJECUTIVA } from '@/components/crm/MateriasActivas'
+import { CasosPorMateria, OtrasMaterias } from '@/components/crm/MateriasActivas'
+import { TARJETA_EJECUTIVA } from '@/components/crm/estilos'
 import { fasesAbiertas, materiasActivas, type CasoActivo } from '@/lib/crm/tablero-vista'
 
 // Vista ejecutiva del tablero (solo Dirección y Coordinación; la página la monta según `veVistaEjecutiva`).

@@ -626,6 +626,15 @@ export const reportesQuerySchema = z
   })
 export type ReportesQuery = z.infer<typeof reportesQuerySchema>
 
+/** Página /admin/crm/reportes: pestaña, período con nombre y orden de la tabla del equipo (todo en la URL). */
+export const PESTANAS_REPORTE = ['resumen', 'solicitudes', 'atencion', 'seguimiento', 'equipo'] as const
+export const PERIODOS_REPORTE = ['este_mes', 'mes_anterior', 'ultimos_3', 'este_anio', 'personalizado'] as const
+export const reportesPaginaSchema = z.object({
+  tab: z.enum(PESTANAS_REPORTE).catch('resumen'),
+  periodo: z.enum(PERIODOS_REPORTE).catch('este_mes'),
+  orden: z.string().max(20).optional().catch(undefined),
+})
+
 export const TIPOS_TURNO = ['semana', 'fin_de_semana', 'feriado'] as const
 
 export const turnoCrearSchema = z

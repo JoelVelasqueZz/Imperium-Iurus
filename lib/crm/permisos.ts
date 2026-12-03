@@ -622,6 +622,12 @@ export function veVistaEjecutiva(rol: Rol): boolean {
  * (Coordinación no ve reservados salvo los de su equipo activo), no estos permisos.
  */
 export const puedeVerReportes = (rol: Rol) => puede(rol, 'reportes.ver')
+
+/**
+ * Reportes del equipo (pestaña Equipo y ficha por persona): solo Dirección. Para Coordinación no se calculan
+ * ni se envían, y la página responde 404 si entra por URL.
+ */
+export const veReporteEquipo = (rol: Rol) => rol === 'direccion'
 export const puedeExportar = (rol: Rol) => puede(rol, 'exportar.csv')
 export const puedeGestionarTurnos = (rol: Rol) => puede(rol, 'turnos.gestionar')
 

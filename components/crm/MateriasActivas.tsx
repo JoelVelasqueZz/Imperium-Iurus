@@ -1,11 +1,10 @@
 import Link from 'next/link'
 import { casosTexto, materiasTexto, type MateriaVista, type ResumenMaterias } from '@/lib/crm/tablero-vista'
+import { TARJETA_EJECUTIVA, TITULO_TARJETA_EJECUTIVA } from '@/components/crm/estilos'
 
 // Vista ejecutiva del tablero: «Casos activos por materia» y «Otras materias». Solo presentación (Server
 // Components): reciben los datos ya calculados y filtrados por visibilidad en el servidor.
 
-export const TARJETA_EJECUTIVA = 'min-w-0 rounded-[14px] border border-[#1B2740] bg-[#111C31] p-5 sm:p-6'
-export const TITULO_TARJETA_EJECUTIVA = 'font-montserrat text-base font-semibold text-[#F2F4F8]'
 
 const textoPrincipales = (n: number, total: number) => `${n === 1 ? 'Principal' : `${n} principales`}: ${total}`
 
