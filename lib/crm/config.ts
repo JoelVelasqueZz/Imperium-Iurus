@@ -49,3 +49,5 @@ export const TOPE_FILAS_REPORTE = 5000
 export const TOPE_FILAS_EXPORTAR = 5000
 /** Tablero: tope de solicitudes evaluadas para los objetivos de atención. */
 export const TOPE_OBJETIVOS_TABLERO = 500
+/** Casos activos que lee la vista ejecutiva del tablero; si hay más, no se muestran números. */
+export const TOPE_ACTIVOS_EJECUTIVA = 3000

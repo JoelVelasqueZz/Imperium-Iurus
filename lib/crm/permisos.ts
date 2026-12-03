@@ -610,6 +610,14 @@ export function nivelTablero(rol: Rol): NivelTablero {
 }
 
 /**
+ * Vista ejecutiva del tablero (casos activos por materia, casos abiertos por fase, cerrados y descartados
+ * del mes): solo Dirección y Coordinación. Para los demás roles no se calcula ni se envía.
+ */
+export function veVistaEjecutiva(rol: Rol): boolean {
+  return rol === 'direccion' || rol === 'coordinacion'
+}
+
+/**
  * Reportes, exportación y turnos: Dirección y Coordinación. Qué casos entran lo decide `alcancesDe`
  * (Coordinación no ve reservados salvo los de su equipo activo), no estos permisos.
  */

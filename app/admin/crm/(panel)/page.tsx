@@ -1,25 +1,27 @@
 import Link from 'next/link'
 import Franja from '@/components/crm/Franja'
 import TableroTareas from '@/components/crm/TableroTareas'
+import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
 import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
 import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, type Personal } from '@/lib/crm/permisos'
 import { obtenerTablero, obtenerTableroCompleto, type Tablero, type TableroCompleto } from '@/lib/crm/tablero'
 import {
   barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, mensajeCabecera, unirTareas, type TareaEntrada,
 } from '@/lib/crm/tablero-vista'
-import { TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
+import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_FILAS_TAREAS = 20
 const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 18:00, sin feriados. La solicitud crítica se mide en 60 minutos corridos.'
 
-function indicadores(t: Tablero): DatoIndicador[] {
+/** Con la vista ejecutiva no va «Casos activos»: el panel de materias ya muestra ese número. */
+function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
   const c = t.contadores
   return [
     { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=pendiente', alerta: true },
     { clave: 'pendientes', nombre: 'Tareas pendientes', valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
-    { clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos },
+    ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos }]),
     { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos' },
     // «Por validar» son solicitudes en estado «nueva»: ya están dentro de `nuevas`, no se suman dos veces.
     ...(c.nuevas !== null && c.por_validar !== null
@@ -86,7 +88,8 @@ function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: 
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="min-w-0 space-y-6 lg:col-span-2">
         <SeccionTareas basico={basico} completo={t} personal={personal} ahora={ahora} />
-        <CasosPorFase total={fases.total} totalTexto={casosTexto(fases.total)} fases={fases.fases} etiquetaBarra={etiquetaBarraFases(fases)} />
+        {/* Con la vista ejecutiva (Dirección y Coordinación), la dona sustituye a esta sección. */}
+        {!t.ejecutiva && <CasosPorFase total={fases.total} totalTexto={casosTexto(fases.total)} fases={fases.fases} etiquetaBarra={etiquetaBarraFases(fases)} />}
       </div>
       <div className="min-w-0 space-y-6">
         <PrimerContacto
@@ -172,7 +175,21 @@ export default async function TableroPage() {
         <Franja tipo="error">No se pudo cargar el tablero. Inténtalo de nuevo.</Franja>
       )}
 
-      {basico && <Indicadores datos={indicadores(basico)} />}
+      {basico && (
+        <Indicadores
+          datos={indicadores(basico, !!completo?.ejecutiva)}
+          columnas={completo?.ejecutiva ? 'grid-cols-2 md:grid-cols-4' : undefined}
+        />
+      )}
+      {completo?.ejecutiva && (
+        <VistaEjecutiva
+          activos={completo.ejecutiva.activos}
+          tope={TOPE_ACTIVOS_EJECUTIVA}
+          casosPorEstado={completo.casos_por_estado}
+          cerradosMes={completo.ejecutiva.cerrados_mes}
+          descartadosMes={completo.ejecutiva.descartados_mes}
+        />
+      )}
       {basico && !completo && <SeccionTareas basico={basico} completo={null} personal={personal} ahora={ahora} />}
       {basico && completo && <Columnas t={completo} basico={basico} personal={personal} ahora={ahora} />}
     </div>

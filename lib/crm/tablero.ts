@@ -1,13 +1,14 @@
 import { supabase } from '@/lib/supabase'
 import { esTablaAusente } from '@/lib/crm/errores'
-import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, type Personal } from '@/lib/crm/permisos'
+import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, veVistaEjecutiva, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, type Alcance } from '@/lib/crm/visibilidad'
 import { bandejaTareas, contarVencimientos, sinJuridicas } from '@/lib/crm/actividades'
 import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
-import { TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
+import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 import { ESTADOS_SOLICITUD } from '@/lib/crm/schemas'
-import type { AccesoCaso } from '@/lib/crm/tablero-vista'
+import { ETIQUETA_ESTADO, type Estado } from '@/lib/crm/estados'
+import { ESTADOS_ACTIVOS, rangoMesGuayaquil, type AccesoCaso, type CasoActivo } from '@/lib/crm/tablero-vista'
 
 /** Filas que se muestran en «Tareas y plazos» (las demás se cuentan, no se leen). */
 const FILAS_TAREAS_TABLERO = 20
@@ -40,11 +41,12 @@ export type Tablero = {
 /** Cuenta solicitudes con el alcance de visibilidad aplicado EN la consulta (no después). */
 async function contarSolicitudes(
   alcance: Alcance,
-  filtro: { estados?: string[]; porValidar?: boolean },
+  filtro: { estados?: string[]; porValidar?: boolean; rango?: { columna: 'cerrada_at' | 'estado_at'; desde: string; hasta: string } },
 ): Promise<number> {
   let q = supabase.from('crm_solicitudes').select('id', { count: 'exact', head: true })
   if (filtro.estados) q = q.in('estado', filtro.estados)
   if (filtro.porValidar) q = q.eq('estado', 'nueva').eq('requiere_validacion', true)
+  if (filtro.rango) q = q.gte(filtro.rango.columna, filtro.rango.desde).lt(filtro.rango.columna, filtro.rango.hasta)
   q = aplicarAlcance(q, alcance)
 
   const { count, error } = await q
@@ -219,7 +221,67 @@ export type TableroCompleto = {
     lista: FilaObjetivo[]
   }
   carga: FilaCarga[]
+  /** Solo Dirección y Coordinación (`veVistaEjecutiva`); null para los demás roles: ni se calcula ni se envía. */
+  ejecutiva: VistaEjecutiva | null
   basico: Tablero
+}
+
+export type VistaEjecutiva = {
+  /** Casos activos (asignada, en curso, en espera) visibles; null si pasan de TOPE_ACTIVOS_EJECUTIVA. */
+  activos: CasoActivo[] | null
+  cerrados_mes: number
+  descartados_mes: number
+}
+
+/**
+ * Vista ejecutiva. Usa el MISMO alcance que `casosPorEstado`, así el total de activos coincide con la fase
+ * Ejecución de la dona. Tres consultas: los casos activos (más una para los nombres de sus áreas) y dos conteos.
+ * Mes en Guayaquil: cerrados por `cerrada_at` (la base lo borra al reabrir); descartados por `estado_at`
+ * (solo cambia cuando cambia el estado).
+ */
+async function vistaEjecutiva(alcance: Alcance): Promise<VistaEjecutiva> {
+  const mes = rangoMesGuayaquil(new Date())
+  const leerActivos = async (): Promise<CasoActivo[] | null> => {
+    const { data, error } = await aplicarAlcance(
+      supabase
+        .from('crm_solicitudes')
+        .select('id,codigo,estado,area_principal_id')
+        .in('estado', [...ESTADOS_ACTIVOS])
+        .order('codigo', { ascending: true })
+        .limit(TOPE_ACTIVOS_EJECUTIVA + 1),
+      alcance,
+    )
+    if (error) {
+      if (esTablaAusente(error)) throw new CrmNoDisponibleError()
+      console.error('[crm/tablero] activos por materia', error.code)
+      return []
+    }
+    const filas = (data ?? []) as { id: string; codigo: string; estado: string; area_principal_id: string | null }[]
+    if (filas.length > TOPE_ACTIVOS_EJECUTIVA) return null
+
+    // Nombres de las áreas (también las inactivas: un caso puede seguir en un área desactivada).
+    const ids = [...new Set(filas.map((f) => f.area_principal_id).filter((x): x is string => !!x))]
+    const nombres = new Map<string, string>()
+    if (ids.length > 0) {
+      const { data: areas, error: errAreas } = await supabase.from('areas_practica').select('id,nombre').in('id', ids)
+      if (errAreas && !esTablaAusente(errAreas)) console.error('[crm/tablero] nombres de áreas', errAreas.code)
+      for (const a of (areas ?? []) as { id: string; nombre: string }[]) nombres.set(a.id, a.nombre)
+    }
+    return filas.map((f) => ({
+      id: f.id,
+      codigo: f.codigo,
+      estado: f.estado,
+      estado_etiqueta: ETIQUETA_ESTADO[f.estado as Estado] ?? f.estado,
+      area_id: f.area_principal_id,
+      area_nombre: f.area_principal_id ? (nombres.get(f.area_principal_id) ?? null) : null,
+    }))
+  }
+  const [activos, cerrados, descartados] = await Promise.all([
+    leerActivos(),
+    contarSolicitudes(alcance, { estados: ['cerrada'], rango: { columna: 'cerrada_at', ...mes } }),
+    contarSolicitudes(alcance, { estados: ['descartada'], rango: { columna: 'estado_at', ...mes } }),
+  ])
+  return { activos, cerrados_mes: cerrados, descartados_mes: descartados }
 }
 
 async function casosPorEstado(alcance: Alcance): Promise<{ estado: string; total: number }[]> {
@@ -296,13 +358,14 @@ async function cargaPorPersona(personal: Personal, nivel: 'completo' | 'propio')
 export async function obtenerTableroCompleto(personal: Personal, nivel: 'completo' | 'propio'): Promise<TableroCompleto> {
   const { solicitudes: alcance } = await alcancesDe(personal)
 
-  const [porEstado, venc, bandeja, objetivos, carga, basico] = await Promise.all([
+  const [porEstado, venc, bandeja, objetivos, carga, basico, ejecutiva] = await Promise.all([
     casosPorEstado(alcance),
     contarVencimientos(personal, 'todas'),
     bandejaTareas(personal, { modo: 'todas', estado: 'pendiente', limite: FILAS_TAREAS_TABLERO }),
     objetivosIncumplidos(alcance),
     cargaPorPersona(personal, nivel),
     obtenerTablero(personal),
+    veVistaEjecutiva(personal.rol) ? vistaEjecutiva(alcance) : Promise.resolve(null),
   ])
 
   const items = bandeja === 'cursor_invalido' ? [] : bandeja.items
@@ -325,6 +388,7 @@ export async function obtenerTableroCompleto(personal: Personal, nivel: 'complet
     vencimientos: { total: bandeja === 'cursor_invalido' ? lista.length : bandeja.total, vencidas: venc.vencidas, proximas_7_dias: venc.proximas_7_dias, lista },
     objetivos,
     carga,
+    ejecutiva,
     basico,
   }
 }

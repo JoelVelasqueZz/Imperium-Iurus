@@ -17,9 +17,10 @@ const COLUMNAS_INDICADORES: Record<number, string> = {
   4: 'grid-cols-2 xl:grid-cols-4',
 }
 
-export function Indicadores({ datos }: { datos: DatoIndicador[] }) {
+/** `columnas` sustituye la cuadrícula por defecto (la vista ejecutiva usa 2x2 bajo 768 px y 4 en fila desde ahí). */
+export function Indicadores({ datos, columnas }: { datos: DatoIndicador[]; columnas?: string }) {
   return (
-    <section aria-label="Indicadores" className={`grid gap-3 ${COLUMNAS_INDICADORES[datos.length] ?? 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5'}`}>
+    <section aria-label="Indicadores" className={`grid gap-3 ${columnas ?? COLUMNAS_INDICADORES[datos.length] ?? 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5'}`}>
       {datos.map((d, i) => {
         const alerta = d.alerta && d.valor > 0
         const contenido = (

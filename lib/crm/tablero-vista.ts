@@ -221,3 +221,138 @@ export function barrasCarga(filas: { carga_titular: number; capacidad_maxima: nu
     return { pct: maximo > 0 ? Math.round((f.carga_titular / maximo) * 100) : 0, enLimite: false }
   })
 }
+
+// ─── Vista ejecutiva (Dirección y Coordinación) ─────────────────────────────
+
+/** Estados que cuentan como caso activo (los de la fase Ejecución). */
+export const ESTADOS_ACTIVOS = ['asignada', 'en_curso', 'en_espera'] as const
+
+export const CLAVE_SIN_AREA = 'sin_area'
+export const NOMBRE_SIN_AREA = 'Sin área'
+const MAX_PRINCIPALES = 5
+
+export type CasoActivo = {
+  id: string
+  codigo: string
+  estado: string
+  estado_etiqueta: string
+  area_id: string | null
+  /** null si el área no tiene nombre en el catálogo. */
+  area_nombre: string | null
+}
+
+export type MateriaVista = {
+  clave: string
+  nombre: string
+  total: number
+  /** Porcentaje sobre el total de activos, redondeado. */
+  pct: number
+  /** Ancho de su barra (0–100), relativo a la mayor de su lista. */
+  barra: number
+  casos: { id: string; codigo: string; estado_etiqueta: string }[]
+}
+
+export type ResumenMaterias = {
+  total: number
+  /** Grupos con al menos un caso, «Sin área» incluida (así la suma da el total). */
+  numMaterias: number
+  principales: MateriaVista[]
+  otras: MateriaVista[]
+  totalPrincipales: number
+  totalOtras: number
+}
+
+const porNombre = (a: string, b: string) => a.localeCompare(b, 'es')
+
+/**
+ * Agrupa los casos activos por materia (área principal). Las 5 con más casos (empate: por nombre) son las
+ * principales; «Sin área» nunca entra entre ellas y va siempre al final de «Otras materias».
+ */
+export function materiasActivas(casos: CasoActivo[]): ResumenMaterias {
+  const grupos = new Map<string, { nombre: string; casos: CasoActivo[] }>()
+  for (const c of casos) {
+    const clave = c.area_id ?? CLAVE_SIN_AREA
+    const nombre = c.area_id ? (c.area_nombre ?? 'Área sin nombre') : NOMBRE_SIN_AREA
+    const g = grupos.get(clave) ?? { nombre, casos: [] }
+    g.casos.push(c)
+    grupos.set(clave, g)
+  }
+  const total = casos.length
+  const ordenar = (lista: [string, { nombre: string; casos: CasoActivo[] }][]) =>
+    lista.sort(([, a], [, b]) => b.casos.length - a.casos.length || porNombre(a.nombre, b.nombre))
+
+  const conArea = ordenar([...grupos.entries()].filter(([k]) => k !== CLAVE_SIN_AREA))
+  const sinArea = grupos.get(CLAVE_SIN_AREA)
+  const principalesCrudas = conArea.slice(0, MAX_PRINCIPALES)
+  const otrasCrudas = [...conArea.slice(MAX_PRINCIPALES), ...(sinArea ? [[CLAVE_SIN_AREA, sinArea] as [string, typeof sinArea]] : [])]
+
+  const vista = (lista: [string, { nombre: string; casos: CasoActivo[] }][]): MateriaVista[] => {
+    const mayor = Math.max(0, ...lista.map(([, g]) => g.casos.length))
+    return lista.map(([clave, g]) => ({
+      clave,
+      nombre: g.nombre,
+      total: g.casos.length,
+      pct: total > 0 ? Math.round((g.casos.length / total) * 100) : 0,
+      barra: mayor > 0 ? Math.round((g.casos.length / mayor) * 100) : 0,
+      casos: [...g.casos]
+        .sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))
+        .map((c) => ({ id: c.id, codigo: c.codigo, estado_etiqueta: c.estado_etiqueta })),
+    }))
+  }
+  const principales = vista(principalesCrudas)
+  const otras = vista(otrasCrudas)
+  const suma = (l: MateriaVista[]) => l.reduce((s, m) => s + m.total, 0)
+  return { total, numMaterias: grupos.size, principales, otras, totalPrincipales: suma(principales), totalOtras: suma(otras) }
+}
+
+export const materiasTexto = (n: number) => `${n} ${n === 1 ? 'materia' : 'materias'}`
+
+// ─── Dona de casos abiertos por fase ────────────────────────────────────────
+
+export type ClaveFaseAbierta = 'ejecucion' | 'captacion' | 'negociacion'
+export const FASES_ABIERTAS: ClaveFaseAbierta[] = ['ejecucion', 'captacion', 'negociacion']
+
+export type SegmentoDona = { clave: ClaveFaseAbierta; total: number; largo: number; desplazamiento: number }
+
+/** Totales de las tres fases abiertas, a partir de los casos por estado que ya ve el rol. */
+export function fasesAbiertas(casos: { estado: string; total: number }[]): { total: number; fases: { clave: ClaveFaseAbierta; nombre: string; total: number }[] } {
+  const r = casosPorFase(casos)
+  const fases = FASES_ABIERTAS.map((clave) => {
+    const f = r.fases.find((x) => x.clave === clave)
+    return { clave, nombre: f?.nombre ?? clave, total: f?.total ?? 0 }
+  })
+  return { total: fases.reduce((s, f) => s + f.total, 0), fases }
+}
+
+/**
+ * Segmentos de la dona como trazos de un círculo (`stroke-dasharray` = largo, `stroke-dashoffset` =
+ * −desplazamiento), con `separacion` unidades libres entre segmentos. Con un solo segmento, el círculo entero.
+ */
+export function segmentosDona(fases: { clave: ClaveFaseAbierta; total: number }[], circunferencia: number, separacion: number): SegmentoDona[] {
+  const conCasos = fases.filter((f) => f.total > 0)
+  const total = conCasos.reduce((s, f) => s + f.total, 0)
+  if (total === 0) return []
+  if (conCasos.length === 1) return [{ clave: conCasos[0].clave, total: conCasos[0].total, largo: circunferencia, desplazamiento: 0 }]
+  let acumulado = 0
+  return conCasos.map((f) => {
+    const porcion = (f.total / total) * circunferencia
+    const s = { clave: f.clave, total: f.total, largo: Math.max(1, porcion - separacion), desplazamiento: acumulado + separacion / 2 }
+    acumulado += porcion
+    return s
+  })
+}
+
+/** «Casos abiertos: Ejecución 5, Captación 3, Negociación 2». */
+export function etiquetaDona(fases: { nombre: string; total: number }[]): string {
+  return `Casos abiertos: ${fases.map((f) => `${f.nombre} ${f.total}`).join(', ')}`
+}
+
+// ─── Mes en curso ───────────────────────────────────────────────────────────
+
+/** Inicio (incluido) y fin (excluido) del mes en curso en Guayaquil (−05:00, sin horario de verano), en ISO. */
+export function rangoMesGuayaquil(ahora: Date): { desde: string; hasta: string } {
+  const [y, m] = diaGuayaquil(ahora).split('-').map(Number)
+  const sig = m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 }
+  const iso = (anio: number, mes: number) => new Date(`${anio}-${String(mes).padStart(2, '0')}-01T00:00:00-05:00`).toISOString()
+  return { desde: iso(y, m), hasta: iso(sig.y, sig.m) }
+}
