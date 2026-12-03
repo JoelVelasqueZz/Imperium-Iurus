@@ -10,3 +10,15 @@ export const BOTON_SECUNDARIO =
 /** Botón compacto de la barra de acciones de un listado. */
 export const BOTON_BARRA =
   'focus-gold border border-border px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-light transition-colors enabled:hover:border-gold enabled:hover:text-gold disabled:opacity-40'
+
+// Ficha del personal (mismo estilo que el tablero rediseñado).
+/** Tarjeta sin borde, fondo un poco más claro. */
+export const TARJETA = 'min-w-0 rounded-[14px] bg-white/[0.04] p-5 sm:p-6'
+/** Título de sección dorado, mayúscula inicial. */
+export const TITULO_TARJETA = 'font-cinzel text-lg font-semibold text-gold'
+/** Campo de 44 px de alto. */
+export const CAMPO = 'focus-gold h-11 w-full min-w-0 rounded-md border border-border bg-primary px-3 font-montserrat text-sm text-text-light placeholder-text-muted/50 focus:border-gold disabled:opacity-60'
+/** Ayuda en gris debajo de un campo. */
+export const AYUDA = 'mt-1 font-montserrat text-[11px] leading-relaxed text-text-muted'
+/** Error debajo de un campo. */
+export const ERROR_CAMPO = 'mt-1 font-montserrat text-xs text-red-400'

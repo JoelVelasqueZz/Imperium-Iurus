@@ -2,11 +2,13 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import HorarioEditor from '@/components/crm/HorarioEditor'
 import BloqueosPanel, { type BloqueoVista } from '@/components/crm/BloqueosPanel'
+import DatosProfesionales from '@/components/crm/DatosProfesionales'
+import AreasReferencia from '@/components/crm/AreasReferencia'
 import AccesoPanel from '@/components/crm/AccesoPanel'
 import UbicacionNombre from '@/components/crm/UbicacionNombre'
 import Franja from '@/components/crm/Franja'
 import { formatoFecha, formatoFechaHora } from '@/components/crm/formato'
-import { BOTON_BARRA } from '@/components/crm/estilos'
+import { AYUDA, BOTON_BARRA, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
 import {
   personalDePagina, puede, puedeEditarFicha, puedeEditarHorario, puedeGestionarBloqueos, pestanasFicha, type PestanaFicha,
 } from '@/lib/crm/permisos'
@@ -15,6 +17,7 @@ import { uuidSchema } from '@/lib/crm/schemas'
 import { areasDe, cargaDe, obtenerFicha } from '@/lib/crm/personal'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { bloqueosDe, ETIQUETA_BLOQUEO, franjasDe } from '@/lib/crm/horarios'
+import { isoALocal } from '@/lib/crm/fechas'
 import { historialCuenta } from '@/lib/crm/usuarios'
 
 export const dynamic = 'force-dynamic'
@@ -28,6 +31,20 @@ const ETIQUETA_PESTANA: Record<PestanaFicha, string> = {
 
 const REFERENCIA: Record<string, string> = { titular: 'Titular de referencia', suplente: 'Suplente de referencia', miembro: 'Miembro' }
 const TITULO = 'font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80'
+/** Dos columnas desde lg (izquierda 3/5, derecha 2/5); debajo de lg se apilan. */
+const DOS_COLUMNAS = 'grid min-w-0 items-start gap-6 lg:grid-cols-5'
+
+/** Fechas de una ausencia en Guayaquil: solo días si es «todo el día» (00:00 a 23:59), si no, con horas. */
+function rangoAusencia(desde: string, hasta: string): string {
+  const d = isoALocal(desde)
+  const h = isoALocal(hasta)
+  if (d.endsWith('T00:00') && h.endsWith('T23:59')) {
+    const fd = formatoFecha(`${d.slice(0, 10)}T12:00:00-05:00`)
+    const fh = formatoFecha(`${h.slice(0, 10)}T12:00:00-05:00`)
+    return d.slice(0, 10) === h.slice(0, 10) ? `${fd}, todo el día` : `Del ${fd} al ${fh}, todo el día`
+  }
+  return `Del ${formatoFechaHora(desde)} al ${formatoFechaHora(hasta)}`
+}
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -115,55 +132,62 @@ export default async function FichaPersonalPage({ params, searchParams }: {
   }
 
   if (pestana === 'profesional') {
+    const [areas, catalogo] = await Promise.all([areasDe(id), obtenerCatalogo()])
+    const editable = puedeEditarFicha(personal)
     contenido = (
-      <section aria-labelledby="profesional" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="profesional" className={TITULO}>Datos profesionales</h2>
-          {puedeEditarFicha(personal) && <Link href={`/admin/crm/personal/${id}/editar`} className={BOTON_BARRA}>Editar</Link>}
+      <div className={DOS_COLUMNAS}>
+        <div className="min-w-0 lg:col-span-3">
+          <DatosProfesionales
+            ficha={{
+              id: ficha.id, rol: ficha.rol, es_abogado: ficha.es_abogado, matricula: ficha.matricula,
+              habilitacion_verificada: ficha.habilitacion_verificada, habilitacion_verificada_at: ficha.habilitacion_verificada_at,
+              especialidad: ficha.especialidad, capacidad_maxima: ficha.capacidad_maxima, fecha_vinculacion: ficha.fecha_vinculacion,
+              acuerdo_confidencialidad: ficha.acuerdo_confidencialidad, ciudad: ficha.ciudad, updated_at: ficha.updated_at,
+            }}
+            editable={editable}
+            esDireccion={personal.rol === 'direccion'}
+          />
         </div>
-        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-          <Dato etiqueta="Abogado">{ficha.es_abogado ? 'Sí' : 'No'}</Dato>
-          <Dato etiqueta="Matrícula">{ficha.matricula ?? '—'}</Dato>
-          <Dato etiqueta="Habilitación">
-            {ficha.es_abogado
-              ? (ficha.habilitacion_verificada ? `Verificada${ficha.habilitacion_verificada_at ? ` el ${formatoFecha(ficha.habilitacion_verificada_at)}` : ''}` : 'Sin verificar')
-              : '—'}
-          </Dato>
-          <Dato etiqueta="Capacidad máxima (casos como titular)">{ficha.capacidad_maxima ?? 'Sin límite definido'}</Dato>
-          <Dato etiqueta="Especialidad">{ficha.especialidad ?? '—'}</Dato>
-          <Dato etiqueta="Vinculación">{ficha.fecha_vinculacion ? formatoFecha(`${ficha.fecha_vinculacion}T12:00:00-05:00`) : '—'}</Dato>
-          <Dato etiqueta="Acuerdo de confidencialidad">{ficha.acuerdo_confidencialidad ? 'Firmado' : 'No firmado'}</Dato>
-        </dl>
-      </section>
+        <div className="min-w-0 lg:col-span-2">
+          <AreasReferencia
+            personalId={id}
+            catalogo={catalogo.areas.map((a) => ({ id: a.id, nombre: a.nombre }))}
+            catalogoDisponible={catalogo.disponible && catalogo.areas.length > 0}
+            iniciales={areas}
+            editable={editable}
+            puedeVincularse={ficha.activo && ficha.es_abogado}
+          />
+        </div>
+      </div>
     )
   }
 
   if (pestana === 'horario') {
     const [franjas, bloqueos] = await Promise.all([ficha.es_abogado ? franjasDe(id) : Promise.resolve([]), bloqueosDe(id)])
     const vista: BloqueoVista[] = bloqueos.map((b) => ({
-      id: b.id, desde: b.desde, hasta: b.hasta, tipo: b.tipo, motivo: b.motivo,
+      id: b.id, tipo: b.tipo, motivo: b.motivo,
       tipo_etiqueta: ETIQUETA_BLOQUEO[b.tipo] ?? b.tipo,
-      rango: `${formatoFechaHora(b.desde)} – ${formatoFechaHora(b.hasta)}`,
+      rango: rangoAusencia(b.desde, b.hasta),
     }))
     contenido = (
-      <div className="space-y-10">
-        <section aria-labelledby="h-semana" className="space-y-4">
-          <h2 id="h-semana" className={TITULO}>Horario semanal de citas</h2>
-          {!ficha.es_abogado ? (
-            <p className="font-montserrat text-xs text-text-muted">Esta persona no está marcada como abogado: no tiene horario de citas.</p>
+      <div className={DOS_COLUMNAS}>
+        <div className="min-w-0 lg:col-span-3">
+          {ficha.es_abogado ? (
+            <HorarioEditor
+              personalId={id}
+              inicial={franjas.map((f) => ({ dia_semana: f.dia_semana, hora_inicio: f.hora_inicio.slice(0, 5), hora_fin: f.hora_fin.slice(0, 5) }))}
+              editable={puedeEditarHorario(personal)}
+            />
           ) : (
-            <>
-              {franjas.length === 0 && (
-                <p className="font-montserrat text-xs text-text-muted">Este abogado aún no tiene horario configurado: no se le pueden agendar citas.</p>
-              )}
-              <HorarioEditor personalId={id} inicial={franjas} editable={puedeEditarHorario(personal)} />
-            </>
+            <section aria-labelledby="titulo-horario" className={TARJETA}>
+              <h2 id="titulo-horario" className={TITULO_TARJETA}>Horario semanal de citas</h2>
+              <p className={AYUDA}>Esta persona no está marcada como abogado: no tiene horario de citas.</p>
+            </section>
           )}
-        </section>
-        <section aria-labelledby="h-bloqueos" className="space-y-4">
-          <h2 id="h-bloqueos" className={TITULO}>Ausencias</h2>
+        </div>
+        <div className="min-w-0 lg:col-span-2">
           <BloqueosPanel personalId={id} bloqueos={vista} editable={puedeGestionarBloqueos(personal, id)} />
-        </section>
+        </div>
       </div>
     )
   }
