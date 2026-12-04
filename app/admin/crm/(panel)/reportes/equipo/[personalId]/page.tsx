@@ -72,7 +72,7 @@ export default async function ReportePersonaPage({ params, searchParams }: { par
       </Link>
 
       {persona && (
-        <header className="flex min-w-0 items-center gap-4">
+        <header className="flex min-w-0 flex-wrap items-center gap-4">
           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C2963A] font-montserrat text-lg font-semibold text-[#C2963A]">
             {iniciales(persona.nombres, persona.apellidos)}
           </span>
@@ -83,6 +83,16 @@ export default async function ReportePersonaPage({ params, searchParams }: { par
               {persona.areas.length > 0 && <span className="text-[#9AA6BC]">{`, ${persona.areas.join(', ')}`}</span>}
             </p>
           </div>
+          {rango && (
+            <a
+              href={`/admin/crm/reportes/imprimir?${new URLSearchParams({ tipo: 'persona', id: personalId, ...conservar }).toString()}`}
+              target="_blank"
+              rel="noopener"
+              className="focus-gold ml-auto inline-flex items-center border border-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary"
+            >
+              Ficha en PDF
+            </a>
+          )}
         </header>
       )}
 

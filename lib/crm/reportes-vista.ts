@@ -60,6 +60,8 @@ export type PeriodoResuelto = {
   anterior: { desde: string; hasta: string }
   /** Con qué se compara, listo para «4 más {contra}»: «que octubre», «que el mismo tramo de noviembre»… */
   contra: string
+  /** Lo mismo para los textos del PDF: «+4 frente a octubre», «frente al mismo tramo de noviembre»… */
+  frente: string
 }
 
 /**
@@ -71,6 +73,12 @@ export type PeriodoResuelto = {
  *   - Personalizado: las fechas elegidas, contra los mismos días inmediatamente anteriores.
  */
 export function resolverPeriodo(clave: ClavePeriodo, hoy: string, elegido?: { desde: string; hasta: string }): PeriodoResuelto {
+  const r = periodoBase(clave, hoy, elegido)
+  // «que octubre» → «frente a octubre»; «que el mismo tramo…» → «frente al mismo tramo…».
+  return { ...r, frente: r.contra.replace(/^que el /, 'frente al ').replace(/^que /, 'frente a ') }
+}
+
+function periodoBase(clave: ClavePeriodo, hoy: string, elegido?: { desde: string; hasta: string }): Omit<PeriodoResuelto, 'frente'> {
   const h = partes(hoy)
   const inmediatamenteAntes = (desde: string, hasta: string) => {
     const n = diasEntreFechas(desde, hasta) + 1
@@ -118,12 +126,15 @@ export function resolverPeriodo(clave: ClavePeriodo, hoy: string, elegido?: { de
   }
 }
 
-/** «1 al 30 de noviembre», «28 de octubre al 3 de noviembre», «3 de diciembre»; con año si no es el de hoy o si cruza de año. */
-export function textoPeriodo(desde: string, hasta: string, hoy: string): string {
+/**
+ * «1 al 30 de noviembre», «28 de octubre al 3 de noviembre», «3 de diciembre»; con año si no es el de hoy, si
+ * cruza de año o con `siempreAnio` (el PDF: «1 al 30 de noviembre de 2026»).
+ */
+export function textoPeriodo(desde: string, hasta: string, hoy: string, siempreAnio = false): string {
   const a = partes(desde)
   const b = partes(hasta)
   const anioHoy = partes(hoy).y
-  const conAnio = a.y !== b.y || b.y !== anioHoy
+  const conAnio = siempreAnio || a.y !== b.y || b.y !== anioHoy
   const dia = (p: { d: number; m: number; y: number }, anio: boolean) => `${p.d} de ${MESES[p.m - 1]}${anio ? ` de ${p.y}` : ''}`
   if (desde === hasta) return dia(a, conAnio)
   if (a.y === b.y && a.m === b.m) return `${a.d} al ${dia(b, conAnio)}`

@@ -1,58 +1,77 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { ACCIONES, autorizarApi } from '@/lib/crm/permisos'
-import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
-import { queryComoObjeto, reportesQuerySchema } from '@/lib/crm/schemas'
+import { ACCIONES, autorizarApi, veReporteEquipo } from '@/lib/crm/permisos'
+import { jsonError, respuestaExcepcion } from '@/lib/crm/errores'
+import { queryComoObjeto } from '@/lib/crm/schemas'
 import { ExcedeTopeError } from '@/lib/crm/reportes'
-import { generarCsv } from '@/lib/crm/exportar'
+import { generarCsvEquipo, generarCsvIndicadores, generarCsvSolicitudes, type ResultadoCsv } from '@/lib/crm/exportar'
+import { mensajeTopeExportacion, nombreArchivo } from '@/lib/crm/exportar-vista'
+import { filtrosDeUrl } from '@/lib/crm/reportes-pagina'
 import { registrar } from '@/lib/crm/bitacora'
+import { hoyGuayaquil } from '@/lib/crm/fechas'
+
+const TIPOS = ['solicitudes', 'indicadores', 'equipo'] as const
+type TipoCsv = (typeof TIPOS)[number]
 
 /**
- * Exporta las solicitudes del período a CSV (UTF-8 con BOM, separador `;`). Período obligatorio y los
- * mismos filtros que los reportes. Dirección y Coordinación; Coordinación sin casos reservados (R-53).
+ * Exportaciones CSV de Reportes (UTF-8 con BOM, separador `;`), con el período y los filtros de la pantalla
+ * (mismos parámetros que la URL de la página: periodo, desde, hasta, area, canal, responsable).
+ *   - `?tipo=solicitudes` (por defecto): una fila por solicitud.
+ *   - `?tipo=indicadores`: una fila por cifra, con el período anterior.
+ *   - `?tipo=equipo`: solo Dirección (404 para los demás); sin responsable.
+ * Dirección y Coordinación; Coordinación sin casos reservados ajenos (R-53).
  *
- * R-54: cada exportación queda en la bitácora (quién, cuándo, filtros y número de filas, NUNCA los datos).
- * Si no se puede registrar, el archivo no se entrega.
+ * R-54: cada exportación queda en la bitácora (formato, tipo, filtros y número de filas o personas, NUNCA
+ * los datos). Si no se puede registrar, el archivo no se entrega.
  */
 export async function GET(request: NextRequest) {
   const a = await autorizarApi(ACCIONES['exportar.csv'])
   if ('status' in a) return a
 
-  const parsed = reportesQuerySchema.safeParse(queryComoObjeto(request.nextUrl.searchParams))
-  if (!parsed.success) return respuestaZod(parsed.error)
-  const f = parsed.data
+  const params = queryComoObjeto(request.nextUrl.searchParams)
+  const tipoParam = typeof params.tipo === 'string' ? params.tipo : 'solicitudes'
+  if (!(TIPOS as readonly string[]).includes(tipoParam)) return jsonError(400, 'Tipo de exportación no válido.')
+  const tipo = tipoParam as TipoCsv
+  if (tipo === 'equipo' && !veReporteEquipo(a.personal.rol)) return jsonError(404, 'No encontrado.')
+
+  const r = filtrosDeUrl(params, hoyGuayaquil(), { conResponsable: tipo !== 'equipo', conAreaCanal: true })
+  if (!r.ok) return jsonError(400, r.mensaje)
+  const { f, periodo } = r
+  const autoria = { generado: new Date(), por: `${a.personal.nombres} ${a.personal.apellidos}`.trim() }
 
   try {
-    const { csv, filas } = await generarCsv(a.personal, f)
+    let resultado: ResultadoCsv & { personas?: number }
+    if (tipo === 'indicadores') resultado = await generarCsvIndicadores(a.personal, f, periodo, autoria)
+    else if (tipo === 'equipo') resultado = await generarCsvEquipo(a.personal, f, autoria)
+    else resultado = await generarCsvSolicitudes(a.personal, f, autoria)
 
     const registrada = await registrar({
       userId: a.user.id,
       accion: 'exportar',
-      entidad: 'crm_solicitudes',
+      entidad: tipo === 'equipo' ? 'crm_personal' : 'crm_solicitudes',
       detalle: {
-        filtros: { desde: f.desde, hasta: f.hasta, area: f.area ?? null, canal: f.canal ?? null, responsable: f.responsable ?? null },
-        filas,
         formato: 'csv',
+        tipo,
+        filtros: { desde: f.desde, hasta: f.hasta, area: f.area ?? null, canal: f.canal ?? null, responsable: f.responsable ?? null },
+        ...(tipo === 'equipo' ? { personas: resultado.personas ?? resultado.filas } : { filas: resultado.filas }),
       },
     })
     if (!registrada) {
       return jsonError(502, 'No se pudo registrar la exportación en el historial, así que no se entregó el archivo. Inténtalo de nuevo.')
     }
 
-    return new NextResponse(csv, {
+    return new NextResponse(resultado.csv, {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="solicitudes_${f.desde}_a_${f.hasta}.csv"`,
+        'Content-Disposition': `attachment; filename="${nombreArchivo(tipo, f.desde, f.hasta)}"`,
         'Cache-Control': 'no-store',
       },
     })
   } catch (e) {
     if (e instanceof ExcedeTopeError) {
-      return jsonError(422, `El período trae más de ${e.tope} solicitudes. Acorta el período o agrega filtros.`, {
-        codigo: 'EXPORTACION_EXCEDE_TOPE',
-        datos: { tope: e.tope },
-      })
+      return jsonError(422, mensajeTopeExportacion(e.tope), { codigo: 'EXPORTACION_EXCEDE_TOPE', datos: { tope: e.tope } })
     }
     return respuestaExcepcion('admin/crm/exportar GET', e)
   }
 }
+

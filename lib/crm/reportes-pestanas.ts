@@ -3,23 +3,22 @@
 import { supabase } from '@/lib/supabase'
 import { type Personal } from '@/lib/crm/permisos'
 import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo } from '@/lib/crm/objetivos'
+import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
 import {
-  agruparTexto, contarPor, contextoReporte, etiquetaArea, leerCierres, leerContactosNuevos, leerDuplicados, leerTransiciones,
+  agruparTexto, contarPor, contextoReporte, estadistica, etiquetaArea, leerCierres, leerContactosNuevos, leerDuplicados, leerTransiciones,
   nombresDeAreas, primeraRespuestaPorUrgencia, rangoIso, resumenCitasPeriodo, resumenTareasVencidas, solicitudesDelPeriodo,
   tiempoAsignacion, type Conteo, type ConteoTexto, type Estadistica, type FiltrosReporte, type FilaPrimeraRespuesta,
   type ResumenCitas, type ResumenTareas, type SolicitudReporte,
 } from '@/lib/crm/reportes'
 import { mesesVentana, mesGuayaquil, porcentaje, topN, type FilaTop, type PeriodoResuelto } from '@/lib/crm/reportes-vista'
 import { esTablaAusente } from '@/lib/crm/errores'
+import { ETIQUETA_CANAL } from '@/lib/crm/exportar-vista'
 import { CrmNoDisponibleError } from '@/lib/crm/permisos'
 
 const LOTE_IDS = 80
 
-export const ETIQUETA_CANAL: Record<string, string> = {
-  web: 'Sitio web', cita: 'Reserva de cita', chat: 'Chat', correo: 'Correo', whatsapp: 'WhatsApp',
-  llamada: 'Llamada', presencial: 'Presencial', referido: 'Referido',
-}
+export { ETIQUETA_CANAL }
+
 
 // ─── Resumen ────────────────────────────────────────────────────────────────
 
@@ -167,6 +166,8 @@ export type DatosAtencion = {
   citas: ResumenCitas
   asignacion: { casos: number; horas: Estadistica }
   primera_respuesta: FilaPrimeraRespuesta[]
+  /** Horas hábiles hasta la primera respuesta, todas las urgencias juntas (PDF e indicadores). */
+  primera_respuesta_general: Estadistica
 }
 
 export async function datosAtencion(personal: Personal, f: FiltrosReporte): Promise<DatosAtencion> {
@@ -177,7 +178,15 @@ export async function datosAtencion(personal: Personal, f: FiltrosReporte): Prom
     solicitudesDelPeriodo(personal, f, { columnas: 'id,urgencia,fecha_recepcion,primera_respuesta_at' }),
     feriados(),
   ])
-  return { citas, asignacion: await tiempoAsignacion(transiciones), primera_respuesta: primeraRespuestaPorUrgencia(solicitudes, fer, c.ahora) }
+  const horas = solicitudes
+    .filter((s) => s.primera_respuesta_at)
+    .map((s) => minutosHabilesEntre(Date.parse(s.fecha_recepcion), Date.parse(s.primera_respuesta_at!), fer) / 60)
+  return {
+    citas,
+    asignacion: await tiempoAsignacion(transiciones),
+    primera_respuesta: primeraRespuestaPorUrgencia(solicitudes, fer, c.ahora),
+    primera_respuesta_general: estadistica(horas),
+  }
 }
 
 // ─── Seguimiento ────────────────────────────────────────────────────────────

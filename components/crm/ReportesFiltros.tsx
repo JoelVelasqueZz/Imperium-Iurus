@@ -29,6 +29,8 @@ const CLASE_CAMPO =
   'focus-gold h-10 min-w-0 max-w-full rounded-md border border-[#33425F] bg-[#0D1729] px-3 font-montserrat text-sm text-[#C3CAD8] focus:border-[#D4B25F]'
 /** Ancho fijo; el texto largo se corta con «…» y el nombre completo va en title. */
 const CLASE_SELECT = `${CLASE_CAMPO} w-[220px] truncate pr-8`
+/** Responsable: nombres completos, un poco más ancho. */
+const CLASE_SELECT_RESPONSABLE = `${CLASE_CAMPO} w-[240px] truncate pr-8`
 
 export default function ReportesFiltros(p: Props) {
   const router = useRouter()
@@ -64,7 +66,7 @@ export default function ReportesFiltros(p: Props) {
           value={p.params[nombre] ?? ''}
           title={opciones.find((o) => o.valor === p.params[nombre])?.etiqueta ?? todas}
           onChange={(e) => router.push(href({ [nombre]: e.target.value || null }), { scroll: false })}
-          className={CLASE_SELECT}
+          className={nombre === 'responsable' ? CLASE_SELECT_RESPONSABLE : CLASE_SELECT}
         >
           <option value="">{todas}</option>
           {opciones.map((o) => <option key={o.valor} value={o.valor} title={o.etiqueta}>{o.etiqueta}</option>)}

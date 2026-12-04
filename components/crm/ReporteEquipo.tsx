@@ -196,7 +196,7 @@ export function ReportePersona({ d, hoy, ahora, resaltar }: { d: DatosPersona; h
                   </tr>
                 </thead>
                 <tbody>
-                  {d.casos.map((c) => (
+                  {d.casos.slice(0, 10).map((c) => (
                     <tr key={c.id} className="border-b border-[#1B2740]/60 last:border-0">
                       <th scope="row" className="py-3 pr-4 text-left font-normal">
                         <Link href={`/admin/crm/solicitudes/${c.id}`} className="focus-gold font-semibold text-[#C2963A] hover:underline">{c.codigo}</Link>

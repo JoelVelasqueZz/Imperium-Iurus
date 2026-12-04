@@ -230,6 +230,7 @@ export type DatosPersona = {
   tareasATiempo: number | null
   meses: { clave: string; corto: string; largo: string; asignados: number; cerrados: number }[]
   materias: { nombre: string; total: number }[]
+  /** Todos los casos activos (la pantalla muestra 10; el PDF, todos). */
   casos: CasoActivoPersona[]
   totalCasos: number
 }
@@ -343,7 +344,7 @@ export async function datosPersona(personal: Personal, personalId: string, f: Fi
     })),
     materias: [...porMateria.entries()].map(([nombre, total]) => ({ nombre, total }))
       .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, 'es')),
-    casos: casos.slice(0, 10),
+    casos,
     totalCasos: casos.length,
   }
 }

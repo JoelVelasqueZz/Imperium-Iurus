@@ -1,85 +1,66 @@
-// Exportación CSV de solicitudes (Entrega 5, R-53 y R-54). Solo Dirección y Coordinación.
+// Exportaciones de Reportes (Entrega 5, R-53 y R-54): CSV de solicitudes, de indicadores y del equipo, y los
+// datos del Reporte de gestión en PDF. Solo Dirección y Coordinación; equipo y persona, solo Dirección.
 //
-//   · UTF-8 con BOM y separador PUNTO Y COMA: Excel en español (es-EC/es-ES) usa `;` como separador de
-//     lista y con coma dejaría todo en una sola columna. Sin la línea `sep=;` (haría que Excel ignorara el
-//     BOM y estropeara las tildes). Los decimales llevan coma, igual que en esa configuración regional.
-//   · Contra la inyección de fórmulas, toda celda que empiece con = + - @ tabulación o retorno de carro
-//     lleva un apóstrofo delante.
-//   · Una fila por solicitud recibida en el período. Los casos reservados quedan fuera para quien no está
-//     autorizado: la visibilidad se aplica EN la consulta (R-53).
-//   · Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo,
-//     teléfono, identificación, dirección ni ciudad. El caso se identifica por su código.
+//   - Formato del archivo (BOM, `;`, coma decimal, fórmulas, cabecera): lib/crm/exportar-vista.ts.
+//   - Los casos reservados quedan fuera para quien no está autorizado: la visibilidad se aplica EN la consulta
+//     (R-53), con las mismas funciones que las pestañas, así que las cifras son idénticas a las de pantalla.
+//   - Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo,
+//     teléfono, identificación, dirección ni ciudad del contacto. El caso se identifica por su código.
+//   - Quien llama registra la exportación en la bitácora ANTES de entregarla (si no puede, no la entrega).
 import { alcancesDe, contactoVisibleEn } from '@/lib/crm/visibilidad'
 import type { Personal } from '@/lib/crm/permisos'
 import { COLUMNAS_SOLICITUD_REPORTE, solicitudesDelPeriodo, type FiltrosReporte, type SolicitudReporte } from '@/lib/crm/reportes'
+import { datosAtencion, datosResumen, datosSeguimiento, type DatosAtencion, type DatosResumen, type DatosSeguimiento } from '@/lib/crm/reportes-pestanas'
+import { datosEquipo, type FilaEquipo } from '@/lib/crm/reportes-equipo'
 import { nombresPersonal, titularesDe } from '@/lib/crm/titulares'
 import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { ETIQUETA_ESTADO, type Estado } from '@/lib/crm/estados'
+import { ROL_LABEL, type Rol } from '@/lib/crm/roles'
 import { TOPE_FILAS_EXPORTAR } from '@/lib/crm/config'
-import { partesGuayaquil } from '@/lib/crm/fechas'
+import type { PeriodoResuelto } from '@/lib/crm/reportes-vista'
+import {
+  COLUMNAS_EQUIPO, COLUMNAS_INDICADORES, COLUMNAS_SOLICITUDES, ETIQUETA_CANAL, ETIQUETA_OBJETIVO, ETIQUETA_TIPO_CONTACTO,
+  ETIQUETA_URGENCIA_EXPORTAR, ensamblarCsv, fechaHoraCsv, filasEquipo, filasIndicadores, siNo, textoFiltros,
+  type CabeceraExportacion, type IndicadoresPeriodo, type NombresFiltros,
+} from '@/lib/crm/exportar-vista'
 
-export const SEPARADOR_CSV = ';'
-const BOM = '﻿'
+export type ResultadoCsv = { csv: string; filas: number }
 
-/** Columnas del archivo, en orden. Cada una está justificada en docs/E6_PRUEBAS_CRM.md. */
-export const COLUMNAS_CSV = [
-  'codigo',
-  'fecha_recepcion',
-  'canal',
-  'area',
-  'servicio',
-  'urgencia',
-  'estado',
-  'estado_desde',
-  'reserva_reforzada',
-  'titular',
-  'primera_respuesta',
-  'horas_habiles_primera_respuesta',
-  'objetivo_primer_contacto',
-  'asignada',
-  'cerrada',
-  'resultado_cierre',
-  'motivo_descarte',
-  'contacto_tipo',
-] as const
+/** Quién genera y cuándo: va en la cabecera de todo archivo. */
+export type Autoria = { generado: Date; por: string }
 
-/** Una celda: antepone `'` si pudiera interpretarse como fórmula y entrecomilla si hace falta. */
-export function celdaCsv(valor: unknown): string {
-  let s = valor === null || valor === undefined ? '' : String(valor)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
-  if (/[;"\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`
-  return s
+export const etiquetaRol = (rol: string) => ROL_LABEL[rol as Rol] ?? rol
+
+/** Nombres legibles de los filtros (área del catálogo, canal y responsable). */
+export async function nombresDeFiltros(f: FiltrosReporte): Promise<NombresFiltros> {
+  const [catalogo, personas] = await Promise.all([
+    f.area ? obtenerCatalogo() : Promise.resolve(null),
+    f.responsable ? nombresPersonal([f.responsable]) : Promise.resolve(new Map<string, string>()),
+  ])
+  return {
+    area: f.area ? (catalogo?.areas.find((a) => a.id === f.area)?.nombre ?? 'Área sin nombre') : null,
+    canal: f.canal ? (ETIQUETA_CANAL[f.canal] ?? f.canal) : null,
+    responsable: f.responsable ? (personas.get(f.responsable) ?? 'Persona sin nombre') : null,
+  }
 }
 
-export const filaCsv = (celdas: readonly unknown[]) => celdas.map(celdaCsv).join(SEPARADOR_CSV)
+const cabecera = (titulo: string, f: FiltrosReporte, filtros: string, a: Autoria): CabeceraExportacion =>
+  ({ titulo, desde: f.desde, hasta: f.hasta, filtros, generado: a.generado, por: a.por })
 
-/** Ensambla el archivo: BOM, encabezado y filas separadas por CRLF. */
-export function ensamblarCsv(filas: readonly (readonly unknown[])[]): string {
-  return BOM + [COLUMNAS_CSV, ...filas].map(filaCsv).join('\r\n') + '\r\n'
-}
-
-const fechaHora = (iso: string | null) => {
-  if (!iso) return ''
-  const p = partesGuayaquil(new Date(iso))
-  return `${p.anio}-${p.mes}-${p.dia} ${p.hora}:${p.minuto}`
-}
-
-const decimal = (n: number) => n.toFixed(2).replace('.', ',')
+// ─── Detalle de solicitudes (CSV) ───────────────────────────────────────────
 
 type FilaExportable = SolicitudReporte & {
   contacto_id: string
-  crm_contactos: { id?: string; tipo: string; reserva_reforzada: boolean } | { tipo: string; reserva_reforzada: boolean }[] | null
+  crm_contactos: { tipo: string; reserva_reforzada: boolean } | { tipo: string; reserva_reforzada: boolean }[] | null
 }
 
-export type ResultadoExportacion = { csv: string; filas: number }
-
 /**
- * Genera el CSV. Lanza `ExcedeTopeError` si el período trae más de TOPE_FILAS_EXPORTAR solicitudes
- * (no se entrega nada parcial). El llamador registra la exportación en la bitácora ANTES de entregarlo.
+ * Una fila por solicitud recibida en el período. Lanza `ExcedeTopeError` si trae más de TOPE_FILAS_EXPORTAR
+ * (no se entrega nada parcial).
  */
-export async function generarCsv(personal: Personal, f: FiltrosReporte): Promise<ResultadoExportacion> {
+export async function generarCsvSolicitudes(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoCsv> {
   const al = await alcancesDe(personal)
   const solicitudes = await solicitudesDelPeriodo<FilaExportable>(personal, f, {
     columnas: `${COLUMNAS_SOLICITUD_REPORTE},contacto_id,crm_contactos!crm_solicitudes_contacto_fkey(tipo,reserva_reforzada)`,
@@ -87,10 +68,11 @@ export async function generarCsv(personal: Personal, f: FiltrosReporte): Promise
     bloque: 'exportación',
   })
 
-  const [fer, catalogo, titulares] = await Promise.all([
+  const [fer, catalogo, titulares, filtros] = await Promise.all([
     feriados(),
     obtenerCatalogo(),
     titularesDe(solicitudes.map((s) => s.id)),
+    nombresDeFiltros(f),
   ])
   const nombres = await nombresPersonal([...titulares.values()])
   const area = new Map(catalogo.areas.map((a) => [a.id, a.nombre]))
@@ -106,25 +88,94 @@ export async function generarCsv(personal: Personal, f: FiltrosReporte): Promise
     const titular = titulares.get(s.id)
     return [
       s.codigo,
-      fechaHora(s.fecha_recepcion),
-      s.canal_origen,
+      fechaHoraCsv(s.fecha_recepcion),
+      ETIQUETA_CANAL[s.canal_origen] ?? s.canal_origen,
       s.area_principal_id ? (area.get(s.area_principal_id) ?? '') : '',
       s.servicio_id ? (servicio.get(s.servicio_id) ?? '') : '',
-      s.urgencia,
+      ETIQUETA_URGENCIA_EXPORTAR[s.urgencia] ?? s.urgencia,
       ETIQUETA_ESTADO[s.estado as Estado] ?? s.estado,
-      fechaHora(s.estado_at),
-      s.reserva_reforzada ? 'sí' : 'no',
+      fechaHoraCsv(s.estado_at),
+      siNo(s.reserva_reforzada),
       titular ? (nombres.get(titular) ?? '') : '',
-      fechaHora(s.primera_respuesta_at),
-      respuesta !== null ? decimal(minutosHabilesEntre(recepcion, respuesta, fer) / 60) : '',
-      ev ? (ev.estado === 'en_curso' ? 'en curso' : ev.estado) : '',
-      fechaHora(s.asignada_at),
-      fechaHora(s.cerrada_at),
+      fechaHoraCsv(s.primera_respuesta_at),
+      respuesta !== null ? Math.round((minutosHabilesEntre(recepcion, respuesta, fer) / 60) * 100) / 100 : '',
+      ev ? (ETIQUETA_OBJETIVO[ev.estado] ?? ev.estado) : '',
+      fechaHoraCsv(s.asignada_at),
+      fechaHoraCsv(s.cerrada_at),
       s.resultado_cierre ?? '',
       s.estado === 'descartada' ? (s.motivo_estado ?? '') : '',
-      tipoVisible && contacto ? contacto.tipo : '',
+      tipoVisible && contacto ? (ETIQUETA_TIPO_CONTACTO[contacto.tipo] ?? contacto.tipo) : '',
     ]
   })
 
-  return { csv: ensamblarCsv(filas), filas: filas.length }
+  const csv = ensamblarCsv(cabecera('Detalle de solicitudes', f, textoFiltros('general', filtros), autoria), COLUMNAS_SOLICITUDES, filas)
+  return { csv, filas: filas.length }
+}
+
+// ─── Indicadores (CSV) y Reporte de gestión (PDF) ───────────────────────────
+
+export type DatosGestion = {
+  resumen: DatosResumen
+  atencion: { actual: DatosAtencion; anterior: DatosAtencion }
+  seguimiento: { actual: DatosSeguimiento; anterior: DatosSeguimiento }
+  indicadores: { actual: IndicadoresPeriodo; anterior: IndicadoresPeriodo }
+}
+
+function indicadoresDe(cifras: DatosResumen['actual'], at: DatosAtencion, sg: DatosSeguimiento): IndicadoresPeriodo {
+  return {
+    recibidas: cifras.recibidas,
+    con_propuesta: cifras.con_propuesta,
+    contratadas: cifras.contratadas,
+    conversion: cifras.conversion,
+    a_tiempo: cifras.a_tiempo,
+    citas_atendidas: at.citas.atendidas,
+    citas_no_asistio: at.citas.no_asistio,
+    asistencia: at.citas.pct_asistencia,
+    primera_respuesta_h: at.primera_respuesta_general.mediana,
+    asignacion_h: at.asignacion.horas.mediana,
+    tareas_vencidas: sg.tareas.vencidas_pendientes,
+    tareas_tarde: sg.tareas.completadas_tarde,
+    plazos_vencidos: sg.tareas.plazos_juridicos_vencidos,
+    cierres: sg.cierres.total,
+    descartes: sg.descartes.total,
+  }
+}
+
+/** Mismas funciones que las pestañas Resumen (cohorte), Atención y Seguimiento, para el período y el anterior. */
+export async function datosGestion(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto): Promise<DatosGestion> {
+  const fAnterior: FiltrosReporte = { ...f, desde: periodo.anterior.desde, hasta: periodo.anterior.hasta }
+  const [resumen, atActual, atAnterior, sgActual, sgAnterior] = await Promise.all([
+    datosResumen(personal, f, periodo),
+    datosAtencion(personal, f),
+    datosAtencion(personal, fAnterior),
+    datosSeguimiento(personal, f),
+    datosSeguimiento(personal, fAnterior),
+  ])
+  return {
+    resumen,
+    atencion: { actual: atActual, anterior: atAnterior },
+    seguimiento: { actual: sgActual, anterior: sgAnterior },
+    indicadores: {
+      actual: indicadoresDe(resumen.actual, atActual, sgActual),
+      anterior: indicadoresDe(resumen.anterior, atAnterior, sgAnterior),
+    },
+  }
+}
+
+export async function generarCsvIndicadores(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto, autoria: Autoria): Promise<ResultadoCsv> {
+  const [d, filtros] = await Promise.all([datosGestion(personal, f, periodo), nombresDeFiltros(f)])
+  const filas = filasIndicadores(d.indicadores.actual, d.indicadores.anterior)
+  const csv = ensamblarCsv(cabecera('Indicadores', f, textoFiltros('general', filtros), autoria), COLUMNAS_INDICADORES, filas)
+  return { csv, filas: filas.length }
+}
+
+// ─── Equipo (CSV) ───────────────────────────────────────────────────────────
+
+/** Solo Dirección (la ruta lo comprueba con `veReporteEquipo`). Sin filtro de responsable. */
+export async function generarCsvEquipo(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoCsv & { personas: number }> {
+  const sinResponsable: FiltrosReporte = { ...f, responsable: undefined }
+  const [{ filas: equipo }, filtros] = await Promise.all([datosEquipo(personal, sinResponsable), nombresDeFiltros(sinResponsable)])
+  const filas = filasEquipo(equipo as FilaEquipo[], etiquetaRol)
+  const csv = ensamblarCsv(cabecera('Equipo', sinResponsable, textoFiltros('equipo', filtros), autoria), COLUMNAS_EQUIPO, filas)
+  return { csv, filas: filas.length, personas: filas.length }
 }

@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
-import ExportarCsv from '@/components/crm/ExportarCsv'
+import ExportarMenu, { type OpcionExportar } from '@/components/crm/ExportarMenu'
 import ReportesFiltros from '@/components/crm/ReportesFiltros'
 import { InfoAyuda, Pestanas } from '@/components/crm/ReporteUI'
 import { ReporteAtencion, ReporteResumen, ReporteSeguimiento, ReporteSolicitudes } from '@/components/crm/ReporteSecciones'
 import { ReporteEquipo } from '@/components/crm/ReporteEquipo'
-import { ACCIONES, CrmNoDisponibleError, personalDePagina, veReporteEquipo } from '@/lib/crm/permisos'
+import { ACCIONES, CrmNoDisponibleError, personalDePagina, puedeExportar, veReporteEquipo } from '@/lib/crm/permisos'
 import { CANALES, reportesQuerySchema, type ReportesQuery } from '@/lib/crm/schemas'
 import { periodoDeUrl, type ParamsReporte } from '@/lib/crm/reportes-pagina'
 import { ExcedeTopeError } from '@/lib/crm/reportes'
@@ -30,8 +30,8 @@ const PESTANAS = [
   { clave: 'seguimiento', nombre: 'Seguimiento' },
   { clave: 'equipo', nombre: 'Equipo' },
 ]
-const AYUDA_CSV =
-  'El CSV trae una fila por solicitud recibida en el período, con los mismos filtros, sin descripciones, notas ni datos de contacto. Cada exportación queda registrada en el Historial.'
+const AYUDA_EXPORTAR =
+  'Cada exportación usa el período y los filtros de la pantalla y queda registrada en el Historial. Los archivos no traen descripciones, notas ni datos de contacto.'
 
 export default async function ReportesPage({ searchParams }: { searchParams: Promise<ParamsReporte> }) {
   const personal = await personalDePagina(ACCIONES['reportes.ver'])
@@ -102,24 +102,28 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
     }
   }
 
-  const consultaCsv = new URLSearchParams()
-  if (f) {
-    consultaCsv.set('desde', f.desde)
-    consultaCsv.set('hasta', f.hasta)
-    if (f.area) consultaCsv.set('area', f.area)
-    if (f.canal) consultaCsv.set('canal', f.canal)
-    if (f.responsable) consultaCsv.set('responsable', f.responsable)
-  }
+  // Exportaciones: los mismos parámetros de período y filtros que la URL (sin pestaña ni orden).
+  const consulta = new URLSearchParams(Object.entries(params).filter(([k]) => k !== 'tab' && k !== 'orden')).toString()
+  const opcionesExportar: OpcionExportar[] = enEquipo
+    ? [
+      { clave: 'equipo-pdf', formato: 'pdf', titulo: 'Reporte del equipo (PDF)', descripcion: 'Rendimiento por persona del período, para presentar', href: `${RUTA}/imprimir?tipo=equipo&${consulta}` },
+      { clave: 'equipo-csv', formato: 'csv', titulo: 'Equipo para Excel (CSV)', descripcion: 'Una fila por persona', href: `/api/admin/crm/exportar?tipo=equipo&${consulta}` },
+    ]
+    : [
+      { clave: 'gestion-pdf', formato: 'pdf', titulo: 'Reporte de gestión (PDF)', descripcion: 'Gráficos y cifras del período, para presentar', href: `${RUTA}/imprimir?tipo=gestion&${consulta}` },
+      { clave: 'indicadores-csv', formato: 'csv', titulo: 'Indicadores para Excel (CSV)', descripcion: 'Una fila por cifra, con el período anterior', href: `/api/admin/crm/exportar?tipo=indicadores&${consulta}` },
+      { clave: 'solicitudes-csv', formato: 'csv', titulo: 'Detalle de solicitudes para Excel (CSV)', descripcion: 'Una fila por solicitud', href: `/api/admin/crm/exportar?tipo=solicitudes&${consulta}` },
+    ]
   const resaltar = f ? mesesDelPeriodo(f.desde, f.hasta) : new Set<string>()
 
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-cinzel text-3xl font-bold text-gold">Reportes</h1>
-        {f && !enEquipo && (
-          <div className="flex items-center gap-2">
-            <ExportarCsv consulta={consultaCsv.toString()} />
-            <InfoAyuda id="ayuda-csv" texto={AYUDA_CSV} />
+        {f && puedeExportar(personal.rol) && (
+          <div className="flex items-start gap-2">
+            <ExportarMenu opciones={opcionesExportar} />
+            <span className="pt-2"><InfoAyuda id="ayuda-exportar" texto={AYUDA_EXPORTAR} /></span>
           </div>
         )}
       </header>

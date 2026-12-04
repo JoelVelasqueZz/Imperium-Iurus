@@ -123,12 +123,19 @@ Marcar cada casilla al comprobarla. «API» = comprobar la respuesta de la ruta 
 - [ ] **Coordinación no ve reservados en reportes ni exportaciones.** Con el caso reservado dentro del período: el total de solicitudes de Coordinación es uno menos que el de Dirección; el CSV de Coordinación no trae su código; el CSV de Dirección sí.
 - [ ] **Métricas.** Con datos conocidos, comprobar a mano: solicitudes por estado/canal/urgencia/área; contactos nuevos; duplicados; citas atendidas / no asistió / canceladas; propuestas y contrataciones; mediana de primera respuesta en horas hábiles; tiempo de asignación (de «aceptada» a titular confirmado); tareas vencidas; descartes y cierres agrupados por texto.
 - [ ] **Cierre no es éxito.** Cerrar dos casos con resultados distintos («Ganado», «Desistido»): el reporte los desglosa por resultado.
-- [ ] **Exportación.** Con cada filtro (área, canal, responsable) el CSV trae solo las filas correspondientes. Abrirlo en Excel (es-EC): una sola hoja con 18 columnas (separador `;`), tildes correctas, sin celdas que empiecen con `=`, `+`, `-` o `@` sin apóstrofo (crear una solicitud cuyo motivo de descarte empiece con `=1+1` y comprobar que sale `'=1+1`).
+- [ ] **Exportación.** Con cada filtro (área, canal, responsable) el «Detalle de solicitudes» trae solo las filas correspondientes. Abrirlo en Excel (es-EC): bloque de cabecera de 4 líneas, una línea vacía y la tabla con las 18 columnas de la sección 6 (separador `;`), tildes correctas, sin celdas que empiecen con `=`, `+`, `-` o `@` sin apóstrofo (crear una solicitud cuyo motivo de descarte empiece con `=1+1` y comprobar que sale `'=1+1`).
 - [ ] **Exportación: columnas prohibidas.** El archivo no contiene descripción, objetivo, notas, expediente, nombre, correo, teléfono ni identificación.
-- [ ] **Historial de exportaciones.** Cada descarga aparece en `/admin/crm/bitacora` (acción `exportar`) con quién, cuándo, filtros y número de filas, y **ningún dato exportado**. Forzar un fallo de la bitácora (p. ej. revocar temporalmente el permiso de inserción en la base de pruebas): la descarga responde 502 y no entrega el archivo.
+- [ ] **Historial de exportaciones.** Cada descarga aparece en `/admin/crm/bitacora` (acción `exportar`) con quién, cuándo, el texto «Reporte de gestión (PDF), 120 filas» (o el que corresponda) y el período, y **ningún dato exportado**. Forzar un fallo de la bitácora (p. ej. revocar temporalmente el permiso de inserción en la base de pruebas): la descarga responde 502 y no entrega el archivo.
 - [ ] **Tope de exportación.** Más de 5000 solicitudes en el período → 422 `EXPORTACION_EXCEDE_TOPE`; reportes → 422 `REPORTE_EXCEDE_TOPE`.
 - [ ] **Turnos.** Dirección y Coordinación crean un turno para `asociado1`; para una persona inactiva o que no sea abogada → 400. Se permiten dos turnos solapados de personas distintas; para la misma persona → 422. Quitar un turno vigente o futuro funciona y deja `actualizar` con `eliminado: true`; uno terminado no se borra (422).
 - [ ] **R-16 con turno.** Con un turno vigente de `asociado1`, una solicitud crítica avisa a Dirección y a `asociado1` (panel y correo; el push solo llega al panel admin). Sin turno vigente, avisa solo a Dirección, sin error. Una solicitud crítica reservada avisa solo a Dirección.
+
+- [ ] **Menú Exportar.** En Resumen, Solicitudes, Atención y Seguimiento ofrece «Reporte de gestión (PDF)», «Indicadores para Excel (CSV)» y «Detalle de solicitudes para Excel (CSV)», cada uno con su descripción; en Equipo (solo Dirección), «Reporte del equipo (PDF)» y «Equipo para Excel (CSV)». Se abre con clic o flecha abajo, las flechas recorren las opciones, Escape lo cierra y devuelve el foco al botón, un clic fuera lo cierra. Todas usan el período y los filtros de la pantalla.
+- [ ] **PDF de gestión.** Se abre en otra pestaña (`/admin/crm/reportes/imprimir?tipo=gestion&…`) con la barra «Guardar como PDF» y el diálogo de impresión ya abierto; el nombre sugerido es «Reporte de gestión AAAA-MM-DD a AAAA-MM-DD». A4 vertical, fondo blanco; cabecera con IMPERIUM IURIS, título, período con año, filtros, «Generado el…» y «Por: …». Las 4 cifras coinciden con la pestaña Resumen y traen «+N frente a …»; gráfico de 6 meses con el valor sobre cada barra; «De solicitud a contrato» con %; tablas de áreas y canales; «Atención y seguimiento» con período y período anterior (mismas cifras que Atención y Seguimiento). Pie: «Confidencial. Uso interno del despacho.» abajo a la izquierda y «Página N de M» abajo a la derecha (Chrome o Edge recientes); en otros navegadores, el texto confidencial sale una sola vez al final, sin tapar nada.
+- [ ] **PDF del equipo y ficha en PDF (Dirección).** Equipo: A4 horizontal, fila Total en negrita, filas alternas, tareas vencidas > 0 en rojo y la nota final sobre período y momento. Ficha («Ficha en PDF» en la cabecera de la ficha): A4 vertical con rol, áreas, 5 cifras, casos por mes, materias y **todos** los casos activos (código, materia, estado, asignado, próximo plazo), sin nombres de clientes ni datos de contacto. En una tabla larga el encabezado se repite en cada página.
+- [ ] **CSV de indicadores y de equipo.** `indicadores_….csv`: columnas Sección, Indicador, Período, Período anterior (15 filas), números como números (decimales con coma). `equipo_….csv` (solo Dirección): Persona, Rol, Asignados, Cerrados, Activos hoy, Capacidad (vacía si no hay límite), Ocupación (%), Citas atendidas, Citas concluidas, Tareas vencidas, Materia principal.
+- [ ] **Exportaciones: permisos.** Coordinación: el menú no ofrece las opciones de equipo; `GET /api/admin/crm/exportar?tipo=equipo&…` → 404; `/admin/crm/reportes/imprimir?tipo=equipo` y `?tipo=persona&id=…` → 404; su PDF de gestión y sus CSV no cuentan el caso reservado ajeno. `asociado1` en `/admin/crm/reportes/imprimir` → redirigido; en la API → 403. Un `id` que no sea uuid o de una persona que no es asociado ni externo → 404.
+- [ ] **PDF: tope y registro.** Con un período de más de 5000 solicitudes, la página de impresión muestra «El período trae más de 5000 solicitudes. Acorta el período o agrega filtros.» y **no** queda registro en la bitácora. Si la bitácora falla, muestra el error en lugar del reporte. Recargar la página registra una exportación nueva.
 
 ### En todas las entregas
 
@@ -164,3 +171,30 @@ Excepciones que NO son permisos y se dejan donde están:
 - **Coherencia rol ↔ `es_abogado`** (un asociado es siempre abogado; un externo no ejerce patrocinio): refleja los CHECK de `crm_personal` en M4. Está en `components/crm/PersonalForm.tsx`, `UsuarioForm.tsx`, `app/api/admin/crm/personal/[id]/route.ts` y `usuarios/route.ts` y `usuarios/[id]/route.ts`.
 - **`lib/crm/roles.ts`**: conversión de rol a `app_metadata.role` (Dirección = `admin`).
 - **`lib/crm/avisos.ts`**: a qué roles se dirige un aviso (`roles: ['direccion']`…). Es enrutamiento de notificaciones, no una comprobación de acceso.
+
+## 6. Columnas del «Detalle de solicitudes» (CSV)
+
+Una fila por solicitud recibida en el período (con área, canal y responsable de la pantalla). Cada columna está porque responde una pregunta de gestión sin exponer al cliente; lo que no responde ninguna no sale.
+
+| Columna | Para qué |
+|---------|----------|
+| Código | Identifica el caso sin nombrar al cliente; permite buscarlo en el CRM. |
+| Recibida | Fecha y hora de llegada (dd/mm/aaaa hh:mm, Guayaquil): volumen por día, semana o mes. |
+| Canal | Por dónde llegó (Sitio web, WhatsApp…): qué canales traen trabajo. |
+| Área | Materia principal: demanda por área. |
+| Servicio | Servicio del catálogo: demanda más fina que el área. |
+| Urgencia | Crítica, Alta, Media u Ordinaria: define el objetivo de primer contacto. |
+| Estado | Estado actual, con su nombre legible. |
+| Estado desde | Desde cuándo está en ese estado: casos detenidos. |
+| Reservado | Sí o No: deja ver cuántos casos tienen reserva reforzada (solo salen los que quien exporta puede ver). |
+| Titular | Último titular (nombre del abogado, no del cliente): carga y resultados por persona. |
+| Primera respuesta | Fecha y hora de la primera respuesta. |
+| Primera respuesta (h hábiles) | Horas hábiles hasta la primera respuesta (número): el mismo cálculo que el reporte. |
+| Objetivo de primer contacto | Cumplido, Incumplido o En curso (R-43). |
+| Asignada | Cuándo quedó asignado: tiempo de asignación. |
+| Cerrada | Cuándo se cerró: duración de los casos. |
+| Resultado del cierre | Texto del resultado: desglose de cierres (cerrar no es ganar). |
+| Motivo de descarte | Solo en las descartadas: por qué no se tomó el caso. |
+| Tipo de contacto | Persona o Empresa (vacío si el contacto es reservado para quien exporta): mezcla de clientela. |
+
+Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo, teléfono, identificación, dirección ni ciudad del contacto.
