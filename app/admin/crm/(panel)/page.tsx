@@ -1,0 +1,197 @@
+import Link from 'next/link'
+import Franja from '@/components/crm/Franja'
+import TableroTareas from '@/components/crm/TableroTareas'
+import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
+import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
+import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, type Personal } from '@/lib/crm/permisos'
+import { obtenerTablero, obtenerTableroCompleto, type Tablero, type TableroCompleto } from '@/lib/crm/tablero'
+import {
+  barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, mensajeCabecera, unirTareas, type TareaEntrada,
+} from '@/lib/crm/tablero-vista'
+import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
+
+export const dynamic = 'force-dynamic'
+
+const MAX_FILAS_TAREAS = 20
+const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 18:00, sin feriados. La solicitud crítica se mide en 60 minutos corridos.'
+
+/** Con la vista ejecutiva no va «Casos activos»: el panel de materias ya muestra ese número. */
+function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
+  const c = t.contadores
+  return [
+    { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=pendiente', alerta: true },
+    { clave: 'pendientes', nombre: 'Tareas pendientes', valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
+    ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos }]),
+    { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos' },
+    // «Por validar» son solicitudes en estado «nueva»: ya están dentro de `nuevas`, no se suman dos veces.
+    ...(c.nuevas !== null && c.por_validar !== null
+      ? [{ clave: 'por_atender', nombre: 'Solicitudes por atender', valor: c.nuevas, href: '/admin/crm/solicitudes?estado=nueva' }]
+      : []),
+  ]
+}
+
+function propiasComoEntradas(t: Tablero, personal: Personal): TareaEntrada[] {
+  return t.pendientes.map((p) => ({
+    id: p.id,
+    descripcion: p.descripcion,
+    vence_at: p.vence_at,
+    solicitud_id: p.solicitud_id,
+    codigo: p.codigo,
+    acceso: p.acceso,
+    responsable: `${personal.nombres} ${personal.apellidos}`.trim(),
+    es_mia: true,
+    es_plazo_juridico: p.es_plazo_juridico,
+    plazo_verificado: p.plazo_verificado,
+  }))
+}
+
+function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero; completo: TableroCompleto | null; personal: Personal; ahora: Date }) {
+  const propias = propiasComoEntradas(basico, personal)
+  let entradas: TareaEntrada[]
+  let totales: { todas: number; vencidas: number; mias: number | null }
+  if (!completo) {
+    entradas = propias
+    totales = { todas: basico.contadores.tareas_pendientes, vencidas: basico.contadores.tareas_vencidas, mias: null }
+  } else {
+    const visibles: TareaEntrada[] = completo.vencimientos.lista.map((v) => ({
+      id: v.id,
+      descripcion: v.descripcion,
+      vence_at: v.vence_at,
+      solicitud_id: v.solicitud_id,
+      codigo: v.codigo,
+      acceso: v.acceso,
+      responsable: v.responsable,
+      es_mia: v.es_mia,
+      es_plazo_juridico: v.es_plazo_juridico,
+      plazo_verificado: v.plazo_verificado,
+    }))
+    entradas = unirTareas(visibles, propias)
+    const mias = basico.contadores.tareas_pendientes
+    // «Asignadas a mí» solo si esa lista es distinta de «Todas».
+    const distinta = mias !== completo.vencimientos.total || entradas.some((e) => !e.es_mia)
+    totales = { todas: completo.vencimientos.total, vencidas: completo.vencimientos.vencidas, mias: distinta ? mias : null }
+  }
+
+  return (
+    <section aria-labelledby="titulo-tareas" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
+      <h2 id="titulo-tareas" className={TITULO_SECCION}>Tareas y plazos</h2>
+      <TableroTareas filas={filasTareas(entradas, ahora)} totales={totales} maxFilas={MAX_FILAS_TAREAS} />
+    </section>
+  )
+}
+
+function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: Tablero; personal: Personal; ahora: Date }) {
+  const fases = casosPorFase(t.casos_por_estado)
+  const o = t.objetivos
+  const barras = barrasCarga(t.carga)
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <div className="min-w-0 space-y-6 lg:col-span-2">
+        <SeccionTareas basico={basico} completo={t} personal={personal} ahora={ahora} />
+        {/* Con la vista ejecutiva (Dirección y Coordinación), la dona sustituye a esta sección. */}
+        {!t.ejecutiva && <CasosPorFase total={fases.total} totalTexto={casosTexto(fases.total)} fases={fases.fases} etiquetaBarra={etiquetaBarraFases(fases)} />}
+      </div>
+      <div className="min-w-0 space-y-6">
+        <PrimerContacto
+          sinResponder={o.tope ? `${TOPE_OBJETIVOS_TABLERO} o más` : String(o.evaluadas)}
+          fueraDePlazo={o.incumplidos}
+          nota={NOTA_HORAS_HABILES}
+        />
+        <CargaPersonas
+          titulo={t.nivel === 'propio' ? 'Mi carga' : 'Carga por persona'}
+          filas={t.carga.map((c, i) => ({
+            id: c.personal_id,
+            nombre: c.nombre,
+            casos: c.carga_titular,
+            capacidad: c.capacidad_maxima,
+            tareasVencidas: c.tareas_vencidas,
+            pct: barras[i].pct,
+            enLimite: barras[i].enLimite,
+          }))}
+        />
+      </div>
+    </div>
+  )
+}
+
+export default async function TableroPage() {
+  const sesion = await getSesionCrm()
+  // El armazón (layout) explica por qué no hay acceso; aquí no se muestra nada.
+  if (sesion.estado !== 'ok') return null
+  const personal = sesion.personal
+
+  const nivel = nivelTablero(personal.rol)
+  let basico: Tablero | null = null
+  let completo: TableroCompleto | null = null
+  let noDisponible = false
+  try {
+    if (nivel === 'basico') basico = await obtenerTablero(personal)
+    else {
+      completo = await obtenerTableroCompleto(personal, nivel)
+      basico = completo.basico
+    }
+  } catch (e) {
+    if (e instanceof CrmNoDisponibleError) noDisponible = true
+    else console.error('[admin/crm] tablero', e instanceof Error ? e.message : 'error')
+  }
+
+  const ahora = new Date()
+  // Vencidas propias primero; si no hay, las de otras personas en los casos visibles (como la lista).
+  const mensaje = mensajeCabecera({
+    propias: basico?.contadores.tareas_vencidas ?? 0,
+    visibles: completo ? completo.vencimientos.vencidas : null,
+    enTusCasos: completo?.nivel === 'propio',
+  })
+
+  return (
+    <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-cinzel text-3xl font-bold text-gold">Tablero</h1>
+          {basico && (
+            <p className="mt-2 break-words font-montserrat text-sm text-text-light/90">
+              Hola, {personal.nombres}. {mensaje.antes}
+              {mensaje.resaltado && <span className="font-semibold text-[#FF8A7A]">{mensaje.resaltado}</span>}
+              {mensaje.despues}
+            </p>
+          )}
+        </div>
+        {puedeCrearSolicitudes(personal.rol) && (
+          <Link
+            href="/admin/crm/solicitudes/nueva"
+            className="focus-gold inline-flex min-h-[44px] items-center rounded-[10px] bg-gold px-5 font-montserrat text-sm font-semibold text-primary transition-colors hover:bg-gold-bright"
+          >
+            Nueva solicitud
+          </Link>
+        )}
+      </header>
+
+      {noDisponible && (
+        <Franja tipo="info">
+          Los datos del CRM aún no están disponibles en este entorno (faltan las migraciones de la base).
+        </Franja>
+      )}
+      {!noDisponible && !basico && (
+        <Franja tipo="error">No se pudo cargar el tablero. Inténtalo de nuevo.</Franja>
+      )}
+
+      {basico && (
+        <Indicadores
+          datos={indicadores(basico, !!completo?.ejecutiva)}
+          columnas={completo?.ejecutiva ? 'grid-cols-2 md:grid-cols-4' : undefined}
+        />
+      )}
+      {completo?.ejecutiva && (
+        <VistaEjecutiva
+          activos={completo.ejecutiva.activos}
+          tope={TOPE_ACTIVOS_EJECUTIVA}
+          casosPorEstado={completo.casos_por_estado}
+          cerradosMes={completo.ejecutiva.cerrados_mes}
+          descartadosMes={completo.ejecutiva.descartados_mes}
+        />
+      )}
+      {basico && !completo && <SeccionTareas basico={basico} completo={null} personal={personal} ahora={ahora} />}
+      {basico && completo && <Columnas t={completo} basico={basico} personal={personal} ahora={ahora} />}
+    </div>
+  )
+}

@@ -1,0 +1,74 @@
+import Link from 'next/link'
+import EstadoCita from '@/components/crm/EstadoCita'
+import { formatoDia, type CitaFilaVista } from '@/components/crm/CitasLista'
+import { horaDeMinutos, minutosDe } from '@/lib/crm/fechas'
+
+/** «10:00 – 11:00» a partir de la hora de inicio y la duración. */
+export function rangoHora(c: { hora: string; duracion_min: number }): string {
+  return `${c.hora.slice(0, 5)} – ${horaDeMinutos(Math.min(minutosDe(c.hora) + c.duracion_min, 24 * 60 - 1))}`
+}
+
+/** «Viernes, 27 de noviembre» (fecha de calendario, sin desfase de zona). */
+export function tituloDia(fecha: string): string {
+  const t = new Intl.DateTimeFormat('es-EC', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
+    .format(new Date(`${fecha}T12:00:00Z`))
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+/**
+ * Fila de la agenda en columnas fijas (hora · estado · contacto · código); en móvil, hora y estado arriba,
+ * contacto y código debajo. Seleccionable con clic o Enter/Espacio; el resaltado queda dentro de la tarjeta.
+ * El código del caso enlaza a su pestaña «Citas» sin cambiar la selección.
+ */
+export default function FilaCita({
+  cita, activa, onSel, mostrarAbogado, mostrarFecha = false,
+}: {
+  cita: CitaFilaVista
+  activa: boolean
+  onSel: () => void
+  mostrarAbogado: boolean
+  mostrarFecha?: boolean
+}) {
+  const cancelada = cita.estado === 'cancelada'
+  const motivo = cancelada && cita.motivo_cancelacion ? `Motivo: ${cita.motivo_cancelacion}` : null
+  const abogado = mostrarAbogado || !cita.abogado ? (cita.abogado ?? 'Sin abogado') : null
+  return (
+    <li
+      tabIndex={0}
+      aria-current={activa ? 'true' : undefined}
+      onClick={onSel}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSel() }
+      }}
+      className={`relative cursor-pointer px-4 py-3 font-montserrat text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold ${activa ? 'bg-gold/10' : 'hover:bg-white/5'} ${cancelada ? 'text-text-muted/70' : 'text-text-light'}`}
+    >
+      {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-1 md:grid md:grid-cols-[120px_130px_minmax(160px,1fr)_auto]">
+        <div className={`shrink-0 whitespace-nowrap ${cancelada ? 'text-gold/60' : 'text-gold'}`}>
+          {mostrarFecha && <span className="block text-[11px] text-text-muted">{formatoDia(cita.fecha)}</span>}
+          {rangoHora(cita)}
+        </div>
+        <div className="shrink-0 whitespace-nowrap">
+          <EstadoCita estado={cita.estado} etiqueta={cita.estado_etiqueta} />
+        </div>
+        <div className="min-w-[10rem] flex-1 md:min-w-0">
+          <p className="truncate" title={cita.nombre}>{cita.nombre}</p>
+          {abogado && <p className="truncate text-[11px] text-text-muted" title={abogado}>{abogado}</p>}
+          {motivo && <p className="truncate text-[11px] text-text-muted" title={motivo}>{motivo}</p>}
+        </div>
+        <div className="shrink-0 whitespace-nowrap text-right">
+          {cita.solicitud_id && cita.codigo && !cita.caso_visible && <span className="text-text-muted">{cita.codigo}</span>}
+          {cita.solicitud_id && cita.codigo && cita.caso_visible && (
+            <Link
+              href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`}
+              onClick={(e) => e.stopPropagation()}
+              className="focus-gold whitespace-nowrap text-gold underline underline-offset-2"
+            >
+              {cita.codigo}
+            </Link>
+          )}
+        </div>
+      </div>
+    </li>
+  )
+}

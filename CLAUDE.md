@@ -424,3 +424,89 @@ El servidor MCP `noodles` (`pip install noodles`, tools `mcp__noodles__*`) gener
 - **Publicado:** https://fascinating-dasik-c50921.netlify.app/ — snapshot del análisis `ce4824ca73e8` (2026-07-06). Al ser un snapshot estático, no se actualiza solo; si el código cambia mucho, regenerar con `analyze_local_repo` y volver a publicar.
 - **No sirve como Artifact de Claude** — el CSP del sandbox de Artifacts bloquea scripts de CDN externos, así que Mermaid no cargaría y el diagrama quedaría en blanco.
 - Si se quiere el visor con servidor local en vez del archivo suelto: `noodles viewer <result_dir> --port <N>` (el ejecutable puede no estar en el PATH si se instaló como paquete de usuario — buscar `noodles.exe` en la carpeta `Scripts` del `site-packages` de Python).
+
+---
+
+## CRM (módulo E6) — Entrega 1: cimientos
+
+Especificación fuente de verdad: `docs/crm/ESPECIFICACION_CRM_E6.md`. Vive en `/admin/crm`.
+Los SQL de M4 y M5 (`docs/sql/20261112120000_m4_crm.sql` y `docs/sql/20261112120100_m5_crm_citas.sql`; orden: catálogo E5 → M4 → M5) los aplica una persona autorizada: el código nunca ejecuta SQL.
+
+| Pieza | Dónde |
+|-------|-------|
+| Roles (`direccion`, `coordinacion`, `asistencia`, `asociado`, `externo`) y espejo en `app_metadata.role` (Dirección = `admin`) | `lib/crm/roles.ts` (puro, usable en el middleware) |
+| Capa de permisos: `getPersonal`, `autorizarApi`, `personalDePagina`, `puedeVerSolicitud`, matriz `ACCIONES` | `lib/crm/permisos.ts` — **único lugar** donde se decide quién puede qué |
+| Errores de la base → HTTP (`CRM-Rxx`, 23505, 23514…) | `lib/crm/errores.ts` |
+| Esquemas Zod, normalización, bitácora | `lib/crm/schemas.ts`, `normalizar.ts`, `bitacora.ts` |
+| API | `app/api/admin/crm/**` (yo, usuarios, bitacora, catalogo, tablero) |
+| Páginas | `app/admin/crm/(panel)/**`; el armazón (`CrmNav` + `CrmTopBar`) está en `(panel)/layout.tsx` |
+| Componentes | `components/crm/**` (`ListaSeleccionable`, `PanelAccion`, `Franja`, `Indicador`) |
+
+Convenciones:
+- Toda ruta/página del CRM: sesión (401) → ficha activa en `crm_personal` (403) → rol (403) → Zod (400). La ficha se lee en cada petición, así que desactivar a alguien surte efecto de inmediato.
+- Las tablas `crm_*` solo se tocan con `service_role` desde el servidor; ningún archivo de `lib/crm` se importa desde componentes cliente (salvo `import type`).
+- Sin modales ni `window.confirm`: formularios largos en página propia, acciones cortas con `PanelAccion`.
+- Listados con carga progresiva (`?cursor=…&limite=30` → `{ items, siguienteCursor, total }`).
+- `PATCH` con control de edición simultánea (`updated_at`) → 409 si cambió.
+- Pendiente: invitación por correo (`lib/crm/invitaciones.ts`) y catálogo E5 (`lib/crm/catalogo.ts` devuelve listas vacías mientras no exista).
+
+### Entrega 2 — Captación (contactos, duplicados, solicitudes)
+
+| Pieza | Dónde |
+|-------|-------|
+| Visibilidad EN la consulta (casos y contactos; reserva reforzada) | `lib/crm/visibilidad.ts` (`alcancesDe`, `aplicarAlcance`) |
+| Estados de una solicitud (R-12, quién puede cada cambio, `cambiarEstado`) | `lib/crm/estados.ts` — única vía manual para cambiar el estado |
+| Etapa de relación del contacto | `lib/crm/etapas.ts` |
+| Cédula y RUC (RUC con dígito que no cuadra se acepta como «no validado») | `lib/crm/identificacion.ts` |
+| Posibles duplicados (R-04) | `lib/crm/duplicados.ts` |
+| Ingreso automático desde web/citas (nunca lanza) | `lib/crm/ingesta.ts` (`registrarEntrada`, `registrarEntradaSegura`) |
+| Criterios de «envío sospechoso» (solo marcan, nunca bloquean) | `lib/crm/sospecha.ts` |
+| Avisos R-16 (panel + push al panel admin; el correo va en la Entrega 4) | `lib/crm/avisos.ts` |
+
+Convenciones:
+- Entidades de la bitácora = nombre de la tabla (`crm_solicitudes`, `crm_contactos`, `crm_personal`…), igual que las funciones de la base.
+- Un contacto con `reserva_reforzada` solo lo ve Dirección y quien esté ACTIVO en el equipo de algún caso suyo; sus solicitudes nacen reservadas; quien ve la solicitud pero no el contacto ve «Contacto reservado». Búsquedas, listados, conteos y avisos lo respetan.
+- Los formularios web guardan el nombre completo en `nombres` (`apellidos = null`); la ficha muestra «Completar apellidos».
+- `primera_respuesta_at` se fija una sola vez (`marcarPrimeraRespuesta`): al salir de «nueva» o con una actividad de contacto (la ruta de actividades es de la Entrega 4).
+- Pendiente: push personal (E7), correo de avisos (Entrega 4), invitación por correo de usuarios, catálogo E5 en DEV.
+
+### Entrega 4 — Agenda y seguimiento
+
+| Pieza | Dónde |
+|-------|-------|
+| Horas libres (algoritmo 11.1 + feriados de `configuracion.festivos`, solo lectura) | `lib/crm/disponibilidad.ts` (`horasLibres`, `comprobarHora`) |
+| Horario semanal y bloqueos (R-45: citas afectadas se listan, no se cancelan) | `lib/crm/horarios.ts` |
+| Citas: visibilidad, agendar, reagendar/asignar abogado, confirmar, marcar, cancelar (`crm_cancelar_cita`) | `lib/crm/citas.ts` |
+| Cronología, tareas, plazos y bandeja R-42 | `lib/crm/actividades.ts` |
+| Expediente procesal | `lib/crm/expediente.ts` |
+| Avisos panel + correo (Resend) | `lib/crm/avisos.ts`, `lib/crm/correo.ts` |
+| Constantes (`DURACION_CITA_MIN`, paso 30, antelación 60, `HORARIO_HABIL`) | `lib/crm/config.ts` |
+| Pantallas | `/admin/crm/agenda`, `/citas/nueva`, `/citas/[id]/reagendar`, `/personal/[id]/horario`, `/tareas`, `/tareas/nueva`, `/avisos`; pestañas `cronologia`, `citas`, `expediente` del caso |
+
+Convenciones:
+- La duración de la cita es fija (60 min); POST citas y el reagendado repiten la comprobación de disponibilidad; un cruce de la base (`citas_sin_cruce_abogado`) responde 409 con las horas libres en `datos`.
+- `citas` no tiene `updated_at`: los UPDATE comparan `estado`, `fecha`, `hora` y `abogado_id`.
+- Asistencia no crea ni recibe actividades jurídicas (filtrado en la consulta). El contenido de las actividades no va a la bitácora.
+- Llamada o mensaje (correo = mensaje con canal correo) fija `primera_respuesta_at` con `marcarPrimeraRespuesta`.
+- Avisos solo al personal (nunca al cliente); push solo para la solicitud crítica. Casos reservados: solo Dirección y miembros activos del equipo.
+- `/admin/agenda` (panel admin) cancela con motivo y origen vía `crm_cancelar_cita`; no reactiva citas canceladas ni concluidas.
+- Pendiente: función atómica en la base para reemplazar el horario (hoy se borra e inserta con restauración best-effort).
+
+### Entrega 5 — Control (cierra el módulo E6)
+
+| Pieza | Dónde |
+|-------|-------|
+| Objetivos de primer contacto R-43: horas hábiles y feriados, **funciones puras** (se prueban sin base) | `lib/crm/objetivos.ts` (`evaluarObjetivo`, `minutosHabilesEntre`, `sumarMinutosHabiles`); constantes en `config.ts` (`OBJETIVOS_PRIMER_CONTACTO`, `HORARIO_HABIL`, topes) |
+| Tablero completo (casos por estado, vencimientos R-42, objetivos, carga) | `lib/crm/tablero.ts` (`obtenerTableroCompleto`); el nivel lo da `nivelTablero(rol)` de `permisos.ts` |
+| Reportes (agregación en el servidor, columnas mínimas, tope) | `lib/crm/reportes.ts`, `GET /api/admin/crm/reportes`, `/admin/crm/reportes` |
+| Exportación CSV (R-53/R-54) | `lib/crm/exportar.ts`, `GET /api/admin/crm/exportar` |
+| Turnos del abogado de guardia (R-16) | `lib/crm/turnos.ts`, `/api/admin/crm/turnos`, `/admin/crm/turnos` |
+| Guía de pruebas y pendientes acumulados | `docs/E6_PRUEBAS_CRM.md` |
+
+Convenciones:
+- Tablero: Dirección y Coordinación ven todo (Coordinación sin reservados ajenos); asociado, lo de sus casos y su propia carga; asistencia y externo, el básico. La carga sale de `crm_v_carga_personal` tal cual (número real, para respetar la capacidad al proponer); no se muestran los casos reservados que la componen. Si los objetivos llegan al tope (500), se escribe «500 o más».
+- Objetivos: crítica = 60 min corridos; alta 2 h, media 8 h, ordinaria 9 h hábiles (lunes a viernes 09:00–18:00, sin `configuracion.festivos`). Sin `primera_respuesta_at`: incumplida si el plazo venció, «en curso» si no.
+- Reportes y exportación: período obligatorio (≤ 366 días), filtros área, canal y responsable. **Responsable = último titular** del caso (fila de titular más reciente entre `pendiente_confirmacion`, `activo`, `finalizado`). Cada bloque se cuenta antes de leerlo: más de 5000 filas → 422 (`REPORTE_EXCEDE_TOPE` / `EXPORTACION_EXCEDE_TOPE`), nunca resultados parciales. La visibilidad va EN la consulta (`aplicarAlcance`, y `aplicarAlcanceEmbebido` para tablas hijas de `crm_solicitudes`). El asociado no entra a `/reportes`.
+- CSV: UTF-8 con BOM, separador `;`, decimales con coma, `'` delante de celdas que empiezan con `= + - @ \t \r`. Sin descripción, notas, expediente ni datos de contacto (ni el nombre). Cada exportación se registra en `crm_bitacora` (`exportar`: filtros y número de filas, nunca los datos); si no se puede registrar, no se entrega.
+- Turnos: solo abogados activos; se permiten cruces entre personas distintas, no de la misma persona; solo se borran los que no han terminado (bitácora: `actualizar` con `{ eliminado: true }`). R-16 avisa a Dirección y a los abogados de turno vigente (panel y correo; push solo al panel admin); sin turno vigente avisa solo a Dirección.
+- Pendientes del módulo: ver `docs/E6_PRUEBAS_CRM.md` (invitación por correo, horario no atómico, push al personal E7, horas hábiles supuestas, `/mis-citas`, revisión de E2, comparaciones de rol fuera de `permisos.ts`, filtro «titular» del listado de solicitudes, restricción de cruces de turnos en la base).

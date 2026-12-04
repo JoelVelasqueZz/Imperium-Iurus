@@ -1,0 +1,203 @@
+# E6 Mini-CRM — Guía de pruebas y pendientes
+
+Guía para verificar el módulo cuando exista una **base de pruebas** (un proyecto de Supabase que no sea el DEV compartido). Hasta entonces, ninguna casilla de la sección 14 de la especificación (`docs/crm/ESPECIFICACION_CRM_E6.md`) está verificada: las cinco entregas pasaron `tsc`, lint y build, pero nunca se ejecutaron contra las tablas.
+
+> Regla del módulo: el código nunca ejecuta SQL. Las migraciones las aplica una persona autorizada, y solo en la base de pruebas.
+
+---
+
+## 1. Orden para aplicar las migraciones
+
+Sobre un proyecto Supabase **nuevo** (o uno de pruebas que no sea el compartido):
+
+| Orden | Archivo | Qué hace | Notas |
+|---|---|---|---|
+| 0 | `supabase/migrations/20261009120000_m1_esquema_base.sql`, `…120100_m2_seguridad.sql`, `…120200_m3_realtime_storage.sql` | Esquema base del sitio (citas, consultas, etc.) | Ya existentes |
+| 0 | `docs/sql/push_subscriptions.sql` y los `docs/sql/sql-configuracion-*.sql` | Notificaciones push y claves de `configuracion` | Ya existentes |
+| 1 | **Catálogo E5** (`areas_practica` y `servicios`) | Áreas y servicios activos | **No está en este repositorio**: lo entrega el módulo E5. M4 tiene claves foráneas a estas tablas y no se aplica sin ellas |
+| 2 | `docs/sql/20261112120000_m4_crm.sql` | 17 tablas `crm_*`, vista `crm_v_carga_personal`, triggers y funciones | Aborta si falta el catálogo |
+| 3 | `docs/sql/20261112120100_m5_crm_citas.sql` | Cambios a `public.citas` (abogado, duración, sin cruces, `crm_cancelar_cita`) | Aborta si M4 no está o si hay citas activas repetidas en la misma fecha y hora |
+
+Comprobaciones tras aplicar:
+
+1. `select count(*) from crm_personal;` responde (la tabla existe).
+2. `select * from crm_v_carga_personal;` responde sin error.
+3. `select column_name from information_schema.columns where table_name = 'citas' and column_name in ('abogado_id','solicitud_id','duracion_min');` devuelve 3 filas.
+4. Opcional, en un **Postgres local** (nunca en Supabase): `docs/crm/pruebas_reglas_crm.sql` debe terminar con `FALLOS 0` (132 pruebas de las reglas de la base).
+
+Variables de entorno de la aplicación apuntando a la base de pruebas: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAIL`, y para correos `RESEND_API_KEY` + `RESEND_FROM_EMAIL`. En Supabase Auth: envío de correos y URL de redirección configurados (los usa la invitación).
+
+---
+
+## 2. Usuarios de prueba
+
+Crear las cuentas en Supabase Auth (correo + contraseña de prueba, **nunca** las de personas reales) y luego sus fichas desde `/admin/crm/usuarios` entrando como Dirección. La primera cuenta es la del `ADMIN_EMAIL`: entra a `/admin/login` y recibe su ficha de Dirección automáticamente.
+
+| Usuario | Rol | Ficha | Para qué |
+|---|---|---|---|
+| `direccion@prueba.test` | Dirección | Es abogada, matrícula, habilitación verificada | Todo; aprobar, reasignar, horarios |
+| `coordinacion@prueba.test` | Coordinación | No es abogada | Casi todo menos aprobar; no debe ver reservados |
+| `asistencia@prueba.test` | Asistencia | No es abogada | Captación y citas; sin notas jurídicas |
+| `asociado1@prueba.test` | Asociado | Abogado, matrícula, habilitación verificada, **capacidad 1** | Titular; prueba del límite de capacidad |
+| `asociado2@prueba.test` | Asociado | Abogado, habilitación verificada, capacidad 5 | Suplente; no ve el caso hasta activarse |
+| `externo@prueba.test` | Externo | Perito, acuerdo de confidencialidad firmado | Vista reducida |
+
+### Preparar un abogado de prueba (mientras la invitación por correo no esté habilitada)
+
+Solo en la base de pruebas. Usa los marcadores `<correo>` e `<id ficha>`; no escribas correos ni ids reales en este documento.
+
+1. Crear la ficha desde `/admin/crm/usuarios/nuevo` con rol **Asociado** y **Es abogado/a**. El sistema avisa: «Ficha creada… la persona todavía no tiene cuenta de acceso».
+2. En Supabase: Authentication → Users → Add user, con el mismo correo y **Auto Confirm User**.
+3. Enlazar la cuenta con la ficha:
+   ```sql
+   update public.crm_personal set user_id = (select id from auth.users where email = '<correo>') where id = '<id ficha>';
+   ```
+4. Poner la marca de rol que usa el middleware (`lib/crm/roles.ts`, `rolAMetadata`):
+   ```sql
+   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"asociado"}'::jsonb where email = '<correo>';
+   ```
+   Sin esta marca, el login se queda en «Verificando…» porque el middleware redirige de vuelta a `/admin/login`. Después hay que iniciar sesión de nuevo.
+5. En Personal → Editar ficha: matrícula y «Habilitación profesional verificada» (sin ellas no puede ser titular ni aparece en «Proponer equipo»). Opcional: «Titular de referencia» en el área del caso, para que salga como sugerencia.
+
+Datos para las pruebas:
+
+- **Catálogo:** al menos 2 áreas y 2 servicios activos por área.
+- **Áreas de referencia** (`/admin/crm/personal/[id]` → áreas): titular `asociado1` y suplente `asociado2` en un área.
+- **Horario:** como Dirección, una franja lunes–viernes 09:00–13:00 y 14:00–18:00 para `asociado1`.
+- **Caso reservado:** una solicitud con **reserva reforzada** creada por Dirección (`/admin/crm/solicitudes/nueva`, marcar reserva) cuyo equipo activo incluya solo a `asociado2`. Debe ser invisible para coordinación, asistencia, `asociado1` y externo; visible para Dirección (queda `ver_reservado` en el Historial) y `asociado2`.
+- **Feriado:** una fecha futura en `configuracion.festivos` = `{ "fechas": ["AAAA-MM-DD"] }`.
+- **Un caso de cada fase:** `nueva`, `en_calificacion`, `consulta_agendada`, `asignada`, `en_curso` y `cerrada`, para que el tablero y los reportes tengan datos.
+
+---
+
+## 3. Lista de la sección 14 con pasos concretos
+
+Marcar cada casilla al comprobarla. «API» = comprobar la respuesta de la ruta (herramienta del navegador → Red, o `curl` con la cookie de sesión), no solo la pantalla.
+
+### Entrega 1 — Cimientos
+
+- [ ] **Asociado: menú y acceso.** Entrar como `asociado1`. En el menú de usuario del sitio público aparece «CRM» y no «Panel Admin» ni «Modo edición». Abrir `/admin/crm` (carga). Abrir `/admin/blog` → lo rechaza (redirige).
+- [ ] **Crear un usuario de asistencia.** Como Dirección: `/admin/crm/usuarios/nuevo`, rol asistencia. Llega la invitación por correo; el usuario define su contraseña, entra y su menú solo trae sus secciones (Tablero, Solicitudes, Contactos, Validación, Duplicados, Agenda, Tareas, Avisos; sin Personal, Usuarios ni Historial).
+- [ ] **Desactivar corta el acceso.** Con la sesión de `asistencia` abierta, Dirección la desactiva. La siguiente petición de `asistencia` (recargar cualquier página o llamar a `/api/admin/crm/yo`) devuelve 403 / pantalla «Sin acceso al CRM».
+- [ ] **Protecciones.** Dirección intenta desactivarse a sí misma → rechazado. Intenta cambiar su propio rol → rechazado. Con una sola Dirección activa, otra persona no puede degradarla (R-55: error `CRM-R55` traducido a 422).
+- [ ] **Historial.** En `/admin/crm/bitacora` aparecen: crear usuario, cambio de rol, desactivar y reactivar, cada uno con quién y cuándo.
+
+### Entrega 2 — Captación
+
+- [ ] **Cédula y RUC.** Crear un contacto con cédula inválida → error junto al campo. Con un RUC cuyo dígito verificador no cuadra → se guarda y la ficha dice «no validado».
+- [ ] **Duplicados al crear.** Crear un contacto con un correo que ya existe → antes de guardar se muestra la coincidencia; al confirmar, aparece un par en `/admin/crm/duplicados`.
+- [ ] **Fusionar.** En un par, elegir la ficha que se conserva y fusionar. Las solicitudes y actividades de la otra pasan a la conservada; la otra queda como «fusionada» y no se edita ni recibe solicitudes.
+- [ ] **Formulario web.** Enviar `/contacto` y `/agenda` (con un cuerpo válido): se crean contacto y solicitud `nueva` con código `S26-xxxx`. Reenviar la misma consulta no duplica la solicitud. Con `registrarEntrada` fallando (p. ej. renombrar temporalmente una columna en la base de pruebas), el formulario se envía igual.
+- [ ] **Cambiar estado.** En una solicitud, «Cambiar estado» ofrece solo los estados permitidos para el rol; descartar exige motivo (≥ 5 caracteres).
+- [ ] **Listado (9.3).** Selección con clic y teclado, buscador sin tildes ni mayúsculas (buscar «pena» encuentra «Peña»), carga de 30 en 30 al bajar, parte superior fija, columnas que no se mueven al buscar, «Mostrando N de M».
+- [ ] **Asociado y el buscador.** `asociado1` busca el código de un caso que no es suyo → no aparece (ni en `GET /api/admin/crm/solicitudes?q=…`).
+- [ ] **Solicitud crítica (R-16).** Crear una solicitud con urgencia crítica → aviso en el panel de Dirección (y del abogado de turno, ver Entrega 5), correo y push al panel admin.
+
+### Entrega 3 — Asignación
+
+- [ ] **Sin conflicto no se acepta.** En `pendiente_aceptacion`, Dirección intenta aceptar el encargo sin revisión de conflictos → 422 (`R-20`). Con `con_conflicto`, solo se puede descartar.
+- [ ] **Ciclo de asignación.** Coordinación propone a `asociado1` como titular → Dirección aprueba → `asociado1` confirma en «Mis asignaciones» → el caso pasa a `en_curso`. Al rechazar (con motivo), el caso vuelve a «aceptada, pendiente de asignación».
+- [ ] **Capacidad.** `asociado1` tiene capacidad 1 y ya lleva un caso. Aprobarle otro pide motivo (R-26); con motivo queda registrado como autorización de capacidad en el Historial.
+- [ ] **Solo la persona asignada confirma.** Dirección intenta `POST /api/admin/crm/equipo/[id]/responder` de una fila ajena → rechazado (403/422).
+- [ ] **Suplente en reserva.** `asociado2` (suplente) no ve el caso ni por la API (404) hasta que Dirección lo active con «Reasignar».
+
+### Entrega 4 — Agenda y seguimiento
+
+- [ ] **Horario.** Dirección configura el horario de `asociado1`; el selector de `/admin/crm/citas/nueva` ofrece solo esas horas. Coordinación y asistencia lo ven sin poder editarlo (`PUT` → 403).
+- [ ] **Selector.** No muestra horas ocupadas, bloqueadas (crear un bloqueo), fuera de horario ni de un feriado; los días sin cupo salen deshabilitados («Sin disponibilidad» / «Feriado»).
+- [ ] **Carrera de dos navegadores.** Dos sesiones abren la misma hora; la primera agenda; la segunda recibe «Esa hora acaba de ocuparse», con las horas actualizadas y **sin perder** lo escrito.
+- [ ] **Cancelar.** Pide motivo, libera la hora, devuelve el caso a calificación y crea la tarea de reagendar (visible en `/admin/crm/tareas`).
+- [ ] **Una cita cancelada no se reactiva.** Desde `/admin/agenda` no hay opción de reactivar; por la API, `PATCH` de estado → `CRM-R38`.
+- [ ] **Asistencia no ve notas jurídicas.** Como Dirección, crear una nota jurídica y un plazo jurídico. Con `asistencia`, la respuesta de `GET /api/admin/crm/actividades?solicitud=…` no los contiene (revisar el JSON, no solo la pantalla).
+- [ ] **Cerrar.** No se cierra un caso con citas futuras activas (`CRM-R18`, la pantalla ofrece cancelarlas). Con tareas pendientes, exige justificarlas (`pendientes_cierre`, `CRM-R14`).
+- [ ] **Bloqueo con citas (R-45).** Crear un bloqueo sobre una cita activa: se guarda, no cancela, y devuelve la lista de citas afectadas; Dirección y Coordinación reciben aviso.
+
+### Entrega 5 — Control
+
+- [ ] **Tablero del asociado.** `asociado1` ve solo lo suyo: sus casos por estado, las tareas de sus casos, sus objetivos y **su propia fila** de carga. Comparar los conteos con los de Dirección: deben ser menores o iguales y no incluir casos ajenos. `asistencia` y `externo` ven el tablero básico.
+- [ ] **Tablero de Dirección y Coordinación.** Casos por estado (12), vencimientos (vencidas y próximas 7 días; los plazos jurídicos verificados van primero), objetivos incumplidos y carga por persona con barra y «en su límite». Coordinación: sus conteos **no incluyen** el caso reservado (comparar con Dirección).
+- [ ] **Objetivos R-43.** Crear una solicitud crítica y esperar 61 minutos sin responder → aparece como incumplida. Una ordinaria recibida el viernes a las 17:00 vence el lunes a las 17:00 (9 h hábiles); un feriado en `configuracion.festivos` se salta. Responder (llamada/mensaje) la saca de la lista.
+- [ ] **Tope de 500.** Con 501 solicitudes sin respuesta, el tablero dice «500 o más».
+- [ ] **Reportes: permisos.** `asociado1`, `asistencia` y `externo` en `/admin/crm/reportes` → redirigidos; `GET /api/admin/crm/reportes?…` → 403. Dirección y Coordinación entran.
+- [ ] **Reportes: período.** Sin `desde`/`hasta` por API → 400. Más de 366 días → 400. Fechas inválidas → 400.
+- [ ] **Coordinación no ve reservados en reportes ni exportaciones.** Con el caso reservado dentro del período: el total de solicitudes de Coordinación es uno menos que el de Dirección; el detalle de solicitudes (Excel) de Coordinación no trae su código; el de Dirección sí.
+- [ ] **Métricas.** Con datos conocidos, comprobar a mano: solicitudes por estado/canal/urgencia/área; contactos nuevos; duplicados; citas atendidas / no asistió / canceladas; propuestas y contrataciones; mediana de primera respuesta en horas hábiles; tiempo de asignación (de «aceptada» a titular confirmado); tareas vencidas; descartes y cierres agrupados por texto.
+- [ ] **Cierre no es éxito.** Cerrar dos casos con resultados distintos («Ganado», «Desistido»): el reporte los desglosa por resultado.
+- [ ] **Exportación.** Con cada filtro (área, canal, responsable) el «Detalle de solicitudes (Excel)» trae solo las filas correspondientes, con las 18 columnas de la sección 6 y tildes correctas. Crear una solicitud cuyo motivo de descarte empiece con `=1+1`: la celda muestra `=1+1` como texto y no calcula nada.
+- [ ] **Exportación: columnas prohibidas.** El archivo no contiene descripción, objetivo, notas, expediente, nombre, correo, teléfono ni identificación.
+- [ ] **Historial de exportaciones.** Cada descarga aparece en `/admin/crm/bitacora` (acción `exportar`) con quién, cuándo, el texto «Reporte de gestión (PDF), 120 filas» o «Detalle de solicitudes (Excel), 5 filas» (o el que corresponda) y el período; los registros antiguos en CSV siguen viéndose como «… para Excel (CSV)», y **ningún dato exportado**. Forzar un fallo de la bitácora (p. ej. revocar temporalmente el permiso de inserción en la base de pruebas): la descarga responde 502 y no entrega el archivo.
+- [ ] **Tope de exportación.** Más de 5000 solicitudes en el período → 422 `EXPORTACION_EXCEDE_TOPE`; reportes → 422 `REPORTE_EXCEDE_TOPE`.
+- [ ] **Turnos.** Dirección y Coordinación crean un turno para `asociado1`; para una persona inactiva o que no sea abogada → 400. Se permiten dos turnos solapados de personas distintas; para la misma persona → 422. Quitar un turno vigente o futuro funciona y deja `actualizar` con `eliminado: true`; uno terminado no se borra (422).
+- [ ] **R-16 con turno.** Con un turno vigente de `asociado1`, una solicitud crítica avisa a Dirección y a `asociado1` (panel y correo; el push solo llega al panel admin). Sin turno vigente, avisa solo a Dirección, sin error. Una solicitud crítica reservada avisa solo a Dirección.
+
+- [ ] **Menú Exportar.** En Resumen, Solicitudes, Atención y Seguimiento ofrece «Reporte de gestión (PDF)», «Indicadores (Excel)» y «Detalle de solicitudes (Excel)», cada uno con su descripción; en Equipo (solo Dirección), «Reporte del equipo (PDF)» y «Equipo (Excel)». Se abre con clic o flecha abajo, las flechas recorren las opciones, Escape lo cierra y devuelve el foco al botón, un clic fuera lo cierra. Todas usan el período y los filtros de la pantalla.
+- [ ] **PDF de gestión.** Se abre en otra pestaña (`/admin/crm/reportes/imprimir?tipo=gestion&…`) con la barra «Guardar como PDF» y el diálogo de impresión ya abierto; el nombre sugerido es «Reporte de gestión AAAA-MM-DD a AAAA-MM-DD». A4 vertical, fondo blanco; cabecera con IMPERIUM IURIS, título, período con año, filtros, «Generado el…» y «Por: …». Las 4 cifras coinciden con la pestaña Resumen y traen «+N frente a …»; gráfico de 6 meses con el valor sobre cada barra; «De solicitud a contrato» con %; tablas de áreas y canales; «Atención y seguimiento» con período y período anterior (mismas cifras que Atención y Seguimiento). Pie: «Confidencial. Uso interno del despacho.» abajo a la izquierda y «Página N de M» abajo a la derecha (Chrome o Edge recientes); en otros navegadores, el texto confidencial sale una sola vez al final, sin tapar nada.
+- [ ] **PDF del equipo y ficha en PDF (Dirección).** Equipo: A4 horizontal, fila Total en negrita, filas alternas, tareas vencidas > 0 en rojo y la nota final sobre período y momento. Ficha («Ficha en PDF» en la cabecera de la ficha): A4 vertical con rol, áreas, 5 cifras, casos por mes, materias y **todos** los casos activos (código, materia, estado, asignado, próximo plazo), sin nombres de clientes ni datos de contacto. En una tabla larga el encabezado se repite en cada página.
+- [ ] **Libros de Excel (diseño común).** Los tres archivos (`solicitudes_AAAA-MM-DD_a_AAAA-MM-DD.xlsx`, `indicadores_….xlsx`, `equipo_….xlsx`) se abren en Excel sin aviso de reparación. Fila 1 «IMPERIUM IURIS» dorado; fila 2 el título; filas 3 a 5 Período en palabras, Filtros y «Generado: dd/mm/aaaa hh:mm, nombre», unidas a lo ancho de la tabla y sin cortarse; fila 6 vacía; fila 7 encabezado oscuro con texto blanco, ajuste de texto y autofiltro. Al bajar, el encabezado queda fijo. Bordes finos y filas alternas; Calibri 11; anchos según el contenido (fechas 17), sin `########`. Las fechas son fechas reales (filtrables por mes) en hora de Guayaquil con formato dd/mm/aaaa hh:mm; las celdas vacías quedan vacías. Un texto que empiece con `=` se ve tal cual y no se evalúa (ninguna celda lleva fórmula).
+- [ ] **Indicadores y equipo (Excel).** Indicadores: filas de sección Resumen, Atención y Seguimiento en negrita con fondo gris claro y debajo sus indicadores; columnas Indicador, Período, Período anterior y Diferencia (con signo, vacía si falta un dato). Los porcentajes se ven como «40%» y valen 0,4 en la celda; los tiempos se ven como duración [h]:mm (0:05, 26:30) con «(horas)» u «(horas hábiles)» en el nombre, y su Diferencia con signo (+0:15, -1:30). Mismas cifras que las pestañas. Equipo (solo Dirección): columnas Persona, Rol, Asignados, Cerrados, Activos hoy, Capacidad, Ocupación, Citas atendidas, Citas concluidas, Tareas vencidas, Materia principal; «Sin límite» en Capacidad y Ocupación cuando no hay; fila Total en negrita con borde superior, fuera del autofiltro.
+- [ ] **Aviso flotante.** Tras exportar a Excel aparece abajo a la derecha (en móvil, abajo a lo ancho) sin mover la página: «Exportación lista. Quedó registrada en el Historial.» con borde izquierdo verde, se cierra sola a los 5 s (con el ratón encima espera a que salga). Un error (por ejemplo el tope) queda con borde rojo hasta cerrarlo con la X. Exportar otra vez reemplaza el aviso anterior. Un lector de pantalla lo anuncia.
+- [ ] **Enlace antiguo.** `GET /api/admin/crm/exportar?desde=…&hasta=…` (sin `periodo` ni `tipo`) devuelve el .xlsx del detalle.
+- [ ] **Exportaciones: permisos.** Coordinación: el menú no ofrece las opciones de equipo; `GET /api/admin/crm/exportar?tipo=equipo&…` → 404; `/admin/crm/reportes/imprimir?tipo=equipo` y `?tipo=persona&id=…` → 404; su PDF de gestión y sus libros de Excel no cuentan el caso reservado ajeno. `asociado1` en `/admin/crm/reportes/imprimir` → redirigido; en la API → 403. Un `id` que no sea uuid o de una persona que no es asociado ni externo → 404.
+- [ ] **PDF: tope y registro.** Con un período de más de 5000 solicitudes, la página de impresión muestra «El período trae más de 5000 solicitudes. Acorta el período o agrega filtros.» y **no** queda registro en la bitácora. Si la bitácora falla, muestra el error en lugar del reporte. Recargar la página registra una exportación nueva.
+
+### En todas las entregas
+
+- [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.
+- [ ] **Ninguna tabla `crm_*` desde el navegador.** En Red, ninguna petición va a `*.supabase.co/rest/v1/crm_*` (solo a `/api/admin/crm/*`); y con la clave anónima, `select` sobre cualquier `crm_*` devuelve vacío o error (RLS sin políticas).
+- [ ] **Permisos solo en `lib/crm/permisos.ts`.** Ver la sección 5: hay comparaciones de rol fuera de ese archivo que se corregirán aparte.
+
+---
+
+## 4. Pendientes acumulados del módulo
+
+| # | Pendiente | Detalle |
+|---|---|---|
+| 1 | **Correo de invitación** | `lib/crm/invitaciones.ts` y `POST usuarios/[id]/invitacion`: verificar que el proyecto Supabase tenga el envío de correos y la URL de redirección configurados; reenvío mientras no se haya definido la contraseña |
+| 2 | **`PUT` de horario no atómico** | `lib/crm/horarios.ts` borra e inserta las franjas con restauración «best-effort». Pedir una función en la base que reemplace el horario en una transacción |
+| 3 | **Push al personal (E7)** | Hoy el push llega solo a las suscripciones del panel admin (`sendPushToAdmin`, sin tocar `lib/push.ts`). El push personal (al abogado de turno, al responsable de una tarea…) y los recordatorios programados son del E7 |
+| 4 | **Horas hábiles supuestas** | `HORARIO_HABIL` = lunes a viernes 09:00–18:00, y los objetivos (crítica 60 min corridos; alta 2 h, media 8 h, ordinaria 9 h hábiles) son supuestos de `lib/crm/config.ts`. Confirmar con el estudio. Los feriados se leen de `configuracion.festivos` |
+| 5 | **`/mis-citas`** | Muestra `atendida` y `no_asistio` como «Pendiente» (no se tocó: es del portal de clientes). Avisar al módulo dueño |
+| 6 | **Revisión de E2** | Diff de `app/api/contact/route.ts` y `app/api/appointments/route.ts` (llamada a `registrarEntrada` con `after()`; 409 «Horario no disponible») pendiente de aprobación del responsable de esos archivos; y de los archivos de la sección 12 (`app/api/appointments/[id]/route.ts`, `lib/schemas.ts`, `app/admin/agenda/*`) |
+| 7 | **Restricción de turnos en la base** | `crm_turnos` no impide que la misma persona tenga turnos cruzados; hoy se comprueba en el servidor (dos peticiones simultáneas podrían colarse). Pedir una restricción de exclusión |
+| 8 | **Catálogo E5** | `lib/crm/catalogo.ts` devuelve listas vacías si las tablas no existen; con el catálogo real, probar los selectores de área y servicio |
+| 9 | **Listas de roles en rutas y páginas** | `autorizarApi([...])` y `personalDePagina([...])` llevan listas literales de roles (más `ROLES_LECTURA`/`ROLES_ESCRITURA` en algunas rutas). Es el filtro de entrada, coherente con la matriz 4.3, pero vive fuera de `permisos.ts`. Candidato a un paso aparte: nombrarlas en `permisos.ts` |
+| 10 | **Filtro «titular» con muchos casos** | El filtro pasa los ids del último titular en la consulta; con más de 300 casos responde 422 `FILTRO_TITULAR_EXCEDE` (límite práctico de la URL). Si hace falta, resolverlo en la base |
+
+---
+
+## 5. Permisos: dónde se deciden
+
+Todas las decisiones de permiso por rol viven en `lib/crm/permisos.ts` (funciones como `puedeMarcarReserva`, `puedeGestionarEquipo`, `puedeCambiarEstado`, `categoriaAlcance`, `puedeVerFicha`…). Las rutas, páginas y librerías las llaman; no comparan roles. En `estados.ts` quedan solo los datos (tabla de transiciones R-12); la decisión final de quién puede cada cambio es `puedeCambiarEstado` (8.1).
+
+Excepciones que NO son permisos y se dejan donde están:
+
+- **Coherencia rol ↔ `es_abogado`** (un asociado es siempre abogado; un externo no ejerce patrocinio): refleja los CHECK de `crm_personal` en M4. Está en `components/crm/PersonalForm.tsx`, `UsuarioForm.tsx`, `app/api/admin/crm/personal/[id]/route.ts` y `usuarios/route.ts` y `usuarios/[id]/route.ts`.
+- **`lib/crm/roles.ts`**: conversión de rol a `app_metadata.role` (Dirección = `admin`).
+- **`lib/crm/avisos.ts`**: a qué roles se dirige un aviso (`roles: ['direccion']`…). Es enrutamiento de notificaciones, no una comprobación de acceso.
+
+## 6. Columnas del «Detalle de solicitudes» (Excel)
+
+Una fila por solicitud recibida en el período (con área, canal y responsable de la pantalla). Cada columna está porque responde una pregunta de gestión sin exponer al cliente; lo que no responde ninguna no sale.
+
+| Columna | Para qué |
+|---------|----------|
+| Código | Identifica el caso sin nombrar al cliente; permite buscarlo en el CRM. |
+| Recibida | Fecha y hora de llegada (fecha real de Excel, dd/mm/aaaa hh:mm, Guayaquil): volumen por día, semana o mes. |
+| Canal | Por dónde llegó (Sitio web, WhatsApp…): qué canales traen trabajo. |
+| Área | Materia principal: demanda por área. |
+| Servicio | Servicio del catálogo: demanda más fina que el área. |
+| Urgencia | Crítica, Alta, Media u Ordinaria: define el objetivo de primer contacto. |
+| Estado | Estado actual, con su nombre legible. |
+| Estado desde | Desde cuándo está en ese estado: casos detenidos. |
+| Reservado | Sí o No: deja ver cuántos casos tienen reserva reforzada (solo salen los que quien exporta puede ver). |
+| Titular | Último titular (nombre del abogado, no del cliente): carga y resultados por persona. |
+| Primera respuesta | Fecha y hora de la primera respuesta. |
+| Primera respuesta (horas hábiles) | Horas hábiles hasta la primera respuesta, como duración [h]:mm (0:30, 26:30): el mismo cálculo que el reporte. |
+| Objetivo de primer contacto | Cumplido, Incumplido o En curso (R-43). |
+| Asignada | Cuándo quedó asignado: tiempo de asignación. |
+| Cerrada | Cuándo se cerró: duración de los casos. |
+| Resultado del cierre | Texto del resultado: desglose de cierres (cerrar no es ganar). |
+| Motivo de descarte | Solo en las descartadas: por qué no se tomó el caso. |
+| Tipo de contacto | Persona o Empresa (vacío si el contacto es reservado para quien exporta): mezcla de clientela. |
+
+Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo, teléfono, identificación, dirección ni ciudad del contacto.
