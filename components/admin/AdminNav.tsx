@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, ExternalLink, LogOut, MessageCircle, MessageSquare, Newspaper, Settings, Star } from 'lucide-react'
+import { CalendarDays, ExternalLink, LogOut, MessageCircle, MessageSquare, Newspaper, Scale, Settings, Star } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import PushNotificationToggle from '@/components/admin/PushNotificationToggle'
 
@@ -11,6 +11,7 @@ const NAV = [
   { href: '/admin/contacto',      label: 'Consultas',     icon: MessageSquare },
   { href: '/admin/chats',         label: 'Chats',         icon: MessageCircle },
   { href: '/admin/blog',          label: 'Blog',          icon: Newspaper },
+  { href: '/admin/servicios',      label: 'Servicios',     icon: Scale },
   { href: '/admin/testimonios',   label: 'Testimonios',   icon: Star },
   { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ]
