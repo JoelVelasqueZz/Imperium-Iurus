@@ -1,7 +1,8 @@
-// Exportaciones de Reportes (Entrega 5, R-53 y R-54): CSV de solicitudes, de indicadores y del equipo, y los
-// datos del Reporte de gestión en PDF. Solo Dirección y Coordinación; equipo y persona, solo Dirección.
+// Exportaciones de Reportes (Entrega 5, R-53 y R-54): libros de Excel de solicitudes, de indicadores y del
+// equipo, y los datos del Reporte de gestión en PDF. Solo Dirección y Coordinación; equipo y persona, solo
+// Dirección.
 //
-//   - Formato del archivo (BOM, `;`, coma decimal, fórmulas, cabecera): lib/crm/exportar-vista.ts.
+//   - Columnas y filas de cada libro: lib/crm/exportar-vista.ts; el archivo .xlsx: lib/crm/xlsx.ts.
 //   - Los casos reservados quedan fuera para quien no está autorizado: la visibilidad se aplica EN la consulta
 //     (R-53), con las mismas funciones que las pestañas, así que las cifras son idénticas a las de pantalla.
 //   - Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo,
@@ -19,14 +20,16 @@ import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { ETIQUETA_ESTADO, type Estado } from '@/lib/crm/estados'
 import { ROL_LABEL, type Rol } from '@/lib/crm/roles'
 import { TOPE_FILAS_EXPORTAR } from '@/lib/crm/config'
-import type { PeriodoResuelto } from '@/lib/crm/reportes-vista'
+import { textoPeriodo, type PeriodoResuelto } from '@/lib/crm/reportes-vista'
+import { hoyGuayaquil } from '@/lib/crm/fechas'
+import { crearLibro, type ValorCelda } from '@/lib/crm/xlsx'
 import {
-  COLUMNAS_EQUIPO, COLUMNAS_INDICADORES, COLUMNAS_SOLICITUDES, ETIQUETA_CANAL, ETIQUETA_OBJETIVO, ETIQUETA_TIPO_CONTACTO,
-  ETIQUETA_URGENCIA_EXPORTAR, ensamblarCsv, fechaHoraCsv, filasEquipo, filasIndicadores, siNo, textoFiltros,
-  type CabeceraExportacion, type IndicadoresPeriodo, type NombresFiltros,
+  ETIQUETA_CANAL, ETIQUETA_OBJETIVO, horasAlMinuto, ETIQUETA_TIPO_CONTACTO, ETIQUETA_URGENCIA_EXPORTAR, libroEquipo, libroIndicadores,
+  libroSolicitudes, NOMBRE_EXCEL, siNo, textoFiltros, TOTAL_INDICADORES,
+  type CabeceraLibro, type IndicadoresPeriodo, type NombresFiltros,
 } from '@/lib/crm/exportar-vista'
 
-export type ResultadoCsv = { csv: string; filas: number }
+export type ResultadoExcel = { archivo: Buffer; filas: number }
 
 /** Quién genera y cuándo: va en la cabecera de todo archivo. */
 export type Autoria = { generado: Date; por: string }
@@ -46,10 +49,10 @@ export async function nombresDeFiltros(f: FiltrosReporte): Promise<NombresFiltro
   }
 }
 
-const cabecera = (titulo: string, f: FiltrosReporte, filtros: string, a: Autoria): CabeceraExportacion =>
-  ({ titulo, desde: f.desde, hasta: f.hasta, filtros, generado: a.generado, por: a.por })
+const cabecera = (titulo: string, f: FiltrosReporte, filtros: string, a: Autoria): CabeceraLibro =>
+  ({ titulo, periodo: textoPeriodo(f.desde, f.hasta, hoyGuayaquil(), true), filtros, generado: a.generado, por: a.por })
 
-// ─── Detalle de solicitudes (CSV) ───────────────────────────────────────────
+// ─── Detalle de solicitudes (Excel) ───────────────────────────────────────────
 
 type FilaExportable = SolicitudReporte & {
   contacto_id: string
@@ -60,7 +63,7 @@ type FilaExportable = SolicitudReporte & {
  * Una fila por solicitud recibida en el período. Lanza `ExcedeTopeError` si trae más de TOPE_FILAS_EXPORTAR
  * (no se entrega nada parcial).
  */
-export async function generarCsvSolicitudes(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoCsv> {
+export async function generarExcelSolicitudes(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoExcel> {
   const al = await alcancesDe(personal)
   const solicitudes = await solicitudesDelPeriodo<FilaExportable>(personal, f, {
     columnas: `${COLUMNAS_SOLICITUD_REPORTE},contacto_id,crm_contactos!crm_solicitudes_contacto_fkey(tipo,reserva_reforzada)`,
@@ -79,7 +82,7 @@ export async function generarCsvSolicitudes(personal: Personal, f: FiltrosReport
   const servicio = new Map(catalogo.servicios.map((s) => [s.id, s.nombre]))
   const ahora = Date.now()
 
-  const filas = solicitudes.map((s) => {
+  const filas: ValorCelda[][] = solicitudes.map((s) => {
     const recepcion = Date.parse(s.fecha_recepcion)
     const respuesta = s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null
     const ev = evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: s.urgencia }, ahora, fer)
@@ -88,31 +91,32 @@ export async function generarCsvSolicitudes(personal: Personal, f: FiltrosReport
     const titular = titulares.get(s.id)
     return [
       s.codigo,
-      fechaHoraCsv(s.fecha_recepcion),
+      s.fecha_recepcion,
       ETIQUETA_CANAL[s.canal_origen] ?? s.canal_origen,
       s.area_principal_id ? (area.get(s.area_principal_id) ?? '') : '',
       s.servicio_id ? (servicio.get(s.servicio_id) ?? '') : '',
       ETIQUETA_URGENCIA_EXPORTAR[s.urgencia] ?? s.urgencia,
       ETIQUETA_ESTADO[s.estado as Estado] ?? s.estado,
-      fechaHoraCsv(s.estado_at),
+      s.estado_at,
       siNo(s.reserva_reforzada),
       titular ? (nombres.get(titular) ?? '') : '',
-      fechaHoraCsv(s.primera_respuesta_at),
-      respuesta !== null ? Math.round((minutosHabilesEntre(recepcion, respuesta, fer) / 60) * 100) / 100 : '',
+      s.primera_respuesta_at,
+      // En horas; el libro lo guarda como [h]:mm (fracción de día).
+      respuesta !== null ? horasAlMinuto(minutosHabilesEntre(recepcion, respuesta, fer) / 60) : '',
       ev ? (ETIQUETA_OBJETIVO[ev.estado] ?? ev.estado) : '',
-      fechaHoraCsv(s.asignada_at),
-      fechaHoraCsv(s.cerrada_at),
+      s.asignada_at,
+      s.cerrada_at,
       s.resultado_cierre ?? '',
       s.estado === 'descartada' ? (s.motivo_estado ?? '') : '',
       tipoVisible && contacto ? (ETIQUETA_TIPO_CONTACTO[contacto.tipo] ?? contacto.tipo) : '',
     ]
   })
 
-  const csv = ensamblarCsv(cabecera('Detalle de solicitudes', f, textoFiltros('general', filtros), autoria), COLUMNAS_SOLICITUDES, filas)
-  return { csv, filas: filas.length }
+  const archivo = crearLibro(libroSolicitudes(cabecera(NOMBRE_EXCEL.solicitudes, f, textoFiltros('general', filtros), autoria), filas))
+  return { archivo, filas: filas.length }
 }
 
-// ─── Indicadores (CSV) y Reporte de gestión (PDF) ───────────────────────────
+// ─── Indicadores (Excel) y Reporte de gestión (PDF) ───────────────────────────
 
 export type DatosGestion = {
   resumen: DatosResumen
@@ -162,20 +166,18 @@ export async function datosGestion(personal: Personal, f: FiltrosReporte, period
   }
 }
 
-export async function generarCsvIndicadores(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto, autoria: Autoria): Promise<ResultadoCsv> {
+export async function generarExcelIndicadores(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto, autoria: Autoria): Promise<ResultadoExcel> {
   const [d, filtros] = await Promise.all([datosGestion(personal, f, periodo), nombresDeFiltros(f)])
-  const filas = filasIndicadores(d.indicadores.actual, d.indicadores.anterior)
-  const csv = ensamblarCsv(cabecera('Indicadores', f, textoFiltros('general', filtros), autoria), COLUMNAS_INDICADORES, filas)
-  return { csv, filas: filas.length }
+  const cab = cabecera(NOMBRE_EXCEL.indicadores, f, textoFiltros('general', filtros), autoria)
+  return { archivo: crearLibro(libroIndicadores(cab, d.indicadores.actual, d.indicadores.anterior)), filas: TOTAL_INDICADORES }
 }
 
-// ─── Equipo (CSV) ───────────────────────────────────────────────────────────
+// ─── Equipo (Excel) ───────────────────────────────────────────────────────────
 
 /** Solo Dirección (la ruta lo comprueba con `veReporteEquipo`). Sin filtro de responsable. */
-export async function generarCsvEquipo(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoCsv & { personas: number }> {
+export async function generarExcelEquipo(personal: Personal, f: FiltrosReporte, autoria: Autoria): Promise<ResultadoExcel & { personas: number }> {
   const sinResponsable: FiltrosReporte = { ...f, responsable: undefined }
   const [{ filas: equipo }, filtros] = await Promise.all([datosEquipo(personal, sinResponsable), nombresDeFiltros(sinResponsable)])
-  const filas = filasEquipo(equipo as FilaEquipo[], etiquetaRol)
-  const csv = ensamblarCsv(cabecera('Equipo', sinResponsable, textoFiltros('equipo', filtros), autoria), COLUMNAS_EQUIPO, filas)
-  return { csv, filas: filas.length, personas: filas.length }
+  const cab = cabecera(NOMBRE_EXCEL.equipo, sinResponsable, textoFiltros('equipo', filtros), autoria)
+  return { archivo: crearLibro(libroEquipo(cab, equipo as FilaEquipo[], etiquetaRol)), filas: equipo.length, personas: equipo.length }
 }

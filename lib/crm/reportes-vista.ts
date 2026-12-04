@@ -305,7 +305,8 @@ export const tonoATiempo = (pct: number | null) => (pct !== null && pct >= 90 ? 
 /** Tiempo habitual redondeado: «45 min», «3 h», «2 días». */
 export function duracionHabitual(horas: number | null): string {
   if (horas === null) return 'Sin datos'
-  if (horas < 1) return `${Math.max(1, Math.round(horas * 60))} min`
+  // Cero es «0 min»; entre 0 y 1 minuto, «1 min» (misma regla que minutosRedondeados de exportar-vista).
+  if (horas < 1) return `${horas > 0 ? Math.max(1, Math.round(horas * 60)) : 0} min`
   if (horas < 48) return `${Math.round(horas)} h`
   const dias = Math.round(horas / 24)
   return `${dias} ${dias === 1 ? 'día' : 'días'}`

@@ -20,7 +20,7 @@ export function periodoDeUrl(p: ParamsReporte, hoy: string) {
 /**
  * Filtros de una exportación a partir de los mismos parámetros que la página (periodo, desde, hasta, area,
  * canal, responsable), con la misma validación. Sin `periodo` pero con las dos fechas, es un período
- * personalizado (compatibilidad con los enlaces antiguos de la exportación CSV).
+ * personalizado (compatibilidad con los enlaces antiguos de la exportación).
  */
 export function filtrosDeUrl(
   p: ParamsReporte,

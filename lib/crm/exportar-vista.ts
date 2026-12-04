@@ -1,63 +1,27 @@
-// Exportaciones de Reportes (CSV y PDF): funciones PURAS, sin base de datos ni React, para armar los
-// archivos y los textos comunes (período, filtros, «Generado el…», comparaciones). Sin imports en tiempo de
-// ejecución: se prueban fuera del proyecto con Node.
-//
-// CSV:
-//   - UTF-8 con BOM y separador punto y coma: Excel en español usa `;` como separador de lista; sin la línea
-//     `sep=;` (haría que Excel ignorara el BOM y estropeara las tildes). Decimales con coma.
-//   - Contra la inyección de fórmulas, toda celda que empiece con = + - @ tabulación o retorno de carro lleva
-//     un apóstrofo delante (los números negativos no: se escriben como número).
-//   - Bloque de cabecera (marca, título, período, filtros y quién lo generó), una línea vacía y la tabla.
-//   - Los números siguen siendo números; la unidad va en el nombre de la columna.
+// Exportaciones de Reportes (Excel y PDF): funciones PURAS, sin base de datos ni React, para los textos
+// comunes (período, filtros, «Generado…», comparaciones) y la definición de cada libro de Excel (columnas,
+// tipos y filas). El archivo .xlsx lo arma lib/crm/xlsx.ts. Sin imports en tiempo de ejecución: se prueban
+// fuera del proyecto con Node.
+import type { ColumnaLibro, DefinicionLibro, FilaLibro, ValorCelda } from '@/lib/crm/xlsx'
 
 const ZONA = 'America/Guayaquil'
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-export const SEPARADOR_CSV = ';'
-export const BOM = '﻿'
-
-// ─── Celdas y archivo ───────────────────────────────────────────────────────
-
-/** Una celda: los números van tal cual (con coma decimal); el texto con `'` si parece fórmula y entre comillas si hace falta. */
-export function celdaCsv(valor: unknown): string {
-  if (typeof valor === 'number') return Number.isFinite(valor) ? numeroCsv(valor) : ''
-  let s = valor === null || valor === undefined ? '' : String(valor)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
-  if (/[;"\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`
-  return s
-}
-
-export const filaCsv = (celdas: readonly unknown[]) => celdas.map(celdaCsv).join(SEPARADOR_CSV)
-
-/** Número con coma decimal: enteros tal cual; con decimales, hasta `decimales` (sin ceros sobrantes). */
-export function numeroCsv(n: number, decimales = 2): string {
-  if (Number.isInteger(n)) return String(n)
-  const t = n.toFixed(decimales).replace(/\.?0+$/, '')
-  return t.replace('.', ',')
-}
-
-export type CabeceraExportacion = {
+/** Cabecera común de los libros: título, período en palabras, filtros y quién lo generó. */
+export type CabeceraLibro = {
   titulo: string
-  desde: string
-  hasta: string
+  /** «1 al 3 de diciembre de 2026». */
+  periodo: string
   filtros: string
   generado: Date
   por: string
 }
 
-/** Archivo completo: BOM, bloque de cabecera, línea vacía, columnas y filas (CRLF). */
-export function ensamblarCsv(cab: CabeceraExportacion, columnas: readonly string[], filas: readonly (readonly unknown[])[]): string {
-  const lineas = [
-    filaCsv(['Imperium Iuris', cab.titulo]),
-    filaCsv(['Período', `${fechaCsv(cab.desde)} a ${fechaCsv(cab.hasta)}`]),
-    filaCsv(['Filtros', cab.filtros]),
-    filaCsv(['Generado', fechaHoraCsv(cab.generado.toISOString()), cab.por]),
-    '',
-    filaCsv(columnas),
-    ...filas.map(filaCsv),
-  ]
-  return BOM + lineas.join('\r\n') + '\r\n'
-}
+const metaDe = (c: CabeceraLibro): [string, string][] => [
+  ['Período', c.periodo],
+  ['Filtros', c.filtros],
+  ['Generado', `${fechaHoraDmy(c.generado.toISOString())}, ${c.por}`],
+]
 
 // ─── Fechas ─────────────────────────────────────────────────────────────────
 
@@ -72,13 +36,13 @@ function partesDe(iso: string) {
 }
 
 /** 2026-11-01 → 01/11/2026. */
-export function fechaCsv(fecha: string): string {
+export function fechaDmy(fecha: string): string {
   const [y, m, d] = fecha.split('-')
   return `${d}/${m}/${y}`
 }
 
 /** Instante → «03/12/2026 12:40» en Guayaquil; vacío si no hay. */
-export function fechaHoraCsv(iso: string | null | undefined): string {
+export function fechaHoraDmy(iso: string | null | undefined): string {
   if (!iso) return ''
   const p = partesDe(iso)
   return `${p.d}/${p.m}/${p.y} ${p.h}:${p.min}`
@@ -93,7 +57,8 @@ export function fechaHoraLarga(instante: Date): string {
 // ─── Textos comunes ─────────────────────────────────────────────────────────
 
 export type TipoExportacion = 'gestion' | 'indicadores' | 'solicitudes' | 'equipo' | 'persona'
-export type FormatoExportacion = 'pdf' | 'csv'
+/** 'csv' solo en registros antiguos de la bitácora (antes de pasar a Excel). */
+export type FormatoExportacion = 'pdf' | 'xlsx' | 'csv'
 
 export type NombresFiltros = { area?: string | null; canal?: string | null; responsable?: string | null }
 
@@ -120,8 +85,15 @@ export function textoFiltros(alcance: 'general' | 'equipo' | 'persona', n: Nombr
 
 const ARCHIVO: Record<'solicitudes' | 'indicadores' | 'equipo', string> = { solicitudes: 'solicitudes', indicadores: 'indicadores', equipo: 'equipo' }
 
-/** solicitudes_2026-11-01_a_2026-11-30.csv */
-export const nombreArchivo = (tipo: 'solicitudes' | 'indicadores' | 'equipo', desde: string, hasta: string) => `${ARCHIVO[tipo]}_${desde}_a_${hasta}.csv`
+/** solicitudes_2026-11-01_a_2026-11-30.xlsx */
+export const nombreArchivo = (tipo: 'solicitudes' | 'indicadores' | 'equipo', desde: string, hasta: string) => `${ARCHIVO[tipo]}_${desde}_a_${hasta}.xlsx`
+
+/** Nombre de cada libro de Excel en el menú y en el Historial. */
+export const NOMBRE_EXCEL: Record<'solicitudes' | 'indicadores' | 'equipo', string> = {
+  solicitudes: 'Detalle de solicitudes',
+  indicadores: 'Indicadores',
+  equipo: 'Equipo',
+}
 
 export const TITULO_EXPORTACION: Record<TipoExportacion, string> = {
   gestion: 'Reporte de gestión',
@@ -137,16 +109,22 @@ export function tituloDocumento(tipo: 'gestion' | 'equipo' | 'persona', desde: s
   return `${base} ${desde} a ${hasta}`
 }
 
-/** Mensaje cuando el período supera el tope (CSV y página de impresión dicen lo mismo). */
+/** Mensaje cuando el período supera el tope (Excel y página de impresión dicen lo mismo). */
 export const mensajeTopeExportacion = (tope: number) => `El período trae más de ${tope} solicitudes. Acorta el período o agrega filtros.`
 
-/** Línea del Historial: «Reporte de gestión (PDF), 120 filas». Sin `tipo` (registros antiguos): detalle en CSV. */
+/**
+ * Línea del Historial: «Reporte de gestión (PDF), 120 filas», «Detalle de solicitudes (Excel), 5 filas». Los
+ * registros antiguos en CSV siguen leyéndose («… para Excel (CSV)»); sin `tipo`, son el detalle de solicitudes.
+ */
 export function lineaExportacion(detalle: { formato?: unknown; tipo?: unknown; filas?: unknown; personas?: unknown }): string {
-  const formato = detalle.formato === 'pdf' ? 'pdf' : 'csv'
+  const formato = detalle.formato === 'pdf' || detalle.formato === 'xlsx' ? detalle.formato : 'csv'
   const tipo = (typeof detalle.tipo === 'string' && detalle.tipo in TITULO_EXPORTACION ? detalle.tipo : 'solicitudes') as TipoExportacion
-  const nombre = formato === 'csv' && tipo !== 'gestion' && tipo !== 'persona'
-    ? `${TITULO_EXPORTACION[tipo]} para Excel (CSV)`
-    : `${TITULO_EXPORTACION[tipo]} (PDF)`
+  const excel = tipo === 'solicitudes' || tipo === 'indicadores' || tipo === 'equipo'
+  const nombre = formato === 'xlsx' && excel
+    ? `${NOMBRE_EXCEL[tipo]} (Excel)`
+    : formato === 'csv' && excel
+      ? `${TITULO_EXPORTACION[tipo]} para Excel (CSV)`
+      : `${TITULO_EXPORTACION[tipo]} (PDF)`
   const cuenta = typeof detalle.personas === 'number'
     ? `${detalle.personas.toLocaleString('es-EC')} ${detalle.personas === 1 ? 'persona' : 'personas'}`
     : typeof detalle.filas === 'number'
@@ -184,17 +162,35 @@ export const siNo = (v: boolean) => (v ? 'Sí' : 'No')
 // ─── Detalle de solicitudes ─────────────────────────────────────────────────
 
 /** Columnas del detalle, en orden. Cada una está justificada en docs/E6_PRUEBAS_CRM.md. */
-export const COLUMNAS_SOLICITUDES = [
-  'Código', 'Recibida', 'Canal', 'Área', 'Servicio', 'Urgencia', 'Estado', 'Estado desde', 'Reservado', 'Titular',
-  'Primera respuesta', 'Primera respuesta (h hábiles)', 'Objetivo de primer contacto', 'Asignada', 'Cerrada',
-  'Resultado del cierre', 'Motivo de descarte', 'Tipo de contacto',
-] as const
+export const COLUMNAS_SOLICITUDES: ColumnaLibro[] = [
+  { titulo: 'Código', tipo: 'texto' },
+  { titulo: 'Recibida', tipo: 'fechaHora' },
+  { titulo: 'Canal', tipo: 'texto' },
+  { titulo: 'Área', tipo: 'texto' },
+  { titulo: 'Servicio', tipo: 'texto' },
+  { titulo: 'Urgencia', tipo: 'texto' },
+  { titulo: 'Estado', tipo: 'texto' },
+  { titulo: 'Estado desde', tipo: 'fechaHora' },
+  { titulo: 'Reservado', tipo: 'texto' },
+  { titulo: 'Titular', tipo: 'texto' },
+  { titulo: 'Primera respuesta', tipo: 'fechaHora' },
+  { titulo: 'Primera respuesta (horas hábiles)', tipo: 'duracion' },
+  { titulo: 'Objetivo de primer contacto', tipo: 'texto' },
+  { titulo: 'Asignada', tipo: 'fechaHora' },
+  { titulo: 'Cerrada', tipo: 'fechaHora' },
+  { titulo: 'Resultado del cierre', tipo: 'texto' },
+  { titulo: 'Motivo de descarte', tipo: 'texto' },
+  { titulo: 'Tipo de contacto', tipo: 'texto' },
+]
+
+/** Libro del detalle: una fila por solicitud (las fechas van como instantes ISO; el libro las pasa a Guayaquil). */
+export function libroSolicitudes(cab: CabeceraLibro, filas: ValorCelda[][]): DefinicionLibro {
+  return { hoja: 'Solicitudes', titulo: cab.titulo, meta: metaDe(cab), columnas: COLUMNAS_SOLICITUDES, filas }
+}
 
 // ─── Indicadores ────────────────────────────────────────────────────────────
 
-export const COLUMNAS_INDICADORES = ['Sección', 'Indicador', 'Período', 'Período anterior'] as const
-
-/** Cifras de un período, tal como las calculan las pestañas (null = sin datos). */
+/** Cifras de un período, tal como las calculan las pestañas (null = sin datos). Porcentajes de 0 a 100. */
 export type IndicadoresPeriodo = {
   recibidas: number
   con_propuesta: number
@@ -213,36 +209,111 @@ export type IndicadoresPeriodo = {
   descartes: number
 }
 
-const INDICADORES: { seccion: string; nombre: string; clave: keyof IndicadoresPeriodo }[] = [
-  { seccion: 'Resumen', nombre: 'Solicitudes recibidas', clave: 'recibidas' },
-  { seccion: 'Resumen', nombre: 'Con propuesta enviada', clave: 'con_propuesta' },
-  { seccion: 'Resumen', nombre: 'Contratadas', clave: 'contratadas' },
-  { seccion: 'Resumen', nombre: 'Conversión (%)', clave: 'conversion' },
-  { seccion: 'Resumen', nombre: 'Primer contacto a tiempo (%)', clave: 'a_tiempo' },
-  { seccion: 'Atención', nombre: 'Citas atendidas', clave: 'citas_atendidas' },
-  { seccion: 'Atención', nombre: 'Citas en que el cliente no asistió', clave: 'citas_no_asistio' },
-  { seccion: 'Atención', nombre: 'Asistencia a citas (%)', clave: 'asistencia' },
-  { seccion: 'Atención', nombre: 'Tiempo habitual de primera respuesta (h hábiles)', clave: 'primera_respuesta_h' },
-  { seccion: 'Atención', nombre: 'Tiempo habitual de asignación (h)', clave: 'asignacion_h' },
-  { seccion: 'Seguimiento', nombre: 'Tareas vencidas sin completar', clave: 'tareas_vencidas' },
-  { seccion: 'Seguimiento', nombre: 'Tareas completadas tarde', clave: 'tareas_tarde' },
-  { seccion: 'Seguimiento', nombre: 'Plazos jurídicos vencidos', clave: 'plazos_vencidos' },
-  { seccion: 'Seguimiento', nombre: 'Casos cerrados', clave: 'cierres' },
-  { seccion: 'Seguimiento', nombre: 'Solicitudes descartadas', clave: 'descartes' },
+type Unidad = 'cantidad' | 'porcentaje' | 'horas'
+
+const SECCIONES: { seccion: string; indicadores: { nombre: string; clave: keyof IndicadoresPeriodo; unidad: Unidad }[] }[] = [
+  {
+    seccion: 'Resumen',
+    indicadores: [
+      { nombre: 'Solicitudes recibidas', clave: 'recibidas', unidad: 'cantidad' },
+      { nombre: 'Con propuesta enviada', clave: 'con_propuesta', unidad: 'cantidad' },
+      { nombre: 'Contratadas', clave: 'contratadas', unidad: 'cantidad' },
+      { nombre: 'Conversión', clave: 'conversion', unidad: 'porcentaje' },
+      { nombre: 'Primer contacto a tiempo', clave: 'a_tiempo', unidad: 'porcentaje' },
+    ],
+  },
+  {
+    seccion: 'Atención',
+    indicadores: [
+      { nombre: 'Citas atendidas', clave: 'citas_atendidas', unidad: 'cantidad' },
+      { nombre: 'Citas en que el cliente no asistió', clave: 'citas_no_asistio', unidad: 'cantidad' },
+      { nombre: 'Asistencia a citas', clave: 'asistencia', unidad: 'porcentaje' },
+      { nombre: 'Tiempo habitual de primera respuesta (horas hábiles)', clave: 'primera_respuesta_h', unidad: 'horas' },
+      { nombre: 'Tiempo habitual de asignación (horas)', clave: 'asignacion_h', unidad: 'horas' },
+    ],
+  },
+  {
+    seccion: 'Seguimiento',
+    indicadores: [
+      { nombre: 'Tareas vencidas sin completar', clave: 'tareas_vencidas', unidad: 'cantidad' },
+      { nombre: 'Tareas completadas tarde', clave: 'tareas_tarde', unidad: 'cantidad' },
+      { nombre: 'Plazos jurídicos vencidos', clave: 'plazos_vencidos', unidad: 'cantidad' },
+      { nombre: 'Casos cerrados', clave: 'cierres', unidad: 'cantidad' },
+      { nombre: 'Solicitudes descartadas', clave: 'descartes', unidad: 'cantidad' },
+    ],
+  },
 ]
 
-/** Una fila por cifra: Sección, Indicador, Período, Período anterior (vacío si no hay datos). */
-export function filasIndicadores(actual: IndicadoresPeriodo, anterior: IndicadoresPeriodo): (string | number)[][] {
-  const v = (n: number | null) => (n === null ? '' : Math.round(n * 100) / 100)
-  return INDICADORES.map((i) => [i.seccion, i.nombre, v(actual[i.clave]), v(anterior[i.clave])])
+export const COLUMNAS_INDICADORES: ColumnaLibro[] = [
+  { titulo: 'Indicador', tipo: 'texto' },
+  { titulo: 'Período', tipo: 'entero' },
+  { titulo: 'Período anterior', tipo: 'entero' },
+  { titulo: 'Diferencia', tipo: 'entero', signo: true },
+]
+
+const redondear2 = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * Regla única para los tiempos de las exportaciones (PDF y Excel): un tiempo mayor que 0 y menor que un minuto
+ * cuenta como 1 minuto; cualquier otro se redondea al minuto. Devuelve minutos enteros.
+ */
+export function minutosRedondeados(horas: number): number {
+  const minutos = horas * 60
+  if (minutos > 0 && minutos < 1) return 1
+  return Math.round(minutos)
+}
+
+/** Horas con la regla de `minutosRedondeados` (el libro las guarda como [h]:mm). */
+export const horasAlMinuto = (horas: number) => minutosRedondeados(horas) / 60
+
+/** Valor según la unidad: porcentajes como fracción (40 → 0,4); horas redondeadas al minuto (el libro las guarda como [h]:mm). */
+function valorIndicador(n: number | null, unidad: Unidad): number | null {
+  if (n === null) return null
+  if (unidad === 'porcentaje') return n / 100
+  if (unidad === 'horas') return horasAlMinuto(n)
+  return n
+}
+
+const TIPO_UNIDAD = { cantidad: 'entero', porcentaje: 'porcentaje', horas: 'duracion' } as const
+
+/** Filas del libro de indicadores: una fila de sección y debajo sus indicadores (Indicador, Período, Anterior, Diferencia). */
+export function filasIndicadores(actual: IndicadoresPeriodo, anterior: IndicadoresPeriodo): FilaLibro[] {
+  const filas: FilaLibro[] = []
+  for (const s of SECCIONES) {
+    filas.push({ seccion: s.seccion })
+    for (const i of s.indicadores) {
+      const tipo = TIPO_UNIDAD[i.unidad]
+      const a = valorIndicador(actual[i.clave], i.unidad)
+      const b = valorIndicador(anterior[i.clave], i.unidad)
+      const dif = a === null || b === null ? null : i.unidad === 'porcentaje' ? Math.round((a - b) * 100) / 100 : i.unidad === 'horas' ? Math.round((a - b) * 60) / 60 : redondear2(a - b)
+      filas.push([i.nombre, { valor: a, tipo }, { valor: b, tipo }, { valor: dif, tipo }])
+    }
+  }
+  return filas
+}
+
+/** Cuántas cifras trae el libro de indicadores (sin contar las filas de sección). */
+export const TOTAL_INDICADORES = SECCIONES.reduce((s, x) => s + x.indicadores.length, 0)
+
+export function libroIndicadores(cab: CabeceraLibro, actual: IndicadoresPeriodo, anterior: IndicadoresPeriodo): DefinicionLibro {
+  return { hoja: 'Indicadores', titulo: cab.titulo, meta: metaDe(cab), columnas: COLUMNAS_INDICADORES, filas: filasIndicadores(actual, anterior) }
 }
 
 // ─── Equipo ─────────────────────────────────────────────────────────────────
 
-export const COLUMNAS_EQUIPO = [
-  'Persona', 'Rol', 'Asignados', 'Cerrados', 'Activos hoy', 'Capacidad', 'Ocupación (%)', 'Citas atendidas',
-  'Citas concluidas', 'Tareas vencidas', 'Materia principal',
-] as const
+export const COLUMNAS_EQUIPO: ColumnaLibro[] = [
+  { titulo: 'Persona', tipo: 'texto' },
+  { titulo: 'Rol', tipo: 'texto' },
+  { titulo: 'Asignados', tipo: 'entero' },
+  { titulo: 'Cerrados', tipo: 'entero' },
+  { titulo: 'Activos hoy', tipo: 'entero' },
+  { titulo: 'Capacidad', tipo: 'entero' },
+  { titulo: 'Ocupación', tipo: 'porcentaje' },
+  { titulo: 'Citas atendidas', tipo: 'entero' },
+  { titulo: 'Citas concluidas', tipo: 'entero' },
+  { titulo: 'Tareas vencidas', tipo: 'entero' },
+  { titulo: 'Materia principal', tipo: 'texto' },
+]
 
 export type FilaEquipoExportar = {
   nombre: string
@@ -260,12 +331,34 @@ export type FilaEquipoExportar = {
 /** Ocupación en % (activos / capacidad); null sin límite. */
 export const ocupacionPct = (activos: number, capacidad: number | null) => (capacidad && capacidad > 0 ? Math.round((activos / capacidad) * 100) : null)
 
-/** Filas del CSV del equipo, por nombre. Capacidad y ocupación vacías si no hay límite. */
-export function filasEquipo(filas: FilaEquipoExportar[], etiquetaRol: (rol: string) => string): (string | number)[][] {
-  return [...filas]
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-    .map((f) => [
-      f.nombre, etiquetaRol(f.rol), f.asignados, f.cerrados, f.activos, f.capacidad ?? '', ocupacionPct(f.activos, f.capacidad) ?? '',
-      f.citasAtendidas, f.citasConcluidas, f.tareasVencidas, f.materia ?? '',
-    ])
+const SIN_LIMITE = 'Sin límite'
+
+/**
+ * Libro del equipo, por nombre, con fila Total. Capacidad y ocupación dicen «Sin límite» cuando no hay; en el
+ * Total, la ocupación es la del equipo (solo quien tiene capacidad definida).
+ */
+export function libroEquipo(cab: CabeceraLibro, filas: FilaEquipoExportar[], etiquetaRol: (rol: string) => string): DefinicionLibro {
+  const orden = [...filas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const suma = (k: 'asignados' | 'cerrados' | 'activos' | 'citasAtendidas' | 'citasConcluidas' | 'tareasVencidas') => filas.reduce((s, f) => s + f[k], 0)
+  const conLimite = filas.filter((f) => f.capacidad !== null && f.capacidad > 0)
+  const capacidad = conLimite.reduce((s, f) => s + (f.capacidad ?? 0), 0)
+  const activosConLimite = conLimite.reduce((s, f) => s + f.activos, 0)
+  return {
+    hoja: 'Equipo',
+    titulo: cab.titulo,
+    meta: metaDe(cab),
+    columnas: COLUMNAS_EQUIPO,
+    filas: orden.map((f) => {
+      const oc = ocupacionPct(f.activos, f.capacidad)
+      return [
+        f.nombre, etiquetaRol(f.rol), f.asignados, f.cerrados, f.activos, f.capacidad && f.capacidad > 0 ? f.capacidad : SIN_LIMITE,
+        oc === null ? SIN_LIMITE : oc / 100, f.citasAtendidas, f.citasConcluidas, f.tareasVencidas, f.materia ?? '',
+      ]
+    }),
+    filaTotal: [
+      'Total', '', suma('asignados'), suma('cerrados'), suma('activos'), capacidad > 0 ? capacidad : SIN_LIMITE,
+      capacidad > 0 ? Math.round((activosConLimite / capacidad) * 100) / 100 : SIN_LIMITE,
+      suma('citasAtendidas'), suma('citasConcluidas'), suma('tareasVencidas'), '',
+    ],
+  }
 }

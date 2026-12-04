@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { DatosGestion } from '@/lib/crm/exportar'
 import type { FilaEquipo, DatosPersona } from '@/lib/crm/reportes-equipo'
 import { ROL_LABEL, type Rol } from '@/lib/crm/roles'
-import { compararPdf, ocupacionPct } from '@/lib/crm/exportar-vista'
+import { compararPdf, horasAlMinuto, ocupacionPct } from '@/lib/crm/exportar-vista'
 import { duracionHabitual, fechaCortaReporte, ocupacionEquipo, porcentaje, type PeriodoResuelto } from '@/lib/crm/reportes-vista'
 
 // Plantillas del PDF (página /admin/crm/reportes/imprimir): Server Components con estilos propios para papel,
@@ -17,6 +17,9 @@ const num = (n: number) => n.toLocaleString('es-EC')
 const pct = (n: number | null) => (n === null ? 'Sin datos' : `${n} %`)
 const rolTexto = (rol: string) => ROL_LABEL[rol as Rol] ?? rol
 
+/** Tiempos con la regla única de las exportaciones (minutosRedondeados). */
+const horasAlMinutoONull = (h: number | null) => (h === null ? null : horasAlMinuto(h))
+
 export const PIE_CONFIDENCIAL = 'Confidencial. Uso interno del despacho.'
 
 /**
@@ -24,6 +27,8 @@ export const PIE_CONFIDENCIAL = 'Confidencial. Uso interno del despacho.'
  * «Página N de M»), nunca en un elemento fijo que pueda tapar la última línea. Donde el navegador no dibuja esos
  * márgenes, el texto confidencial sale una sola vez al final del documento (`.imp-pie-final`); BarraImpresion
  * marca `<html data-margenes="si">` cuando sí los dibuja y entonces ese párrafo se oculta al imprimir.
+ * Los tres márgenes de arriba se declaran vacíos: así Chrome no dibuja su encabezado (fecha y título de la
+ * pestaña) aunque la casilla «Encabezados y pies de página» esté marcada.
  */
 export function estilosImpresion(orientacion: 'portrait' | 'landscape'): string {
   const ancho = orientacion === 'portrait' ? '210mm' : '297mm'
@@ -31,6 +36,9 @@ export function estilosImpresion(orientacion: 'portrait' | 'landscape'): string 
 @page {
   size: A4 ${orientacion};
   margin: 14mm 14mm 16mm 14mm;
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
   @bottom-left { content: "${PIE_CONFIDENCIAL}"; font-family: var(--font-montserrat), sans-serif; font-size: 7.5pt; color: #5B667A; }
   @bottom-right { content: "Página " counter(page) " de " counter(pages); font-family: var(--font-montserrat), sans-serif; font-size: 7.5pt; color: #5B667A; }
 }
@@ -209,8 +217,8 @@ export function PdfGestion({ d, periodo, resaltar }: { d: DatosGestion; periodo:
   ]
   const filasAtencion: { nombre: string; actual: string; anterior: string }[] = [
     { nombre: 'Citas atendidas', actual: num(ia.citas_atendidas), anterior: num(ib.citas_atendidas) },
-    { nombre: 'Tiempo habitual de primera respuesta', actual: duracionHabitual(ia.primera_respuesta_h), anterior: duracionHabitual(ib.primera_respuesta_h) },
-    { nombre: 'Tiempo habitual de asignación', actual: duracionHabitual(ia.asignacion_h), anterior: duracionHabitual(ib.asignacion_h) },
+    { nombre: 'Tiempo habitual de primera respuesta', actual: duracionHabitual(horasAlMinutoONull(ia.primera_respuesta_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.primera_respuesta_h)) },
+    { nombre: 'Tiempo habitual de asignación', actual: duracionHabitual(horasAlMinutoONull(ia.asignacion_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.asignacion_h)) },
     { nombre: 'Tareas vencidas sin completar', actual: num(ia.tareas_vencidas), anterior: num(ib.tareas_vencidas) },
     { nombre: 'Casos cerrados', actual: num(ia.cierres), anterior: num(ib.cierres) },
     { nombre: 'Solicitudes descartadas', actual: num(ia.descartes), anterior: num(ib.descartes) },

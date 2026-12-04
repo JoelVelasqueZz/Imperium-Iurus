@@ -106,13 +106,13 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
   const consulta = new URLSearchParams(Object.entries(params).filter(([k]) => k !== 'tab' && k !== 'orden')).toString()
   const opcionesExportar: OpcionExportar[] = enEquipo
     ? [
-      { clave: 'equipo-pdf', formato: 'pdf', titulo: 'Reporte del equipo (PDF)', descripcion: 'Rendimiento por persona del período, para presentar', href: `${RUTA}/imprimir?tipo=equipo&${consulta}` },
-      { clave: 'equipo-csv', formato: 'csv', titulo: 'Equipo para Excel (CSV)', descripcion: 'Una fila por persona', href: `/api/admin/crm/exportar?tipo=equipo&${consulta}` },
+      { clave: 'equipo-pdf', formato: 'pdf', titulo: 'Reporte del equipo', href: `${RUTA}/imprimir?tipo=equipo&${consulta}` },
+      { clave: 'equipo-xlsx', formato: 'xlsx', titulo: 'Equipo', href: `/api/admin/crm/exportar?tipo=equipo&${consulta}` },
     ]
     : [
-      { clave: 'gestion-pdf', formato: 'pdf', titulo: 'Reporte de gestión (PDF)', descripcion: 'Gráficos y cifras del período, para presentar', href: `${RUTA}/imprimir?tipo=gestion&${consulta}` },
-      { clave: 'indicadores-csv', formato: 'csv', titulo: 'Indicadores para Excel (CSV)', descripcion: 'Una fila por cifra, con el período anterior', href: `/api/admin/crm/exportar?tipo=indicadores&${consulta}` },
-      { clave: 'solicitudes-csv', formato: 'csv', titulo: 'Detalle de solicitudes para Excel (CSV)', descripcion: 'Una fila por solicitud', href: `/api/admin/crm/exportar?tipo=solicitudes&${consulta}` },
+      { clave: 'gestion-pdf', formato: 'pdf', titulo: 'Reporte de gestión', href: `${RUTA}/imprimir?tipo=gestion&${consulta}` },
+      { clave: 'indicadores-xlsx', formato: 'xlsx', titulo: 'Indicadores', href: `/api/admin/crm/exportar?tipo=indicadores&${consulta}` },
+      { clave: 'solicitudes-xlsx', formato: 'xlsx', titulo: 'Detalle de solicitudes', href: `/api/admin/crm/exportar?tipo=solicitudes&${consulta}` },
     ]
   const resaltar = f ? mesesDelPeriodo(f.desde, f.hasta) : new Set<string>()
 

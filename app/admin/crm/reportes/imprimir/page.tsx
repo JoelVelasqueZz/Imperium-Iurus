@@ -46,7 +46,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
  *
  * R-54: cada vez que se genera queda en la bitácora (formato pdf, tipo, filtros y filas o personas, NUNCA los
  * datos). Si no se puede registrar, se muestra un error en lugar del reporte. Si el período supera el tope, se
- * muestra el mismo mensaje que el CSV y no se registra nada.
+ * muestra el mismo mensaje que el libro de Excel y no se registra nada.
  */
 export default async function ImprimirReportePage({ searchParams }: { searchParams: Promise<ParamsReporte> }) {
   const personal = await personalDePagina(ACCIONES['exportar.csv'])

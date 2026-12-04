@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { ETIQUETA_ESTADO } from '@/lib/crm/estados'
 import { ETIQUETA_ESTADO_CITA, ETIQUETA_ORIGEN_CANCELACION } from '@/lib/crm/citas'
-import { fechaCsv, lineaExportacion } from '@/lib/crm/exportar-vista'
+import { fechaDmy, lineaExportacion } from '@/lib/crm/exportar-vista'
 
 type Valores = Record<string, unknown> | null | undefined
 
@@ -128,7 +128,7 @@ export function lineasDetalle(detalle: Valores, nombres: Map<string, string>): s
   if (typeof detalle.formato === 'string') {
     const salida = [lineaExportacion(detalle)]
     const f = detalle.filtros as { desde?: unknown; hasta?: unknown } | undefined
-    if (f && typeof f.desde === 'string' && typeof f.hasta === 'string') salida.push(`Período: ${fechaCsv(f.desde)} a ${fechaCsv(f.hasta)}`)
+    if (f && typeof f.desde === 'string' && typeof f.hasta === 'string') salida.push(`Período: ${fechaDmy(f.desde)} a ${fechaDmy(f.hasta)}`)
     return salida
   }
   const salida: string[] = []
