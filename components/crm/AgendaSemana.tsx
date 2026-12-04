@@ -37,7 +37,8 @@ export default function AgendaSemana({
     <div className="space-y-4">
       <SinAbogadoResumen citas={sinAbogado} sel={sel} onSel={setSel} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      {/* En escritorio el panel tiene ancho fijo: la lista no cambia de ancho al elegir otra cita. */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           {!hayCitas && (
             <p className="border border-border bg-card-bg px-4 py-6 text-center font-montserrat text-xs text-text-muted">No hay citas esta semana.</p>
@@ -65,7 +66,7 @@ export default function AgendaSemana({
           ))}
         </div>
 
-        <aside aria-label="Cita seleccionada" className="h-fit space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-4">
+        <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-6">
           {seleccionada ? (
             <div aria-live="polite" className="space-y-1 font-montserrat text-xs">
               <p className="text-[10px] font-medium uppercase tracking-widest text-gold/80">Cita seleccionada</p>
@@ -73,7 +74,7 @@ export default function AgendaSemana({
               <p className="whitespace-nowrap text-gold">{rangoHora(seleccionada)}</p>
               <p className="break-words text-text-light">
                 {seleccionada.nombre}
-                {(mostrarAbogado || !seleccionada.abogado) && <span className="text-text-muted"> · {seleccionada.abogado ?? 'Sin abogado'}</span>}
+                {(mostrarAbogado || !seleccionada.abogado) && <span className="text-text-muted">, {seleccionada.abogado ?? 'Sin abogado'}</span>}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
                 <EstadoCita estado={seleccionada.estado} etiqueta={seleccionada.estado_etiqueta} />

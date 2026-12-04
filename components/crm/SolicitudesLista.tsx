@@ -51,7 +51,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
   const columnas: Columna<FilaSolicitud>[] = [
     {
       clave: 'codigo', titulo: 'Código', ancho: '11%',
-      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="ml-2 text-[10px] text-gold">· reservada</span>}</>,
+      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="ml-2 text-[10px] text-gold">(reservada)</span>}</>,
       texto: (f) => f.codigo + (f.reserva_reforzada ? ' (reserva reforzada)' : ''),
     },
     { clave: 'contacto', titulo: 'Contacto', ancho: '24%', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
@@ -59,7 +59,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
     { clave: 'urgencia', titulo: 'Urgencia', ancho: '12%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     {
       clave: 'area', titulo: 'Área', ancho: '19%',
-      render: (f) => <>{f.area ?? '—'}{f.requiere_validacion && <span className="ml-2 text-[10px] text-text-muted/80">· por validar</span>}</>,
+      render: (f) => <>{f.area ?? '—'}{f.requiere_validacion && <span className="ml-2 text-[10px] text-text-muted/80">(por validar)</span>}</>,
       texto: (f) => f.area ?? '',
     },
     { clave: 'recibida', titulo: 'Recibida', ancho: '12%', render: (f) => formatoFecha(f.fecha_recepcion) },
@@ -71,7 +71,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
       endpoint="/api/admin/crm/solicitudes"
       columnas={columnas}
       idDe={(f) => f.id}
-      etiquetaSeleccion={(f) => `${f.codigo} · ${f.contacto ?? 'sin contacto'}`}
+      etiquetaSeleccion={(f) => `${f.codigo}, ${f.contacto ?? 'sin contacto'}`}
       singular="solicitud"
       femenino
       plural="solicitudes"

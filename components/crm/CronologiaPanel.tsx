@@ -209,18 +209,18 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
               >
                 <p className="text-text-light">
                   <span className="text-gold">{TIPO[a.tipo] ?? a.tipo}</span>
-                  {a.canal ? ` · ${CANAL[a.canal] ?? a.canal}` : ''}
-                  {a.es_juridica ? ' · Jurídica' : ''}
-                  {esTarea && a.estado_tarea ? ` · ${ESTADO_TAREA[a.estado_tarea] ?? a.estado_tarea}` : ''}
-                  {a.es_plazo_juridico ? (a.plazo_verificado_at ? ' · Plazo verificado' : ' · Plazo por verificar') : ''}
+                  {a.canal ? `, ${CANAL[a.canal] ?? a.canal}` : ''}
+                  {a.es_juridica ? ', jurídica' : ''}
+                  {esTarea && a.estado_tarea ? `, ${(ESTADO_TAREA[a.estado_tarea] ?? a.estado_tarea).toLowerCase()}` : ''}
+                  {a.es_plazo_juridico ? (a.plazo_verificado_at ? ', plazo verificado' : ', plazo por verificar') : ''}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-text-light/90">{a.descripcion}</p>
                 {a.resultado && <p className="mt-1 text-text-muted">Resultado: {a.resultado}</p>}
                 <p className="mt-1 text-text-muted">
-                  {formatoFechaHora(a.created_at)} · {a.autor ?? 'Automático'}
-                  {esTarea && a.responsable ? ` · Responsable: ${a.responsable}` : ''}
-                  {esTarea && a.vence_at ? ` · Vence: ${formatoFechaHora(a.vence_at)}` : ''}
-                  {a.verificado_por ? ` · Verificó: ${a.verificado_por}` : ''}
+                  {formatoFechaHora(a.created_at)}, {a.autor ?? 'Automático'}
+                  {esTarea && a.responsable ? `. Responsable: ${a.responsable}` : ''}
+                  {esTarea && a.vence_at ? `. Vence: ${formatoFechaHora(a.vence_at)}` : ''}
+                  {a.verificado_por ? `. Verificó: ${a.verificado_por}` : ''}
                 </p>
               </li>
             )

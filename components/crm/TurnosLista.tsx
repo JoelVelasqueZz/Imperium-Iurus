@@ -53,7 +53,7 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
       endpoint="/api/admin/crm/turnos"
       columnas={columnas}
       idDe={(t) => t.id}
-      etiquetaSeleccion={(t) => `${t.persona} · ${TIPO[t.tipo] ?? t.tipo} · ${formatoFechaHora(t.desde)}`}
+      etiquetaSeleccion={(t) => `${t.persona}, ${TIPO[t.tipo] ?? t.tipo}, ${formatoFechaHora(t.desde)}`}
       singular="turno"
       plural="turnos"
       filtros={filtros}

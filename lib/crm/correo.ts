@@ -19,7 +19,7 @@ const escapar = (t: string) =>
 function html(titulo: string, enlace: string): string {
   return `<!doctype html><html lang="es"><body style="margin:0;background:#0a1220;font-family:Arial,sans-serif;color:#e8e2d4">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#c9a227">CRM · Imperium Iuris</p>
+<p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#c9a227">CRM Imperium Iuris</p>
 <h1 style="margin:16px 0 8px;font-size:18px;color:#e8e2d4">${escapar(titulo)}</h1>
 <p style="margin:0 0 24px;font-size:13px;color:#9aa3b2">Abre el CRM para ver el detalle.</p>
 <a href="${escapar(enlace)}" style="display:inline-block;padding:10px 20px;background:#c9a227;color:#0a1220;text-decoration:none;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Abrir el CRM</a>

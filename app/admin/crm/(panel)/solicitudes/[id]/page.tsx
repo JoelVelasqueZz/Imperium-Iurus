@@ -290,7 +290,7 @@ export default async function SolicitudPage({
                       {h.estado_anterior ? `${ETIQUETA_ESTADO[h.estado_anterior as Estado] ?? h.estado_anterior} → ` : 'Creada como '}
                       <span className="text-gold">{ETIQUETA_ESTADO[h.estado_nuevo as Estado] ?? h.estado_nuevo}</span>
                     </p>
-                    <p className="mt-1 text-text-muted">{formatoFechaHora(h.created_at)} · {h.usuario ?? 'Automático'}{h.motivo ? ` · ${h.motivo}` : ''}</p>
+                    <p className="mt-1 text-text-muted">{formatoFechaHora(h.created_at)}, {h.usuario ?? 'Automático'}{h.motivo ? `. Motivo: ${h.motivo}` : ''}</p>
                   </li>
                 ))}
               </ul>
@@ -303,8 +303,8 @@ export default async function SolicitudPage({
               <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
                 {registro.map((r) => (
                   <li key={r.id} className="px-5 py-3 font-montserrat text-xs">
-                    <p className="text-text-light">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? ` · ${r.resumen}` : ''}</p>
-                    <p className="mt-1 text-text-muted">{formatoFechaHora(r.created_at)} · {r.usuario ?? 'Automático'}{r.motivo ? ` · ${r.motivo}` : ''}</p>
+                    <p className="text-text-light">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? `: ${r.resumen}` : ''}</p>
+                    <p className="mt-1 text-text-muted">{formatoFechaHora(r.created_at)}, {r.usuario ?? 'Automático'}{r.motivo ? `. Motivo: ${r.motivo}` : ''}</p>
                   </li>
                 ))}
               </ul>

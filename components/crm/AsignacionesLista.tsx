@@ -39,7 +39,7 @@ export default function AsignacionesLista() {
   const columnas: Columna<FilaAsignacion>[] = [
     { clave: 'codigo', titulo: 'Código', ancho: '12%', render: (f) => f.codigo },
     { clave: 'rol', titulo: 'Rol', ancho: '12%', render: (f) => ROL[f.rol] ?? f.rol },
-    { clave: 'area', titulo: 'Área y servicio', ancho: '26%', render: (f) => [f.area, f.servicio].filter(Boolean).join(' · ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(' · ') },
+    { clave: 'area', titulo: 'Área y servicio', ancho: '26%', render: (f) => [f.area, f.servicio].filter(Boolean).join(', ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(', ') },
     { clave: 'urgencia', titulo: 'Urgencia', ancho: '12%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     { clave: 'descripcion', titulo: 'Descripción', ancho: '28%', render: (f) => f.descripcion, texto: (f) => f.descripcion },
     { clave: 'aprobada', titulo: 'Aprobada', ancho: '10%', render: (f) => (f.aprobada_at ? formatoFecha(f.aprobada_at) : '—') },
@@ -76,7 +76,7 @@ export default function AsignacionesLista() {
       endpoint="/api/admin/crm/asignaciones"
       columnas={columnas}
       idDe={(f) => f.equipo_id}
-      etiquetaSeleccion={(f) => `${f.codigo} · ${ROL[f.rol] ?? f.rol}`}
+      etiquetaSeleccion={(f) => `${f.codigo}, ${ROL[f.rol] ?? f.rol}`}
       singular="asignación"
       femenino
       plural="asignaciones"

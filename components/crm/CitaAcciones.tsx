@@ -22,6 +22,15 @@ export type CitaAccionable = {
   caso_visible?: boolean
   /** Puede marcar el resultado. Omitido = igual que `gestionable`. Con `gestionable` falso solo se ofrece esa acción. */
   marcable?: boolean
+  /** Motivo de la cancelación (el panel de la agenda lo muestra en las citas que ya no están activas). */
+  motivo_cancelacion?: string | null
+}
+
+/** Texto del recuadro de una cita que ya no admite acciones. */
+const CITA_CERRADA: Record<string, string> = {
+  cancelada: 'Cita cancelada. No admite cambios.',
+  atendida: 'Cita atendida.',
+  no_asistio: 'El cliente no asistió.',
 }
 
 type Panel = 'cancelar' | 'marcar' | null
@@ -46,7 +55,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
   onCambio?: () => void
   /** `false` dentro del propio caso (el enlace llevaría a la misma página). */
   verCaso?: boolean
-  /** `en-linea` (pestaña del caso): botones en fila. `panel` (agenda): columna con ayudas y «Cancelar cita» aparte. */
+  /** `en-linea` (pestaña del caso): botones en fila. `panel` (agenda): columna solo con las acciones posibles y «Cancelar cita» aparte. */
   layout?: 'en-linea' | 'panel'
 }) {
   const router = useRouter()
@@ -157,47 +166,56 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
 
   if (layout === 'panel') {
     if (!cita) return franjaExito
-    const sinPermiso = !cita.gestionable ? 'No tienes permiso para gestionar esta cita.' : !activa ? 'Esta cita ya no está activa.' : null
-    const ayuda = (t: string | null) => (t ? <p className="font-montserrat text-[11px] leading-snug text-text-muted">{t}</p> : null)
-    const ayudaConfirmar = sinPermiso ?? (cita.estado !== 'pendiente' ? 'La cita ya está confirmada.' : null)
-    const ayudaMarcar = (!activa ? 'Esta cita ya no está activa.' : null) ?? (!cita.ya_paso ? 'Disponible cuando haya pasado la hora de la cita.' : null)
+    // Cancelada, atendida o no asistió: ningún botón, un solo recuadro con el estado (y el motivo, si hay).
+    if (!activa) {
+      return (
+        <div className="space-y-4">
+          {franjaExito}
+          <div className="border border-[#1B2740] px-3 py-2.5 font-montserrat text-[13px] leading-snug text-[#9AA6BC]">
+            <p>{CITA_CERRADA[cita.estado] ?? 'Esta cita ya no admite cambios.'}</p>
+            {cita.motivo_cancelacion && <p className="truncate" title={`Motivo: ${cita.motivo_cancelacion}`}>Motivo: {cita.motivo_cancelacion}</p>}
+          </div>
+        </div>
+      )
+    }
+    // Solo las acciones que se pueden hacer (permiso, estado y, para marcar, que ya haya pasado la hora).
+    const verConfirmar = !soloMarcar && puede && cita.estado === 'pendiente'
+    const verReagendar = !soloMarcar && puede
+    const verMarcar = puedeMarcar && cita.ya_paso
+    const verCancelar = !soloMarcar && puede
     return (
       <div className="space-y-4">
         {franjaExito}
-        <div className="space-y-3">
-          {!soloMarcar && (<>
-          <div className="space-y-1">
-            <button type="button" disabled={!puede || cita.estado !== 'pendiente' || guardando}
-              onClick={() => enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
-              className={`${BOTON_BARRA} w-full`}>
-              Confirmar
-            </button>
-            {(!puede || cita.estado !== 'pendiente') && ayuda(ayudaConfirmar)}
+        {(verConfirmar || verReagendar || verMarcar) && (
+          <div className="space-y-3">
+            {verConfirmar && (
+              <button type="button" disabled={guardando}
+                onClick={() => enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
+                className={`${BOTON_BARRA} w-full`}>
+                Confirmar
+              </button>
+            )}
+            {verReagendar && (
+              <button type="button" onClick={() => router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={`${BOTON_BARRA} w-full`}>
+                {!cita.abogado ? 'Asignar abogado' : 'Reagendar'}
+              </button>
+            )}
+            {verMarcar && (
+              <button type="button" onClick={() => setPanel('marcar')} className={`${BOTON_BARRA} w-full`}>
+                Marcar resultado
+              </button>
+            )}
+            {panelMarcar}
           </div>
-          <div className="space-y-1">
-            <button type="button" disabled={!puede} onClick={() => router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={`${BOTON_BARRA} w-full`}>
-              {!cita.abogado ? 'Asignar abogado' : 'Reagendar'}
+        )}
+        {verCancelar && (
+          <div className="space-y-1 border-t border-border pt-4">
+            <button type="button" onClick={() => setPanel('cancelar')}
+              className="focus-gold w-full border border-red-500/60 px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-red-400 transition-colors hover:bg-red-950/40">
+              Cancelar cita
             </button>
-            {!puede && ayuda(sinPermiso)}
+            {panelCancelar}
           </div>
-          </>)}
-          <div className="space-y-1">
-            <button type="button" disabled={!puedeMarcar || !cita.ya_paso} onClick={() => setPanel('marcar')} className={`${BOTON_BARRA} w-full`}>
-              Marcar resultado
-            </button>
-            {(!puedeMarcar || !cita.ya_paso) && ayuda(!puedeMarcar ? sinPermiso : ayudaMarcar)}
-          </div>
-          {panelMarcar}
-        </div>
-        {!soloMarcar && (
-        <div className="space-y-1 border-t border-border pt-4">
-          <button type="button" disabled={!puede} onClick={() => setPanel('cancelar')}
-            className="focus-gold w-full border border-red-500/60 px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-red-400 transition-colors enabled:hover:bg-red-950/40 disabled:opacity-40">
-            Cancelar cita
-          </button>
-          {!puede && ayuda(sinPermiso)}
-          {panelCancelar}
-        </div>
         )}
       </div>
     )

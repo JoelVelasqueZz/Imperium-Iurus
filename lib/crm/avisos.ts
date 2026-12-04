@@ -236,7 +236,7 @@ export async function avisarCita(a: {
       tipo: a.evento,
       solicitudId: a.cita.solicitud_id,
       citaId: a.cita.id,
-      titulo: `${TITULO_CITA[a.evento]}: ${fechaCorta(a.cita.fecha, a.cita.hora)}${a.codigo ? ` · ${a.codigo}` : ''}`,
+      titulo: `${TITULO_CITA[a.evento]}: ${fechaCorta(a.cita.fecha, a.cita.hora)}${a.codigo ? ` (${a.codigo})` : ''}`,
       url: `/admin/crm/agenda?semana=${a.cita.fecha}`,
     }, a.actorPersonalId)
   } catch (e) {

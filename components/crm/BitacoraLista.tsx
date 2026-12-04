@@ -61,7 +61,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
       endpoint="/api/admin/crm/bitacora"
       columnas={columnas}
       idDe={(f) => String(f.id)}
-      etiquetaSeleccion={(f) => `${f.accion_etiqueta} · ${formatoFechaHora(f.created_at)}`}
+      etiquetaSeleccion={(f) => `${f.accion_etiqueta}, ${formatoFechaHora(f.created_at)}`}
       singular="registro"
       plural="registros"
       filtros={filtros}
@@ -80,7 +80,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
       panel={(fila) => {
         if (!fila || !verDetalle) return null
         return (
-          <PanelAccion titulo={`Detalle · ${fila.accion_etiqueta}`} etiquetaGuardar="Cerrar" ocultarCancelar onGuardar={() => setVerDetalle(false)} onCancelar={() => setVerDetalle(false)}>
+          <PanelAccion titulo={`Detalle: ${fila.accion_etiqueta}`} etiquetaGuardar="Cerrar" ocultarCancelar onGuardar={() => setVerDetalle(false)} onCancelar={() => setVerDetalle(false)}>
             <dl className="space-y-3 font-montserrat text-xs">
               <div>
                 <dt className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Cambios (antes → después)</dt>

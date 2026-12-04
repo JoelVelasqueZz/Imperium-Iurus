@@ -28,7 +28,7 @@ export default function SinAbogadoResumen({
     <details className="border border-border bg-card-bg">
       <summary className="focus-gold cursor-pointer px-4 py-3 font-montserrat text-xs text-text-light">
         <span className="text-gold">{citas.length} {citas.length === 1 ? 'reserva web sin abogado' : 'reservas web sin abogado'}</span>
-        <span className="text-text-muted"> · Selecciona una para asignarle abogado</span>
+        <span className="text-text-muted">. Selecciona una para asignarle abogado.</span>
       </summary>
       <div className="space-y-3 border-t border-border">
         <ul className="divide-y divide-border">

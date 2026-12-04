@@ -124,7 +124,7 @@ export default function AgendarCitaForm({
     <form onSubmit={(e) => { e.preventDefault(); if (dia && hora) void guardar(dia, hora) }} className="max-w-4xl space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="ac-abogado" className={CLASE_ETIQUETA}>1 · Abogado</label>
+          <label htmlFor="ac-abogado" className={CLASE_ETIQUETA}>1. Abogado</label>
           <select id="ac-abogado" value={abogado} onChange={(e) => { setAbogado(e.target.value); setDia(null); setHora(null) }} className={CLASE_INPUT}>
             {abogados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
           </select>
@@ -137,7 +137,7 @@ export default function AgendarCitaForm({
 
       {actual && (
         <p className="font-montserrat text-xs text-text-muted">
-          Fecha y hora actuales: <span className="text-text-light">{etiquetaDia(actual.fecha)} · {actual.hora}</span>
+          Fecha y hora actuales: <span className="text-text-light">{etiquetaDia(actual.fecha)}, {actual.hora}</span>
         </p>
       )}
 
@@ -155,7 +155,7 @@ export default function AgendarCitaForm({
       {disp?.configurado && (
         <>
           <fieldset>
-            <legend className={CLASE_ETIQUETA}>2 · Día</legend>
+            <legend className={CLASE_ETIQUETA}>2. Día</legend>
             <div className="mb-3 flex gap-2">
               <button type="button" className={BOTON_BARRA} disabled={desde <= hoy || cargando} onClick={() => { setDesde(sumar(desde, -VENTANA_DIAS) < hoy ? hoy : sumar(desde, -VENTANA_DIAS)); setDia(null); setHora(null) }}>← Anteriores</button>
               <button type="button" className={BOTON_BARRA} disabled={cargando} onClick={() => { setDesde(sumar(desde, VENTANA_DIAS)); setDia(null); setHora(null) }}>Siguientes →</button>
@@ -183,7 +183,7 @@ export default function AgendarCitaForm({
 
           {diaElegido && (
             <fieldset>
-              <legend className={CLASE_ETIQUETA}>3 · Hora</legend>
+              <legend className={CLASE_ETIQUETA}>3. Hora</legend>
               {diaElegido.horas.length === 0 ? (
                 <p className="font-montserrat text-xs text-text-muted">Ese día ya no tiene horas libres. Elige otro.</p>
               ) : (

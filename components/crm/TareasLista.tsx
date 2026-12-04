@@ -68,7 +68,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       parametrosFijos={verTodas ? undefined : { tareas: 'mias' }}
       columnas={columnas}
       idDe={(t) => t.id}
-      etiquetaSeleccion={(t) => `${t.codigo ? `${t.codigo} · ` : ''}${t.descripcion}`}
+      etiquetaSeleccion={(t) => `${t.codigo ? `${t.codigo}: ` : ''}${t.descripcion}`}
       singular="tarea"
       femenino
       plural="tareas"

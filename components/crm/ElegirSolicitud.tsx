@@ -44,7 +44,7 @@ export default function ElegirSolicitud({ prefijo }: { /** Se le añade el id de
           {filas.map((f) => (
             <li key={f.id}>
               <Link href={destino(f.id)} className="focus-gold block px-5 py-3 font-montserrat text-xs text-text-light hover:bg-white/5">
-                <span className="text-gold">{f.codigo}</span>{f.contacto ? ` · ${f.contacto}` : ''}{f.estado_etiqueta ? ` · ${f.estado_etiqueta}` : ''}
+                <span className="text-gold">{f.codigo}</span>{f.contacto ? `, ${f.contacto}` : ''}{f.estado_etiqueta ? `, ${f.estado_etiqueta}` : ''}
               </Link>
             </li>
           ))}

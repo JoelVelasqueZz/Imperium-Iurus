@@ -138,8 +138,8 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
                   <span className="min-w-0">
                     <span className="block text-sm text-text-light">{s.nombre}</span>
                     <span className="block text-text-muted">
-                      {GRUPO[s.grupo]} · Carga {s.carga}{s.capacidad !== null ? ` de ${s.capacidad}` : ' (sin límite)'}
-                      {s.misma_ciudad && ' · misma ciudad que el contacto'}
+                      {GRUPO[s.grupo]}, carga {s.carga}{s.capacidad !== null ? ` de ${s.capacidad}` : ' (sin límite)'}
+                      {s.misma_ciudad && ', misma ciudad que el contacto'}
                     </span>
                     {s.en_limite && <span className="block text-gold">En su límite de capacidad: aprobarla exigirá la autorización de Dirección con motivo.</span>}
                   </span>
@@ -159,7 +159,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
             <label htmlFor="otra" className={CLASE_ETIQUETA}>Persona</label>
             <select id="otra" value={personalId} onChange={(e) => setPersonalId(e.target.value)} className={CLASE_INPUT}>
               <option value="">{otras === null ? 'Cargando…' : 'Elige una persona'}</option>
-              {(otras ?? []).map((o) => <option key={o.id} value={o.id}>{o.nombres} {o.apellidos} · {o.rol}</option>)}
+              {(otras ?? []).map((o) => <option key={o.id} value={o.id}>{o.nombres} {o.apellidos} ({o.rol})</option>)}
             </select>
           </div>
         )}

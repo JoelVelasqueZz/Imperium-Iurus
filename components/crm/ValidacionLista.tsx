@@ -67,7 +67,7 @@ export default function ValidacionLista() {
       parametrosFijos={FIJOS}
       columnas={columnas}
       idDe={(f) => f.id}
-      etiquetaSeleccion={(f) => `${f.codigo} · ${f.contacto ?? 'sin contacto'}`}
+      etiquetaSeleccion={(f) => `${f.codigo}, ${f.contacto ?? 'sin contacto'}`}
       singular="envío"
       plural="envíos"
       buscador={{ placeholder: 'Buscar por código o por datos del contacto' }}

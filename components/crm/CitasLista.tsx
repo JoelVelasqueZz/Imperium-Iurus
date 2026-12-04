@@ -43,13 +43,13 @@ export default function CitasLista({ citas, vacio, mostrarCaso = false }: { cita
               className={`focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs outline-none ${activa ? 'bg-gold/10' : 'hover:bg-white/5'}`}
             >
               <p className="text-text-light">
-                <span className="text-gold">{formatoDia(c.fecha)} · {c.hora}</span>
-                {' · '}{c.abogado ?? 'Sin abogado'}
-                {mostrarCaso && c.codigo ? ` · ${c.codigo}` : ''}
+                <span className="text-gold">{formatoDia(c.fecha)}, {c.hora}</span>
+                {', '}{c.abogado ?? 'Sin abogado'}
+                {mostrarCaso && c.codigo ? `, ${c.codigo}` : ''}
               </p>
               <p className="mt-1 text-text-muted">
-                {c.estado_etiqueta}{c.nombre ? ` · ${c.nombre}` : ''}
-                {c.motivo_cancelacion ? ` · Motivo: ${c.motivo_cancelacion}` : ''}
+                {c.estado_etiqueta}{c.nombre ? `, ${c.nombre}` : ''}
+                {c.motivo_cancelacion ? `. Motivo: ${c.motivo_cancelacion}` : ''}
               </p>
             </li>
           )

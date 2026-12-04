@@ -48,6 +48,9 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
   return (
     <NombreUbicacionContext.Provider value={setNombreUbicacion}>
     <div className="flex min-h-screen bg-primary">
+      {/* Solo en el CRM: el hueco de la barra de desplazamiento queda reservado, así que aparezca o no la barra
+          no mueve el encabezado ni la lista. Se quita al salir del CRM (el elemento deja de existir). */}
+      <style>{'html { scrollbar-gutter: stable; }'}</style>
       <CrmNav items={items} contadores={contadores} mostrarPanelAdmin={mostrarPanelAdmin} abierto={abierto} onCerrar={cerrar} />
       <div className="min-w-0 flex-1 lg:ml-56">
         <CrmTopBar

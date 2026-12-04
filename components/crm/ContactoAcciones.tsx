@@ -202,7 +202,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
             {vinculados.map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-3 px-5 py-3 font-montserrat text-xs">
                 <Link href={`/admin/crm/contactos/${v.id}`} className="focus-gold min-w-0 flex-1 truncate text-text-light hover:text-gold">{v.nombre}</Link>
-                <span className="shrink-0 text-text-muted">{[v.cargo, v.es_representante_legal ? 'Representante legal' : null].filter(Boolean).join(' · ')}</span>
+                <span className="shrink-0 text-text-muted">{[v.cargo, v.es_representante_legal ? 'Representante legal' : null].filter(Boolean).join(', ')}</span>
                 {permisos.vincular && (
                   <button
                     type="button"

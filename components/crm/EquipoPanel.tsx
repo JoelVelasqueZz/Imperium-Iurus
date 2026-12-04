@@ -206,11 +206,11 @@ export default function EquipoPanel(p: Props) {
                 <li key={m.id} className={`px-5 py-3 font-montserrat text-xs ${abierto ? '' : 'opacity-60'}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm text-text-light">{m.nombre} <span className="text-text-muted">· {m.rol_etiqueta}</span></p>
+                      <p className="text-sm text-text-light">{m.nombre} <span className="text-text-muted">({m.rol_etiqueta})</span></p>
                       <p className="mt-0.5 text-text-muted">
                         {m.estado_etiqueta}
-                        {m.carga !== null && <> · Carga {m.carga}{m.capacidad !== null ? ` de ${m.capacidad}` : ' (sin límite)'}</>}
-                        {enLimite && abierto && <span className="text-gold"> · en su límite</span>}
+                        {m.carga !== null && <>, carga {m.carga}{m.capacidad !== null ? ` de ${m.capacidad}` : ' (sin límite)'}</>}
+                        {enLimite && abierto && <span className="text-gold">, en su límite</span>}
                       </p>
                       {m.funciones && <p className="mt-0.5 text-text-muted">Funciones: {m.funciones}</p>}
                       {m.supera_capacidad && <p className="mt-0.5 text-gold">Autorizado sobre su capacidad: {m.motivo_supera_capacidad}</p>}

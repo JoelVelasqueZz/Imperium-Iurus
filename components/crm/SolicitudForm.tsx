@@ -142,7 +142,7 @@ export default function SolicitudForm({
         <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
           {editar ? `Editar ${inicial?.codigo ?? 'solicitud'}` : 'Nueva solicitud'}
         </h1>
-        {!editar && <p className="mt-2 font-montserrat text-xs text-text-muted">Paso {paso} de 2 · {paso === 1 ? 'Contacto' : 'Datos del pedido'}</p>}
+        {!editar && <p className="mt-2 font-montserrat text-xs text-text-muted">Paso {paso} de 2: {paso === 1 ? 'Contacto' : 'Datos del pedido'}</p>}
       </div>
 
       {/* ── Paso 1: contacto ─────────────────────────────────────────────── */}

@@ -76,7 +76,7 @@ export default async function ContactoPage({
           {c.identificacion ? (
             <>
               {c.tipo_identificacion} {c.identificacion}
-              {c.no_validado && <span className="ml-2 text-xs text-text-muted">· no validado</span>}
+              {c.no_validado && <span className="ml-2 text-xs text-text-muted">(no validado)</span>}
             </>
           ) : '—'}
         </Dato>

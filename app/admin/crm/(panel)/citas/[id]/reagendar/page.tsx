@@ -35,7 +35,7 @@ export default async function ReagendarCitaPage({ params }: { params: Promise<{ 
         <Link href={volver} className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← {cita.codigo ?? 'Agenda'}</Link>
         <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{cita.abogado_id ? 'Reagendar cita' : 'Asignar abogado'}</h1>
         <p className="mt-2 font-montserrat text-xs text-text-muted">
-          {cita.codigo ? `Caso ${cita.codigo} · ` : ''}{cita.abogado ?? 'Sin abogado'} · {cita.estado_etiqueta}
+          {cita.codigo ? `Caso ${cita.codigo}, ` : ''}{cita.abogado ?? 'Sin abogado'}, {cita.estado_etiqueta}
         </p>
       </div>
       {!esActiva(cita.estado) ? (

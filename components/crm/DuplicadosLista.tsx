@@ -41,7 +41,7 @@ export default function DuplicadosLista() {
       endpoint="/api/admin/crm/duplicados"
       columnas={columnas}
       idDe={(f) => f.id}
-      etiquetaSeleccion={(f) => `${f.a.nombre} · ${f.b.nombre}`}
+      etiquetaSeleccion={(f) => `${f.a.nombre} y ${f.b.nombre}`}
       singular="par"
       plural="pares"
       filtros={filtros}

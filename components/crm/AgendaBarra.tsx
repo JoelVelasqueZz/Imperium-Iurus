@@ -5,27 +5,37 @@ import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estil
 
 type Franja = { dia_semana: number; hora_inicio: string; hora_fin: string }
 
-const ABREVIATURA = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D']
+const DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 
-/** «L–V 08:00–13:00, 14:00–17:30»: junta los días consecutivos con las mismas franjas. Vacío si no hay horario. */
+/** «de lunes a viernes», «lunes y martes», «el sábado». */
+function textoDias(a: number, b: number): string {
+  if (a === b) return `el ${DIA[a]}`
+  if (b === a + 1) return `${DIA[a]} y ${DIA[b]}`
+  return `de ${DIA[a]} a ${DIA[b]}`
+}
+
+/**
+ * «de lunes a viernes, 08:00 a 13:00 y 14:00 a 17:30»: junta los días consecutivos con las mismas franjas; los
+ * grupos distintos van separados por punto y coma. Vacío si no hay horario.
+ */
 export function resumenHorario(franjas: Franja[]): string {
-  const porDia = Array.from({ length: 7 }, (_, i) =>
-    franjas
+  const porDia = Array.from({ length: 7 }, (_, i) => {
+    const partes = franjas
       .filter((f) => f.dia_semana === i + 1)
       .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
-      .map((f) => `${f.hora_inicio.slice(0, 5)}–${f.hora_fin.slice(0, 5)}`)
-      .join(', '),
-  )
+      .map((f) => `${f.hora_inicio.slice(0, 5)} a ${f.hora_fin.slice(0, 5)}`)
+    return partes.length <= 1 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
+  })
   const grupos: string[] = []
   let i = 0
   while (i < 7) {
     if (!porDia[i]) { i++; continue }
     let j = i
     while (j + 1 < 7 && porDia[j + 1] === porDia[i]) j++
-    grupos.push(`${i === j ? ABREVIATURA[i] : `${ABREVIATURA[i]}–${ABREVIATURA[j]}`} ${porDia[i]}`)
+    grupos.push(`${textoDias(i, j)}, ${porDia[i]}`)
     i = j + 1
   }
-  return grupos.join(' · ')
+  return grupos.join('; ')
 }
 
 export type PropsBarra = {
@@ -92,7 +102,7 @@ export default function AgendaBarra(p: PropsBarra) {
 
       {(p.nombreAbogado || p.horario) && (
         <p className="font-montserrat text-xs text-text-muted">
-          {p.nombreAbogado}{p.nombreAbogado && p.horario ? ' · ' : ''}{p.horario ? `Atiende ${p.horario}` : ''}
+          {p.nombreAbogado && p.horario ? `${p.nombreAbogado}: atiende ${p.horario}` : p.horario ? `Atiende ${p.horario}` : p.nombreAbogado}
         </p>
       )}
     </div>
