@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { botonPrimario, botonSecundario, enviar, errorClase, inputClase, slugify } from './utils'
+import { botonPrimario, botonSecundario, enviar, errorClase, inputClase, MAX_SLUG, slugify } from './utils'
 
 export default function NuevoServicioForm({
   areaId, siguienteNumero, alCreado, alCancelar,
@@ -47,7 +47,7 @@ export default function NuevoServicioForm({
         </label>
         <label className="block text-xs text-text-muted">
           Slug (URL)
-          <input value={slug} required pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Solo minúsculas, números y guiones"
+          <input value={slug} required maxLength={MAX_SLUG} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Solo minúsculas, números y guiones"
             className={`${inputClase} mt-1`} onChange={(e) => setSlug(e.target.value)} />
         </label>
         <label className="block text-xs text-text-muted">
@@ -66,7 +66,7 @@ export default function NuevoServicioForm({
         <textarea value={servicio} rows={3} required maxLength={4000} className={`${inputClase} mt-1`}
           onChange={(e) => setServicio(e.target.value)} />
       </label>
-      <p className="text-xs text-text-muted">Los dos textos internos no se muestran en el sitio público y no se podrán editar después.</p>
+      <p className="text-xs text-text-muted">Los dos textos internos no se muestran en el sitio público. Se pueden corregir después desde la edición del servicio.</p>
       {error && <p className={errorClase}>{error}</p>}
       <div className="flex gap-3">
         <button type="submit" disabled={guardando} className={botonPrimario}>{guardando ? 'Guardando...' : 'Crear servicio'}</button>
