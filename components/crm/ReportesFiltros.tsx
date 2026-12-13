@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import SelectorBuscable from '@/components/crm/SelectorBuscable'
 
 // Barra de filtros de Reportes. Todo vive en la URL (se puede compartir y recargar): los botones de período
 // son enlaces, los selectores aplican al cambiar y «Personalizado» aplica con «Ver».
@@ -27,10 +28,6 @@ type Props = {
 
 const CLASE_CAMPO =
   'focus-gold h-10 min-w-0 max-w-full rounded-md border border-[#33425F] bg-[#0D1729] px-3 font-montserrat text-sm text-[#C3CAD8] focus:border-[#D4B25F]'
-/** Ancho fijo; el texto largo se corta con «…» y el nombre completo va en title. */
-const CLASE_SELECT = `${CLASE_CAMPO} w-[220px] truncate pr-8`
-/** Responsable: nombres completos, un poco más ancho. */
-const CLASE_SELECT_RESPONSABLE = `${CLASE_CAMPO} w-[240px] truncate pr-8`
 
 export default function ReportesFiltros(p: Props) {
   const router = useRouter()
@@ -57,25 +54,22 @@ export default function ReportesFiltros(p: Props) {
     router.push(href({ periodo: 'personalizado', desde, hasta }), { scroll: false })
   }
 
-  const selector = (nombre: string, etiqueta: string, todas: string, opciones: Opcion[] | null) =>
+  const selector = (nombre: string, etiqueta: string, todas: string, opciones: Opcion[] | null, buscar?: string) =>
     opciones && (
-      <div className="min-w-0 max-w-full shrink-0">
-        <label htmlFor={`rep-${nombre}`} className="sr-only">{etiqueta}</label>
-        <select
-          id={`rep-${nombre}`}
-          value={p.params[nombre] ?? ''}
-          title={opciones.find((o) => o.valor === p.params[nombre])?.etiqueta ?? todas}
-          onChange={(e) => router.push(href({ [nombre]: e.target.value || null }), { scroll: false })}
-          className={nombre === 'responsable' ? CLASE_SELECT_RESPONSABLE : CLASE_SELECT}
-        >
-          <option value="">{todas}</option>
-          {opciones.map((o) => <option key={o.valor} value={o.valor} title={o.etiqueta}>{o.etiqueta}</option>)}
-        </select>
-      </div>
+      <SelectorBuscable
+        etiqueta={etiqueta}
+        valor={p.params[nombre] ?? ''}
+        opciones={opciones}
+        textoTodas={todas}
+        buscable={!!buscar}
+        placeholderBusqueda={buscar}
+        ancho={nombre === 'responsable' ? 240 : 220}
+        onCambio={(v) => router.push(href({ [nombre]: v || null }), { scroll: false })}
+      />
     )
 
   return (
-    <div className="space-y-3 rounded-[14px] border border-[#1B2740] bg-[#111C31] p-3 sm:p-4">
+    <div className="relative space-y-3 rounded-[14px] border border-[#1B2740] bg-[#111C31] p-3 sm:p-4">
       {/* Fila 1: períodos a la izquierda y el texto del período a la derecha. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <nav aria-label="Período" className="flex flex-wrap gap-1.5">
@@ -100,9 +94,9 @@ export default function ReportesFiltros(p: Props) {
       {/* Fila 2: Área, Canal y Responsable (en Equipo, solo Área y Canal). */}
       {(p.areas || p.canales || p.responsables) && (
         <div className="flex flex-wrap items-center gap-2">
-          {selector('area', 'Área', 'Todas las áreas', p.areas)}
+          {selector('area', 'Área', 'Todas las áreas', p.areas, 'Buscar área')}
           {selector('canal', 'Canal', 'Todos los canales', p.canales)}
-          {selector('responsable', 'Responsable', 'Todos los responsables', p.responsables)}
+          {selector('responsable', 'Responsable', 'Todos los responsables', p.responsables, 'Buscar responsable')}
         </div>
       )}
 
