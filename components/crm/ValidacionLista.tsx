@@ -67,6 +67,7 @@ export default function ValidacionLista() {
       parametrosFijos={FIJOS}
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/solicitudes/${f.id}`}
       etiquetaSeleccion={(f) => `${f.codigo}, ${f.contacto ?? 'sin contacto'}`}
       singular="envío"
       plural="envíos"

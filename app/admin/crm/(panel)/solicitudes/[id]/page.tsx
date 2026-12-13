@@ -21,6 +21,8 @@ import Franja from '@/components/crm/Franja'
 import { BOTON_BARRA } from '@/components/crm/estilos'
 import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
 import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
+import { responsablesPosibles } from '@/lib/crm/actividades'
+import { resumenDeCaso, type ResumenCaso } from '@/lib/crm/resumen-caso'
 
 const AVISO_E4: Record<string, string> = {
   cita_agendada: 'Cita agendada.',
@@ -41,6 +43,46 @@ const ACCION: Record<string, string> = {
   revisar_conflicto: 'Revisión de conflictos', proponer_asignacion: 'Equipo propuesto', aprobar_asignacion: 'Asignación aprobada',
   autorizar_capacidad: 'Asignación aprobada sobre capacidad', confirmar_asignacion: 'Asignación confirmada',
   rechazar_asignacion: 'Asignación rechazada', reasignar: 'Titular reasignado',
+}
+
+const fechaCita = (fecha: string, hora: string) => {
+  const [y, m, d] = fecha.split('-')
+  return `${d}/${m}/${y} ${hora.slice(0, 5)}`
+}
+
+/** Franja de arriba del Resumen: solo los datos de las pestañas que esta persona ya ve, cada uno con su enlace. */
+function FranjaResumen({ r, id }: { r: ResumenCaso; id: string }) {
+  if (r.titular === undefined && r.proximaCita === undefined && r.tareas === undefined) return null
+  const tarjeta = 'focus-gold block min-w-0 rounded-md border border-border bg-card-bg px-4 py-3 transition-colors hover:border-gold/60'
+  const etiqueta = 'font-montserrat text-[10px] uppercase tracking-widest text-text-muted'
+  const valor = 'mt-1 break-words font-montserrat text-sm text-text-light'
+  return (
+    <section aria-label="Resumen del caso" className="grid gap-3 sm:grid-cols-3">
+      {r.titular !== undefined && (
+        <Link href={`/admin/crm/solicitudes/${id}?tab=equipo`} className={tarjeta}>
+          <p className={etiqueta}>Titular</p>
+          <p className={valor}>{r.titular ? `${r.titular.nombre}${r.titular.confirmado ? '' : ' (por confirmar)'}` : 'Sin titular'}</p>
+        </Link>
+      )}
+      {r.proximaCita !== undefined && (
+        <Link href={`/admin/crm/solicitudes/${id}?tab=citas`} className={tarjeta}>
+          <p className={etiqueta}>Próxima cita</p>
+          <p className={valor}>{r.proximaCita ? fechaCita(r.proximaCita.fecha, r.proximaCita.hora) : 'Sin citas próximas'}</p>
+        </Link>
+      )}
+      {r.tareas !== undefined && (
+        <Link href={`/admin/crm/solicitudes/${id}?tab=cronologia`} className={tarjeta}>
+          <p className={etiqueta}>Tareas abiertas</p>
+          <p className={valor}>
+            {r.tareas.abiertas}
+            {r.tareas.vencidas > 0 && (
+              <span className="text-[#FF8A7A]">{`, ${r.tareas.vencidas} ${r.tareas.vencidas === 1 ? 'vencida' : 'vencidas'}`}</span>
+            )}
+          </p>
+        </Link>
+      )}
+    </section>
+  )
 }
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
@@ -110,6 +152,42 @@ export default async function SolicitudPage({
     }
   }
   const avisoE4 = aviso ? AVISO_E4[aviso] : undefined
+
+  // A8: datos para crear una tarea desde la cronología (solo si la persona puede crearlas; mismos datos que /tareas/nueva).
+  let datosTarea: { codigo: string; responsables: { id: string; nombre: string }[]; responsablesJuridicos: { id: string; nombre: string }[]; permiteJuridico: boolean; yo: string } | null = null
+  if (pestana === 'cronologia' && !cerrada && puedeCrearActividad(personal, nivel, { tipo: 'tarea', es_juridica: false, es_plazo_juridico: false })) {
+    try {
+      const juridico = recibeJuridicas(rol)
+      const [resp, respJur] = await Promise.all([responsablesPosibles(s.id, false), juridico ? responsablesPosibles(s.id, true) : Promise.resolve([])])
+      datosTarea = {
+        codigo: s.codigo,
+        responsables: resp.map(({ id, nombre }) => ({ id, nombre })),
+        responsablesJuridicos: respJur.map(({ id, nombre }) => ({ id, nombre })),
+        permiteJuridico: juridico,
+        yo: personal.id,
+      }
+    } catch {
+      datosTarea = null
+    }
+  }
+
+  // A6: las canceladas de hace más de 7 días se pliegan; «en su lugar» solo para las que nadie reemplazó.
+  const haceSieteDias = Date.now() - 7 * 86_400_000
+  const esAnterior = (c: (typeof citas)[number]) => c.estado === 'cancelada' && !!c.cancelada_at && Date.parse(c.cancelada_at) < haceSieteDias
+  const citasRecientes = citas.filter((c) => !esAnterior(c))
+  const citasAnteriores = citas.filter(esAnterior)
+  const reemplazadas = new Set(citas.map((c) => c.reagendada_de).filter((x): x is string => !!x))
+  const sinReemplazo = citas.filter((c) => c.estado === 'cancelada' && !reemplazadas.has(c.id))
+
+  // A2: la franja del Resumen. Si algo falla, el Resumen se muestra igual, sin la franja.
+  let franja: ResumenCaso | null = null
+  if (pestana === 'resumen') {
+    try {
+      franja = await resumenDeCaso(personal, s.id, nivel)
+    } catch {
+      franja = null
+    }
+  }
 
   let miembros: MiembroVista[] = []
   if (pestana === 'equipo') {
@@ -182,6 +260,8 @@ export default async function SolicitudPage({
         </nav>
       )}
 
+      {pestana === 'resumen' && franja && <FranjaResumen r={franja} id={s.id} />}
+
       {pestana === 'resumen' && (
         <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
           <Dato etiqueta="Contacto">
@@ -243,7 +323,7 @@ export default async function SolicitudPage({
           puedeRegistrar={!cerrada && puedeCrearActividad(personal, nivel, { tipo: soloRegistraNotas(rol) ? 'nota' : 'llamada', es_juridica: false, es_plazo_juridico: false })}
           permiteJuridico={recibeJuridicas(rol) && (nivel === 'completo' || nivel === 'reducido')}
           soloNotas={soloRegistraNotas(rol)}
-          puedeCrearTareas={!cerrada && puedeCrearActividad(personal, nivel, { tipo: 'tarea', es_juridica: false, es_plazo_juridico: false })}
+          tareaForm={datosTarea}
         />
       )}
 
@@ -253,14 +333,15 @@ export default async function SolicitudPage({
             <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_BARRA}>+ Agendar cita</Link>
           )}
           <CitasLista
-            citas={citas}
+            citas={citasRecientes}
+            anteriores={citasAnteriores}
             vacio={puedeAgendar ? 'Este caso no tiene citas. Usa «Agendar cita» para crear la primera.' : 'Este caso no tiene citas.'}
           />
-          {puedeAgendar && citas.some((c) => c.estado === 'cancelada') && (
+          {puedeAgendar && sinReemplazo.length > 0 && (
             <div className="font-montserrat text-xs text-text-muted">
               <p>Para reemplazar una cita cancelada (la nueva quedará vinculada a ella):</p>
               <ul className="mt-2 list-inside list-disc">
-                {citas.filter((c) => c.estado === 'cancelada').slice(-5).map((c) => (
+                {sinReemplazo.slice(-5).map((c) => (
                   <li key={c.id}>
                     {c.fecha} {c.hora}{' — '}
                     <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}&reagendada_de=${c.id}`} className="focus-gold text-gold underline underline-offset-2">Agendar una nueva en su lugar</Link>

@@ -31,12 +31,12 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
 
   const filtros: FiltroDef[] = [
     ...(verTodas ? [{
-      nombre: 'tareas', etiqueta: 'Mostrar', tipo: 'select' as const,
+      nombre: 'tareas', etiqueta: 'Mostrar', tipo: 'select' as const, porDefecto: 'mias',
       opciones: [{ valor: 'mias', etiqueta: 'Mis tareas' }, { valor: 'todas', etiqueta: 'Todas las de mis casos' }],
     }] : []),
     {
-      nombre: 'estado', etiqueta: 'Estado', tipo: 'select',
-      opciones: [{ valor: 'pendiente', etiqueta: 'Pendientes' }, { valor: 'hecha', etiqueta: 'Hechas' }, { valor: 'cancelada', etiqueta: 'Canceladas' }, { valor: 'todas', etiqueta: 'Todas' }],
+      nombre: 'estado', etiqueta: 'Estado', tipo: 'select', porDefecto: 'pendiente',
+      opciones: [{ valor: 'pendiente', etiqueta: 'Pendientes' }, { valor: 'vencida', etiqueta: 'Vencidas' }, { valor: 'hecha', etiqueta: 'Hechas' }, { valor: 'cancelada', etiqueta: 'Canceladas' }, { valor: 'todas', etiqueta: 'Todas' }],
     },
   ]
 
@@ -56,7 +56,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
         ? <Indicador texto={t.plazo_verificado_at ? 'Plazo verificado' : 'Plazo por verificar'} relleno={t.plazo_verificado_at ? 'dorado' : 'contorno'} />
         : <span className="text-text-muted">Seguimiento</span>,
     },
-    { clave: 'caso', titulo: 'Caso', ancho: '110px', render: (t) => t.codigo ?? '—' },
+    { clave: 'caso', titulo: 'Caso', ancho: '110px', render: (t) => t.codigo ?? '—', principal: true },
     { clave: 'responsable', titulo: 'Responsable', ancho: '18%', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
     { clave: 'estado', titulo: 'Estado', ancho: '100px', render: (t) => ESTADO[t.estado_tarea ?? ''] ?? '—' },
   ]
@@ -68,6 +68,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       parametrosFijos={verTodas ? undefined : { tareas: 'mias' }}
       columnas={columnas}
       idDe={(t) => t.id}
+      hrefDe={(t) => (t.solicitud_id ? `/admin/crm/solicitudes/${t.solicitud_id}?tab=cronologia` : null)}
       etiquetaSeleccion={(t) => `${t.codigo ? `${t.codigo}: ` : ''}${t.descripcion}`}
       singular="tarea"
       femenino

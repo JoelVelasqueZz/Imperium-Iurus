@@ -67,6 +67,7 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
       endpoint="/api/admin/crm/contactos"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/contactos/${f.id}`}
       etiquetaSeleccion={(f) => f.nombre}
       singular="contacto"
       plural="contactos"

@@ -13,11 +13,15 @@ type Props = {
   valor: string
   opciones: OpcionSelector[]
   /** Primera opción, siempre visible y sin filtrar («Todas las áreas»). */
-  textoTodas: string
+  textoTodas?: string
   placeholderBusqueda?: string
   buscable?: boolean
   /** Ancho del botón en px; el panel nunca es más angosto. */
   ancho: number
+  /** Sin la opción «todas»: el valor siempre es una de `opciones` (filtros con un valor por defecto). */
+  sinTodas?: boolean
+  /** Variante de las barras de filtros de las listas: mismo alto y letra que los demás campos. */
+  compacto?: boolean
   onCambio: (valor: string) => void
 }
 
@@ -42,7 +46,7 @@ function Resaltado({ texto, busqueda }: { texto: string; busqueda: string }) {
  * En móvil el panel toma el ancho del primer contenedor con `relative` por encima del selector.
  */
 export default function SelectorBuscable({
-  etiqueta, valor, opciones, textoTodas, placeholderBusqueda, buscable = true, ancho, onCambio,
+  etiqueta, valor, opciones, textoTodas, placeholderBusqueda, buscable = true, ancho, sinTodas = false, compacto = false, onCambio,
 }: Props) {
   const [abierto, setAbierto] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -56,17 +60,19 @@ export default function SelectorBuscable({
   const idLista = `${id}-lista`
   const idOpcion = (i: number) => `${id}-op-${i}`
 
-  const todas: OpcionSelector = { valor: '', etiqueta: textoTodas }
+  const todas: OpcionSelector = { valor: '', etiqueta: textoTodas ?? '' }
   const filtradas = filtrar(opciones, busqueda)
-  const visibles = [todas, ...filtradas]
-  const elegida = opciones.find((o) => o.valor === valor) ?? todas
+  const base = sinTodas ? [] : [todas]
+  const visibles = [...base, ...filtradas]
+  const elegida = opciones.find((o) => o.valor === valor) ?? (sinTodas ? (opciones[0] ?? todas) : todas)
+  const primerResultado = base.length
   const indice = Math.min(activa, visibles.length - 1)
 
   function abrir(texto = '', inicial?: number) {
-    const i = [todas, ...opciones].findIndex((o) => o.valor === valor)
+    const i = [...base, ...opciones].findIndex((o) => o.valor === elegida.valor)
     setBusqueda(texto)
     // Con texto ya escrito, la activa es el primer resultado; si no, la opción elegida.
-    setActiva(inicial ?? (texto ? (filtrar(opciones, texto).length ? 1 : 0) : Math.max(0, i)))
+    setActiva(inicial ?? (texto ? (filtrar(opciones, texto).length ? primerResultado : 0) : Math.max(0, i)))
     setAbierto(true)
   }
 
@@ -111,7 +117,7 @@ export default function SelectorBuscable({
       if (buscable) { abrir(e.key); return }
       // Sin buscador: la activa salta a la primera opción que empieza con esa letra.
       const i = opciones.findIndex((o) => coincidencia(o.etiqueta, e.key)?.inicio === 0)
-      abrir('', i >= 0 ? i + 1 : undefined)
+      abrir('', i >= 0 ? i + base.length : undefined)
     }
   }
 
@@ -142,7 +148,11 @@ export default function SelectorBuscable({
         onClick={() => (abierto ? cerrar(true) : abrir())}
         onKeyDown={teclasBoton}
         style={{ width: ancho }}
-        className="focus-gold flex h-10 max-w-full items-center gap-2 rounded-md border border-[#33425F] bg-[#0D1729] pl-3 pr-2.5 text-left font-montserrat text-sm text-[#C3CAD8] focus:border-[#D4B25F]"
+        className={`focus-gold flex max-w-full items-center gap-2 pl-3 pr-2.5 text-left font-montserrat ${
+          compacto
+            ? 'h-[38px] border border-border bg-card-bg text-xs text-text-light focus:border-gold'
+            : 'h-10 rounded-md border border-[#33425F] bg-[#0D1729] text-sm text-[#C3CAD8] focus:border-[#D4B25F]'
+        }`}
       >
         <span className="min-w-0 flex-1 truncate">{elegida.etiqueta}</span>
         <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
@@ -171,7 +181,7 @@ export default function SelectorBuscable({
                 value={busqueda}
                 onChange={(e) => {
                   setBusqueda(e.target.value)
-                  setActiva(e.target.value.trim() && filtrar(opciones, e.target.value).length ? 1 : 0)
+                  setActiva(e.target.value.trim() && filtrar(opciones, e.target.value).length ? primerResultado : 0)
                 }}
                 onKeyDown={teclasPanel}
                 // 16 px en móvil: con menos, iOS hace zoom al enfocar.
@@ -202,7 +212,7 @@ export default function SelectorBuscable({
                 className={`flex cursor-pointer items-center gap-3 px-3 py-2 font-montserrat text-[14px] text-[#E6EAF2] ${i === indice ? 'bg-[#16233D]' : ''}`}
               >
                 <span className="min-w-0 flex-1 break-words">
-                  {i === 0 ? o.etiqueta : <Resaltado texto={o.etiqueta} busqueda={busqueda} />}
+                  {o === todas ? o.etiqueta : <Resaltado texto={o.etiqueta} busqueda={busqueda} />}
                 </span>
                 {o.valor === elegida.valor && <Check size={16} className="shrink-0 text-[#C2963A]" aria-hidden="true" />}
               </li>

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
+import SelectorBuscable from '@/components/crm/SelectorBuscable'
 
 export type Columna<T> = {
   clave: string
@@ -13,6 +14,8 @@ export type Columna<T> = {
   render: (fila: T) => React.ReactNode
   /** Texto completo para el `title` cuando el contenido se corta. */
   texto?: (fila: T) => string
+  /** Con `hrefDe`, el contenido de esta columna es el enlace al registro. Por defecto, la primera. */
+  principal?: boolean
 }
 
 export type FiltroDef = {
@@ -20,7 +23,15 @@ export type FiltroDef = {
   etiqueta: string
   tipo: 'select' | 'date' | 'text'
   opciones?: { valor: string; etiqueta: string }[]
+  /**
+   * Valor con el que abre el filtro cuando la lista ya lo aplica por defecto (p. ej. «pendiente»). Con él no hay
+   * opción vacía: así no existe un «Todos» que en realidad muestre otra cosa.
+   */
+  porDefecto?: string
 }
+
+/** Más de 8 opciones: el selector trae buscador. */
+const OPCIONES_CON_BUSCADOR = 8
 
 export type ContextoAcciones = {
   recargar: () => void
@@ -35,6 +46,8 @@ type Props<T> = {
   parametrosFijos?: Record<string, string>
   columnas: Columna<T>[]
   idDe: (fila: T) => string
+  /** Ruta del registro (la misma que abre «Ver»). null: la fila no tiene enlace. Doble clic en la fila también la abre. */
+  hrefDe?: (fila: T) => string | null
   /** Descripción de la fila seleccionada para la barra de acciones. */
   etiquetaSeleccion: (fila: T) => string
   singular: string
@@ -62,17 +75,18 @@ const ESPERA_BUSCADOR_MS = 250
 
 /** Patrón de listado obligatorio del CRM (sección 9.3). */
 export default function ListaSeleccionable<T>({
-  titulo, endpoint, parametrosFijos, columnas, idDe, etiquetaSeleccion, singular, plural, femenino = false, buscador, filtros = [],
+  titulo, endpoint, parametrosFijos, columnas, idDe, hrefDe, etiquetaSeleccion, singular, plural, femenino = false, buscador, filtros = [],
   accionPrincipal, barraAcciones, panel, mensaje, vacio, onCambioSeleccion,
 }: Props<T>) {
   const params = useSearchParams()
+  const router = useRouter()
 
   // Búsqueda y filtros viven en la URL: al volver desde un formulario se conservan.
   const [q, setQ] = useState(() => params.get('q') ?? '')
   const [qAplicada, setQAplicada] = useState(q)
   const [valores, setValores] = useState<Record<string, string>>(() => {
     const ini: Record<string, string> = {}
-    for (const f of filtros) ini[f.nombre] = params.get(f.nombre) ?? ''
+    for (const f of filtros) ini[f.nombre] = params.get(f.nombre) ?? f.porDefecto ?? ''
     return ini
   })
 
@@ -163,7 +177,8 @@ export default function ListaSeleccionable<T>({
   }
 
   const filaSeleccionada = items.find((f) => idDe(f) === seleccion) ?? null
-  const hayFiltros = qAplicada !== '' || Object.values(valores).some(Boolean)
+  const hayFiltros = qAplicada !== '' || filtros.some((f) => (valores[f.nombre] ?? '') !== (f.porDefecto ?? ''))
+  const columnaEnlace = hrefDe ? (columnas.find((c) => c.principal) ?? columnas[0]) : undefined
 
   const ctx: ContextoAcciones = {
     recargar: () => setVersion((v) => v + 1),
@@ -205,27 +220,35 @@ export default function ListaSeleccionable<T>({
             )}
             {filtros.map((f) => (
               <div key={f.nombre}>
-                <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">
-                  {f.etiqueta}
-                </label>
                 {f.tipo === 'select' ? (
-                  <select
-                    id={`crm-f-${f.nombre}`}
-                    value={valores[f.nombre] ?? ''}
-                    onChange={(e) => setValores((v) => ({ ...v, [f.nombre]: e.target.value }))}
-                    className="focus-gold border border-border bg-card-bg px-3 py-2.5 font-montserrat text-xs text-text-light focus:border-gold"
-                  >
-                    <option value="">Todos</option>
-                    {f.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
-                  </select>
+                  <>
+                    <span aria-hidden="true" className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{f.etiqueta}</span>
+                    <SelectorBuscable
+                      compacto
+                      etiqueta={f.etiqueta}
+                      valor={valores[f.nombre] ?? ''}
+                      opciones={f.opciones ?? []}
+                      textoTodas="Todos"
+                      sinTodas={f.porDefecto !== undefined}
+                      buscable={(f.opciones?.length ?? 0) > OPCIONES_CON_BUSCADOR}
+                      placeholderBusqueda={`Buscar ${f.etiqueta.toLowerCase()}`}
+                      ancho={200}
+                      onCambio={(v) => setValores((x) => ({ ...x, [f.nombre]: v }))}
+                    />
+                  </>
                 ) : (
-                  <input
-                    id={`crm-f-${f.nombre}`}
-                    type={f.tipo}
-                    value={valores[f.nombre] ?? ''}
-                    onChange={(e) => setValores((v) => ({ ...v, [f.nombre]: e.target.value }))}
-                    className="focus-gold border border-border bg-card-bg px-3 py-2 font-montserrat text-xs text-text-light focus:border-gold"
-                  />
+                  <>
+                    <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">
+                      {f.etiqueta}
+                    </label>
+                    <input
+                      id={`crm-f-${f.nombre}`}
+                      type={f.tipo}
+                      value={valores[f.nombre] ?? ''}
+                      onChange={(e) => setValores((v) => ({ ...v, [f.nombre]: e.target.value }))}
+                      className="focus-gold h-[38px] border border-border bg-card-bg px-3 font-montserrat text-xs text-text-light focus:border-gold"
+                    />
+                  </>
                 )}
               </div>
             ))}
@@ -265,6 +288,7 @@ export default function ListaSeleccionable<T>({
             {items.map((fila) => {
               const id = idDe(fila)
               const activa = id === seleccion
+              const href = hrefDe?.(fila) ?? null
               return (
                 <tr
                   key={id}
@@ -272,7 +296,10 @@ export default function ListaSeleccionable<T>({
                   tabIndex={0}
                   aria-selected={activa}
                   onClick={() => alternar(id)}
+                  onDoubleClick={href ? () => router.push(href) : undefined}
                   onKeyDown={(e) => {
+                    // Enter sobre el enlace de la celda es del enlace, no de la fila.
+                    if (e.target !== e.currentTarget) return
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(id) }
                   }}
                   className={`cursor-pointer border-b border-border/60 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-gold ${
@@ -285,7 +312,13 @@ export default function ListaSeleccionable<T>({
                       title={c.texto?.(fila)}
                       className="overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 font-montserrat text-xs text-text-light"
                     >
-                      {c.render(fila)}
+                      {href && c === columnaEnlace ? (
+                        // Sin prefetch: ver un caso reservado queda en la bitácora y no debe registrarse por adelantado.
+                        // El clic no selecciona la fila; Ctrl+clic abre otra pestaña como cualquier enlace.
+                        <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="focus-gold hover:text-gold hover:underline">
+                          {c.render(fila)}
+                        </Link>
+                      ) : c.render(fila)}
                     </td>
                   ))}
                 </tr>

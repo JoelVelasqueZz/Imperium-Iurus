@@ -138,6 +138,8 @@ export default function EquipoPanel(p: Props) {
   )
   const extraCapacidad = pideCapacidad ? { supera_capacidad: true, motivo_capacidad: motivoCapacidad } : {}
 
+  // Los tres pasos solo se explican mientras el caso no tiene titular confirmado.
+  const conTitularActivo = p.miembros.some((m) => m.rol === 'titular' && m.estado === 'activo')
   const hayRetiro = (m: MiembroVista) => p.puedeFinalizar && !p.soloLectura && ESTADOS_ABIERTOS.has(m.estado) && (m.rol !== 'titular' || m.estado === 'propuesto')
 
   return (
@@ -147,12 +149,18 @@ export default function EquipoPanel(p: Props) {
 
       {/* Pasos de la asignación */}
       <section aria-labelledby="eq-pasos" className="border border-border bg-card-bg px-5 py-4">
-        <h2 id="eq-pasos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Asignación en tres pasos</h2>
-        <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
+        {conTitularActivo ? (
+          <h2 id="eq-pasos" className="font-montserrat text-xs font-normal text-text-muted">
+            Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>
+          </h2>
+        ) : (
+          <h2 id="eq-pasos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Asignación en tres pasos</h2>
+        )}
+        {!conTitularActivo && <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
           <li><span className="text-gold">1.</span> Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
           <li><span className="text-gold">2.</span> Dirección acepta el encargo y aprueba al equipo propuesto.</li>
           <li><span className="text-gold">3.</span> La persona asignada confirma desde «Mis asignaciones»; el titular lleva el caso a «En curso».</li>
-        </ol>
+        </ol>}
         {!p.soloLectura && (
           <div className="mt-4 flex flex-wrap gap-3">
             {p.puedeConflicto && <button type="button" onClick={() => abrir({ tipo: 'conflicto' })} className={BOTON_BARRA}>Registrar revisión de conflictos</button>}

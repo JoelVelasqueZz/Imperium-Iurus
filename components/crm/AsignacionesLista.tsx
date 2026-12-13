@@ -76,6 +76,7 @@ export default function AsignacionesLista() {
       endpoint="/api/admin/crm/asignaciones"
       columnas={columnas}
       idDe={(f) => f.equipo_id}
+      hrefDe={(f) => `/admin/crm/solicitudes/${f.solicitud_id}`}
       etiquetaSeleccion={(f) => `${f.codigo}, ${ROL[f.rol] ?? f.rol}`}
       singular="asignación"
       femenino

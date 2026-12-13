@@ -147,6 +147,21 @@ async function presentar(personal: Personal, filas: ActividadFila[]): Promise<Ac
   })
 }
 
+/**
+ * Cuáles de estas tareas puede completar quien mira (A3): los mismos permisos y la misma lógica de `presentar`
+ * (responsable, titular activo, caso cerrado) y sin los plazos jurídicos, que se verifican, no se completan.
+ * Solo lectura; la ruta PATCH vuelve a comprobarlo al completar.
+ */
+export async function tareasCompletables(personal: Personal, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  let q = supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('tipo', 'tarea').in('id', ids)
+  if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
+  const { data, error } = await q
+  if (error) lanzar('tareas completables', error)
+  const vistas = await presentar(personal, (data ?? []) as unknown as ActividadFila[])
+  return new Set(vistas.filter((t) => t.acciones.completar && !t.es_plazo_juridico).map((t) => t.id))
+}
+
 const FORMATO_CURSOR_CRONO = /^(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))\|([0-9a-f-]{36})$/i
 
 /**
@@ -216,7 +231,7 @@ async function visibilidadTareas(personal: Personal, modo: 'mias' | 'todas'): Pr
  * verificados (segmento A) y luego el resto (B), cada uno por vencimiento ascendente (R-42).
  */
 export async function bandejaTareas(personal: Personal, f: {
-  modo: 'mias' | 'todas'; estado: 'pendiente' | 'hecha' | 'cancelada' | 'todas'; cursor?: string; limite: number
+  modo: 'mias' | 'todas'; estado: 'pendiente' | 'vencida' | 'hecha' | 'cancelada' | 'todas'; cursor?: string; limite: number
 }) {
   let cursor: { seg: 'A' | 'B'; marca: string; id: string } | undefined
   if (f.cursor) {
@@ -225,14 +240,17 @@ export async function bandejaTareas(personal: Personal, f: {
     cursor = { seg: m[1] as 'A' | 'B', marca: m[2], id: m[3] }
   }
   const vis = await visibilidadTareas(personal, f.modo)
-  const segmentar = f.estado === 'pendiente'
+  // «Vencida» = pendiente con vencimiento pasado; conserva el orden de R-42 (plazos verificados primero).
+  const segmentar = f.estado === 'pendiente' || f.estado === 'vencida'
+  const ahoraIso = new Date().toISOString()
 
   const consulta = (seg: 'A' | 'B' | 'todo', limite: number, desde?: { marca: string; id: string }, soloContar = false) => {
     let q = supabase
       .from('crm_actividades')
       .select(soloContar ? 'id' : COLUMNAS_ACTIVIDAD, soloContar ? { count: 'exact', head: true } : { count: 'exact' })
       .eq('tipo', 'tarea')
-    if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
+    if (f.estado === 'vencida') q = q.eq('estado_tarea', 'pendiente').lt('vence_at', ahoraIso)
+    else if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
     if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
     const ors = [...vis]
     if (seg === 'A') q = q.eq('es_plazo_juridico', true).not('plazo_verificado_at', 'is', null)

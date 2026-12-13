@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MessageCircle } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 import ContactoAcciones from '@/components/crm/ContactoAcciones'
 import Indicador from '@/components/crm/Indicador'
@@ -8,6 +9,7 @@ import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleContacto, type DetalleContacto } from '@/lib/crm/detalles'
 import { ETIQUETA_ETAPA } from '@/lib/crm/contactos'
 import { ETIQUETA_ESTADO, FASE_ESTADO, type Estado } from '@/lib/crm/estados'
+import { esCorreoEnlazable, normalizarTelefono, whatsappDe } from '@/lib/crm/normalizar'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +22,31 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
       <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
     </div>
   )
+}
+
+const ENLACE = 'focus-gold text-gold underline-offset-2 hover:underline'
+
+/** Teléfono: enlace tel: si es válido y, si es un móvil, también WhatsApp. Si no es válido, texto. */
+function Telefono({ valor }: { valor: string | null }) {
+  if (!valor) return <>—</>
+  const e164 = normalizarTelefono(valor)
+  if (!e164) return <>{valor}</>
+  const wa = whatsappDe(valor)
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <a href={`tel:${e164}`} className={ENLACE}>{valor}</a>
+      {wa && (
+        <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label={`Escribir por WhatsApp a ${valor}`} title="Escribir por WhatsApp" className={`${ENLACE} inline-flex items-center`}>
+          <MessageCircle size={16} aria-hidden="true" />
+        </a>
+      )}
+    </span>
+  )
+}
+
+function Correo({ valor }: { valor: string | null }) {
+  if (!valor) return <>—</>
+  return esCorreoEnlazable(valor) ? <a href={`mailto:${valor.trim()}`} className={ENLACE}>{valor}</a> : <>{valor}</>
 }
 
 export default async function ContactoPage({
@@ -80,8 +107,8 @@ export default async function ContactoPage({
             </>
           ) : '—'}
         </Dato>
-        <Dato etiqueta="Teléfono">{c.telefono ?? '—'}</Dato>
-        <Dato etiqueta="Correo">{c.correo ?? '—'}</Dato>
+        <Dato etiqueta="Teléfono"><Telefono valor={c.telefono} /></Dato>
+        <Dato etiqueta="Correo"><Correo valor={c.correo} /></Dato>
         <Dato etiqueta="Ciudad">{c.ciudad ?? '—'}</Dato>
         <Dato etiqueta="Dirección">{c.direccion ?? '—'}</Dato>
         <Dato etiqueta="Preferencia">{c.preferencia_comunicacion ?? '—'}</Dato>

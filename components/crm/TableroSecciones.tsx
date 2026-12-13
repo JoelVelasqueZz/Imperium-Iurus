@@ -136,6 +136,8 @@ export function PrimerContacto({ sinResponder, fueraDePlazo, nota }: { sinRespon
 export type FilaCargaVista = {
   id: string
   nombre: string
+  /** Enlace a su ficha de rendimiento (solo Dirección); sin él, texto. */
+  href?: string
   casos: number
   capacidad: number | null
   tareasVencidas: number
@@ -160,7 +162,9 @@ export function CargaPersonas({ titulo, filas }: { titulo: string; filas: FilaCa
             return (
               <li key={f.id}>
                 <p className="flex items-baseline justify-between gap-3 font-montserrat text-sm">
-                  <span className="min-w-0 break-words font-semibold text-text-light">{f.nombre}</span>
+                  <span className="min-w-0 break-words font-semibold text-text-light">
+                    {f.href ? <Link href={f.href} className="focus-gold hover:text-gold hover:underline">{f.nombre}</Link> : f.nombre}
+                  </span>
                   <span className={`shrink-0 tabular-nums ${f.enLimite ? ROJO : 'text-text-light/90'}`}>{casos}</span>
                 </p>
                 {avisos.length > 0 && <p className={`mt-0.5 font-montserrat text-xs ${ROJO}`}>{avisos.join(', ')}</p>}

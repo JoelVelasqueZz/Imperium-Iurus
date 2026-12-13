@@ -3,10 +3,11 @@ import Franja from '@/components/crm/Franja'
 import TableroTareas from '@/components/crm/TableroTareas'
 import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
 import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
-import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, type Personal } from '@/lib/crm/permisos'
+import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, veReporteEquipo, type Personal } from '@/lib/crm/permisos'
+import { tareasCompletables } from '@/lib/crm/actividades'
 import { obtenerTablero, obtenerTableroCompleto, type Tablero, type TableroCompleto } from '@/lib/crm/tablero'
 import {
-  barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, mensajeCabecera, unirTareas, type TareaEntrada,
+  barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, unirTareas, type TareaEntrada,
 } from '@/lib/crm/tablero-vista'
 import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 
@@ -19,7 +20,7 @@ const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 1
 function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
   const c = t.contadores
   return [
-    { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=pendiente', alerta: true },
+    { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=vencida', alerta: true },
     { clave: 'pendientes', nombre: 'Tareas pendientes', valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
     ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos }]),
     { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos' },
@@ -45,7 +46,7 @@ function propiasComoEntradas(t: Tablero, personal: Personal): TareaEntrada[] {
   }))
 }
 
-function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero; completo: TableroCompleto | null; personal: Personal; ahora: Date }) {
+async function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero; completo: TableroCompleto | null; personal: Personal; ahora: Date }) {
   const propias = propiasComoEntradas(basico, personal)
   let entradas: TareaEntrada[]
   let totales: { todas: number; vencidas: number; mias: number | null }
@@ -72,6 +73,15 @@ function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero;
     totales = { todas: completo.vencimientos.total, vencidas: completo.vencimientos.vencidas, mias: distinta ? mias : null }
   }
 
+  // «Completar» solo en las filas que esta persona puede completar (mismos permisos que la bandeja de Tareas).
+  let completables = new Set<string>()
+  try {
+    completables = await tareasCompletables(personal, entradas.map((e) => e.id))
+  } catch (e) {
+    console.error('[admin/crm] tareas completables', e instanceof Error ? e.message : 'error')
+  }
+  entradas = entradas.map((e) => ({ ...e, puede_completar: completables.has(e.id) }))
+
   return (
     <section aria-labelledby="titulo-tareas" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
       <h2 id="titulo-tareas" className={TITULO_SECCION}>Tareas y plazos</h2>
@@ -81,6 +91,8 @@ function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero;
 }
 
 function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: Tablero; personal: Personal; ahora: Date }) {
+  // La ficha de rendimiento de una persona (Reportes) es solo de Dirección.
+  const verFicha = veReporteEquipo(personal.rol)
   const fases = casosPorFase(t.casos_por_estado)
   const o = t.objetivos
   const barras = barrasCarga(t.carga)
@@ -102,6 +114,8 @@ function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: 
           filas={t.carga.map((c, i) => ({
             id: c.personal_id,
             nombre: c.nombre,
+            // La ficha solo existe para asociados y externos (para otros roles daría 404).
+            href: verFicha && (c.rol === 'asociado' || c.rol === 'externo') ? `/admin/crm/reportes/equipo/${c.personal_id}` : undefined,
             casos: c.carga_titular,
             capacidad: c.capacidad_maxima,
             tareasVencidas: c.tareas_vencidas,
@@ -136,12 +150,6 @@ export default async function TableroPage() {
   }
 
   const ahora = new Date()
-  // Vencidas propias primero; si no hay, las de otras personas en los casos visibles (como la lista).
-  const mensaje = mensajeCabecera({
-    propias: basico?.contadores.tareas_vencidas ?? 0,
-    visibles: completo ? completo.vencimientos.vencidas : null,
-    enTusCasos: completo?.nivel === 'propio',
-  })
 
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
@@ -150,9 +158,7 @@ export default async function TableroPage() {
           <h1 className="font-cinzel text-3xl font-bold text-gold">Tablero</h1>
           {basico && (
             <p className="mt-2 break-words font-montserrat text-sm text-text-light/90">
-              Hola, {personal.nombres}. {mensaje.antes}
-              {mensaje.resaltado && <span className="font-semibold text-[#FF8A7A]">{mensaje.resaltado}</span>}
-              {mensaje.despues}
+              Hola, {personal.nombres}.
             </p>
           )}
         </div>

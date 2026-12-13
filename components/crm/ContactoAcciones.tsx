@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import PanelAccion from '@/components/crm/PanelAccion'
+import MenuMasAcciones, { type AccionMenu } from '@/components/crm/MenuMasAcciones'
 import Franja from '@/components/crm/Franja'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
@@ -78,6 +79,15 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
     llamar(`/api/admin/crm/contactos/${contactoId}`, 'PATCH', { updated_at: updatedAt, ...cuerpo }, texto)
 
   const puedeCambiarReserva = reservada ? permisos.quitar_reserva : permisos.marcar_reserva
+  // «Más acciones»: lo que no es de uso diario. Cada una sigue apareciendo solo si `permisos` la permite.
+  const masAcciones: AccionMenu[] = [
+    ...(puedeCambiarReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []),
+    ...(permisos.etapa_manual ? [noContinua
+      ? { clave: 'reanudar', etiqueta: 'Reanudar relación', onElegir: () => abrir('reanudar') }
+      : { clave: 'no_continua', etiqueta: 'Marcar «no continúa»', onElegir: () => abrir('no_continua') }] : []),
+    ...(permisos.vincular ? [{ clave: 'vincular', etiqueta: tipo === 'empresa' ? 'Vincular persona de contacto' : 'Vincular con una empresa', onElegir: () => abrir('vincular') }] : []),
+    ...(permisos.marcar_duplicado ? [{ clave: 'duplicado', etiqueta: 'Marcar posible duplicado', onElegir: () => abrir('duplicado') }] : []),
+  ]
   const hayAcciones = permisos.editar || permisos.crear_solicitud || puedeCambiarReserva || permisos.etapa_manual || permisos.vincular || permisos.marcar_duplicado
 
   return (
@@ -88,20 +98,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
           {permisos.editar && <Link href={`/admin/crm/contactos/${contactoId}/editar`} className={BOTON_BARRA}>Editar</Link>}
           {permisos.crear_solicitud && <Link href={`/admin/crm/solicitudes/nueva?contacto=${contactoId}`} className={BOTON_BARRA}>Nueva solicitud</Link>}
-          {puedeCambiarReserva && (
-            <button type="button" onClick={() => abrir('reserva')} className={BOTON_BARRA}>
-              {reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada'}
-            </button>
-          )}
-          {permisos.etapa_manual && (noContinua
-            ? <button type="button" onClick={() => abrir('reanudar')} className={BOTON_BARRA}>Reanudar relación</button>
-            : <button type="button" onClick={() => abrir('no_continua')} className={BOTON_BARRA}>Marcar «no continúa»</button>)}
-          {permisos.vincular && (
-            <button type="button" onClick={() => abrir('vincular')} className={BOTON_BARRA}>
-              {tipo === 'empresa' ? 'Vincular persona de contacto' : 'Vincular con una empresa'}
-            </button>
-          )}
-          {permisos.marcar_duplicado && <button type="button" onClick={() => abrir('duplicado')} className={BOTON_BARRA}>Marcar posible duplicado</button>}
+          <MenuMasAcciones acciones={masAcciones} />
         </div>
       )}
 

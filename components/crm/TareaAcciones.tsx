@@ -15,8 +15,16 @@ export type TareaAccionable = {
 type Panel = 'completar' | 'cancelar' | 'verificar' | 'reprogramar' | null
 
 /** Acciones cortas sobre una tarea, en un panel dentro de la página. Solo se muestran las permitidas. */
-export default function TareaAcciones({ tarea, onHecho }: { tarea: TareaAccionable | null; onHecho: (mensaje: string) => void }) {
-  const [panel, setPanel] = useState<Panel>(null)
+export default function TareaAcciones({ tarea, onHecho, solo, onCerrar }: {
+  tarea: TareaAccionable | null
+  onHecho: (mensaje: string) => void
+  /** `completar`: sin botones; muestra directamente el panel de completar (el tablero lo abre desde la fila). */
+  solo?: 'completar'
+  onCerrar?: () => void
+}) {
+  const [panelPropio, setPanel] = useState<Panel>(null)
+  const panel: Panel = solo ?? panelPropio
+  const cancelar = () => (solo ? onCerrar?.() : setPanel(null))
   const [resultado, setResultado] = useState('')
   const [vence, setVence] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -60,18 +68,18 @@ export default function TareaAcciones({ tarea, onHecho }: { tarea: TareaAccionab
   const a = tarea?.acciones
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      {!solo && <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!a?.completar} onClick={() => setPanel('completar')} className={BOTON_BARRA}>Completar</button>
         {(!tarea || tarea.es_plazo_juridico) && (
           <button type="button" disabled={!a?.verificar_plazo} onClick={() => setPanel('verificar')} className={BOTON_BARRA}>Verificar plazo</button>
         )}
         <button type="button" disabled={!a?.reprogramar} onClick={() => setPanel('reprogramar')} className={BOTON_BARRA}>Cambiar vencimiento</button>
         <button type="button" disabled={!a?.cancelar} onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar tarea</button>
-      </div>
+      </div>}
 
       {tarea && panel === 'completar' && (
         <PanelAccion titulo="Completar tarea" resumen={tarea.descripcion} guardando={guardando} error={error}
-          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'completar', resultado }, 'Tarea completada.')}>
+          onCancelar={cancelar} onGuardar={() => enviar({ accion: 'completar', resultado }, 'Tarea completada.')}>
           <div>
             <label htmlFor="ta-resultado" className={CLASE_ETIQUETA}>Resultado (opcional)</label>
             <textarea id="ta-resultado" value={resultado} onChange={(e) => setResultado(e.target.value)} rows={2} maxLength={2000} className={CLASE_INPUT} />

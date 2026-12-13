@@ -17,7 +17,7 @@ export default function AvisosLista() {
   const [ocupado, setOcupado] = useState(false)
 
   const filtros: FiltroDef[] = [{
-    nombre: 'leidas', etiqueta: 'Mostrar', tipo: 'select',
+    nombre: 'leidas', etiqueta: 'Mostrar', tipo: 'select', porDefecto: 'false',
     opciones: [{ valor: 'false', etiqueta: 'Sin leer' }, { valor: 'true', etiqueta: 'Leídos' }, { valor: 'todas', etiqueta: 'Todos' }],
   }]
 

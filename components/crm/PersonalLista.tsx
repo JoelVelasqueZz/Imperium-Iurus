@@ -158,6 +158,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       endpoint="/api/admin/crm/personal"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/personal/${f.id}`}
       etiquetaSeleccion={(f) => `${f.nombres} ${f.apellidos}, ${etiquetaRol(f.rol)}`}
       singular="persona"
       femenino

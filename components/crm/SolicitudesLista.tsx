@@ -71,6 +71,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
       endpoint="/api/admin/crm/solicitudes"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/solicitudes/${f.id}`}
       etiquetaSeleccion={(f) => `${f.codigo}, ${f.contacto ?? 'sin contacto'}`}
       singular="solicitud"
       femenino

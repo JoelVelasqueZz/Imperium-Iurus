@@ -23,7 +23,7 @@ export default function DuplicadosLista() {
 
   const filtros: FiltroDef[] = [
     {
-      nombre: 'estado', etiqueta: 'Estado', tipo: 'select',
+      nombre: 'estado', etiqueta: 'Estado', tipo: 'select', porDefecto: 'pendiente',
       opciones: [{ valor: 'pendiente', etiqueta: 'Pendientes' }, { valor: 'fusionado', etiqueta: 'Fusionados' }, { valor: 'descartado', etiqueta: 'Descartados' }],
     },
   ]
@@ -41,6 +41,7 @@ export default function DuplicadosLista() {
       endpoint="/api/admin/crm/duplicados"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/duplicados/${f.id}`}
       etiquetaSeleccion={(f) => `${f.a.nombre} y ${f.b.nombre}`}
       singular="par"
       plural="pares"

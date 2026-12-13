@@ -520,6 +520,8 @@ export async function citasParaPantalla(personal: Personal, citas: CitaVista[]) 
     nombre: oculto ? NOMBRE_CASO_RESERVADO : c.nombre,
     duracion_min: c.duracion_min ?? DURACION_CITA_MIN,
     motivo_cancelacion: oculto ? null : c.motivo_cancelacion,
+    cancelada_at: c.cancelada_at,
+    reagendada_de: c.reagendada_de,
     gestionable: esDireccion(personal.rol) || (c.solicitud_id ? puedeGestionarCitasDe(personal, porCaso.get(c.solicitud_id) ?? null) : sinCaso),
     /** Puede marcar el resultado (incluye al abogado con acceso `resumen_cita`, que no gestiona la cita). */
     marcable: puedeMarcarResultadoCita(personal, c, esDireccion(personal.rol) ? 'completo' : (c.solicitud_id ? (porCaso.get(c.solicitud_id) ?? null) : null), true),

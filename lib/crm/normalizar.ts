@@ -6,6 +6,18 @@ export function normalizarTelefono(entrada: string): string | null {
   return null
 }
 
+/**
+ * Número para el enlace de WhatsApp (https://wa.me/<número>), sin «+»: solo móviles de Ecuador
+ * (+5939XXXXXXXX, que `normalizarTelefono` ya valida). Fijos y números que no se pueden normalizar: null.
+ */
+export function whatsappDe(entrada: string): string | null {
+  const t = normalizarTelefono(entrada)
+  return t && /^\+5939\d{8}$/.test(t) ? t.slice(1) : null
+}
+
+/** Forma mínima de un correo para ofrecerlo como enlace mailto: (no es la validación del formulario). */
+export const esCorreoEnlazable = (entrada: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entrada.trim())
+
 export function normalizarCorreo(entrada: string): string {
   return entrada.trim().toLowerCase()
 }

@@ -586,7 +586,8 @@ export const actividadesQuerySchema = paginacion.extend({
   solicitud_id: uuidSchema.optional(),
   /** Bandeja de tareas: las propias o todas las de los casos visibles. */
   tareas: z.enum(['mias', 'todas']).optional(),
-  estado: z.enum(['pendiente', 'hecha', 'cancelada', 'todas']).default('pendiente'),
+  /** `vencida`: pendientes cuyo vencimiento ya pasó (calculado en la ruta, solo lectura). */
+  estado: z.enum(['pendiente', 'vencida', 'hecha', 'cancelada', 'todas']).default('pendiente'),
 })
 
 const textoExpediente = (max: number) => textoOpcional(max)

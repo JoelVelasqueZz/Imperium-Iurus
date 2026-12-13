@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import Franja from '@/components/crm/Franja'
 import TareaAcciones from '@/components/crm/TareaAcciones'
+import TareaForm from '@/components/crm/TareaForm'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_BARRA, BOTON_PRIMARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
 
@@ -36,13 +36,20 @@ const ESTADO_TAREA: Record<string, string> = { pendiente: 'Pendiente', hecha: 'H
  * Cronología del caso con carga progresiva. Lo que llega ya viene filtrado por el servidor (asistencia
  * nunca recibe actividades jurídicas; el externo solo lo suyo).
  */
-export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJuridico, soloNotas, puedeCrearTareas }: {
+export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJuridico, soloNotas, tareaForm }: {
   solicitudId: string
   puedeRegistrar: boolean
   permiteJuridico: boolean
   /** Externo: solo notas. */
   soloNotas: boolean
-  puedeCrearTareas: boolean
+  /** Datos para crear una tarea aquí mismo; null si la persona no puede crear tareas en este caso. */
+  tareaForm: {
+    codigo: string
+    responsables: { id: string; nombre: string }[]
+    responsablesJuridicos: { id: string; nombre: string }[]
+    permiteJuridico: boolean
+    yo: string
+  } | null
 }) {
   const [items, setItems] = useState<Actividad[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
@@ -63,6 +70,10 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
   const [campos, setCampos] = useState<Record<string, string>>({})
   const [errorForm, setErrorForm] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // Los formularios están plegados: un borrador escrito se conserva al plegar.
+  const [verRegistro, setVerRegistro] = useState(false)
+  const [verTarea, setVerTarea] = useState(false)
+  const hayBorrador = descripcion.trim() !== '' || resultado.trim() !== ''
 
   const cargar = useCallback(async (desde: string | null, reiniciar: boolean) => {
     setCargando(true)
@@ -117,6 +128,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       setResultado('')
       setJuridica(false)
       setMensaje('Actividad registrada.')
+      setVerRegistro(false)
       setVersion((v) => v + 1)
     } catch {
       setErrorForm('No se pudo conectar. Inténtalo de nuevo.')
@@ -130,8 +142,40 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
 
   return (
     <div className="space-y-6">
-      {puedeRegistrar && (
-        <form onSubmit={(e) => { e.preventDefault(); void registrar() }} className="space-y-4 border border-border bg-card-bg px-5 py-4">
+      {(puedeRegistrar || tareaForm) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {puedeRegistrar && (
+            <button type="button" aria-expanded={verRegistro} aria-controls="cr-form" onClick={() => { setVerRegistro((v) => !v); setVerTarea(false) }} className={BOTON_BARRA}>
+              {!verRegistro && hayBorrador ? 'Registrar actividad (borrador)' : 'Registrar actividad'}
+            </button>
+          )}
+          {tareaForm && (
+            <button type="button" aria-expanded={verTarea} aria-controls="cr-tarea" onClick={() => { setVerTarea((v) => !v); setVerRegistro(false) }} className={BOTON_BARRA}>
+              Nueva tarea
+            </button>
+          )}
+        </div>
+      )}
+
+      {tareaForm && verTarea && (
+        <div id="cr-tarea" className="border border-border bg-card-bg px-5 py-4">
+          <p className="mb-4 font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Nueva tarea</p>
+          <TareaForm
+            solicitudId={solicitudId}
+            codigo={tareaForm.codigo}
+            responsables={tareaForm.responsables}
+            responsablesJuridicos={tareaForm.responsablesJuridicos}
+            permiteJuridico={tareaForm.permiteJuridico}
+            yo={tareaForm.yo}
+            volverHref={`/admin/crm/solicitudes/${solicitudId}?tab=cronologia`}
+            onCancelar={() => setVerTarea(false)}
+            onCreada={() => { setVerTarea(false); setMensaje('Tarea creada.'); setVersion((v) => v + 1) }}
+          />
+        </div>
+      )}
+
+      {puedeRegistrar && verRegistro && (
+        <form id="cr-form" onSubmit={(e) => { e.preventDefault(); void registrar() }} className="space-y-4 border border-border bg-card-bg px-5 py-4">
           <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Registrar actividad</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -171,7 +215,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
           {errorForm && <Franja tipo="error">{errorForm}</Franja>}
           <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={guardando} className={BOTON_PRIMARIO}>{guardando ? 'Guardando…' : 'Registrar'}</button>
-            {puedeCrearTareas && <Link href={`/admin/crm/tareas/nueva?solicitud=${solicitudId}`} className={BOTON_BARRA}>+ Nueva tarea</Link>}
+            <button type="button" onClick={() => setVerRegistro(false)} className={BOTON_BARRA}>Plegar</button>
           </div>
         </form>
       )}
