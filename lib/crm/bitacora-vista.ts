@@ -12,6 +12,7 @@ const ETIQUETA_ENTIDAD: Record<string, string> = {
   crm_solicitudes: 'Solicitud',
   crm_contactos: 'Contacto',
   citas: 'Cita',
+  crm_notificaciones: 'Avisos',
 }
 
 const cap = (t: string) => t.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
@@ -50,7 +51,8 @@ export const etiquetaAccion = (accion: string) => ETIQUETA_ACCION[accion] ?? cap
 export const etiquetaEntidad = (entidad: string) => ETIQUETA_ENTIDAD[entidad] ?? cap(entidad.replace(/^crm_/, ''))
 
 /** «Actualizar» sobre una cita que pasa a confirmada se muestra como «Confirmar cita» (solo en pantalla). */
-export function etiquetaAccionVista(accion: string, entidad: string, despues: Valores): string {
+export function etiquetaAccionVista(accion: string, entidad: string, despues: Valores, detalle?: Valores): string {
+  if (entidad === 'crm_notificaciones' && typeof detalle?.marcadas_leidas === 'number') return `Avisos marcados como leídos: ${detalle.marcadas_leidas}`
   if (entidad === 'citas' && accion === 'actualizar' && despues?.estado === 'confirmada') return 'Confirmar cita'
   return etiquetaAccion(accion)
 }
@@ -131,6 +133,13 @@ export function lineasDetalle(detalle: Valores, nombres: Map<string, string>): s
     if (f && typeof f.desde === 'string' && typeof f.hasta === 'string') salida.push(`Período: ${fechaDmy(f.desde)} a ${fechaDmy(f.hasta)}`)
     return salida
   }
+  // Tarea completada al agendar «en su lugar»: `reagendada_para` viene en ISO con la hora de Ecuador.
+  if (typeof detalle.reagendada_para === 'string') {
+    const [fecha, hora = ''] = detalle.reagendada_para.split('T')
+    return [`Tarea completada al reagendar: cita del ${fechaCorta(fecha)} ${hora.slice(0, 5)}`]
+  }
+  // «Marcar todos como leídos»: la cantidad ya va en la etiqueta de la acción.
+  if (typeof detalle.marcadas_leidas === 'number') return []
   const salida: string[] = []
   if (typeof detalle.origen === 'string') salida.push(`Cancelada por: ${ETIQUETA_ORIGEN_CANCELACION[detalle.origen] ?? detalle.origen}`)
   const fh = fechaHora(detalle)

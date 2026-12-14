@@ -18,6 +18,7 @@ import CronologiaPanel from '@/components/crm/CronologiaPanel'
 import CitasLista from '@/components/crm/CitasLista'
 import ExpedienteForm from '@/components/crm/ExpedienteForm'
 import Franja from '@/components/crm/Franja'
+import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
 import { BOTON_BARRA } from '@/components/crm/estilos'
 import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
 import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
@@ -96,10 +97,10 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 
 export default async function SolicitudPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; aviso?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; aviso?: string; tarea?: string }> }) {
   const personal = await personalDePagina(['direccion', 'coordinacion', 'asistencia', 'asociado', 'externo'])
   const { id } = await params
-  const { tab, aviso } = await searchParams
+  const { tab, aviso, tarea } = await searchParams
   if (!uuidSchema.safeParse(id).success) notFound()
 
   let detalle: DetalleSolicitud | null | undefined
@@ -242,6 +243,8 @@ export default async function SolicitudPage({
       )}
 
       {avisoE4 && <Franja tipo="exito">{avisoE4}</Franja>}
+      {/* Siempre presente: limpia la dirección tras avisar y conserva el error aunque la página se actualice. */}
+      <AvisoAlEntrar error={tarea === 'no_completada' ? 'La cita se guardó, pero la tarea de reagendar no se pudo completar. Revísala en Cronología.' : undefined} />
 
       {pestanas.length > 0 && (
         <nav aria-label="Secciones de la solicitud" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">

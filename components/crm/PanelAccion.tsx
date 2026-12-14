@@ -7,6 +7,8 @@ type Props = {
   /** Resumen de lo que va a ocurrir (acciones delicadas). */
   resumen?: React.ReactNode
   etiquetaGuardar?: string
+  /** Texto del botón principal mientras se guarda. */
+  etiquetaGuardando?: string
   delicada?: boolean
   guardando?: boolean
   /** Error general del panel; los de cada campo se muestran junto al campo. */
@@ -23,7 +25,7 @@ type Props = {
  * Al abrirse recibe el foco; Escape cancela.
  */
 export default function PanelAccion({
-  titulo, resumen, etiquetaGuardar = 'Guardar', delicada = false, guardando = false,
+  titulo, resumen, etiquetaGuardar = 'Guardar', etiquetaGuardando = 'Guardando…', delicada = false, guardando = false,
   error, onGuardar, onCancelar, ocultarCancelar = false, children,
 }: Props) {
   const ref = useRef<HTMLFormElement>(null)
@@ -55,7 +57,7 @@ export default function PanelAccion({
           disabled={guardando}
           className="focus-gold border border-gold bg-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright disabled:opacity-60"
         >
-          {guardando ? 'Guardando…' : etiquetaGuardar}
+          {guardando ? etiquetaGuardando : etiquetaGuardar}
         </button>
         {!ocultarCancelar && (
           <button

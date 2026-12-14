@@ -15,6 +15,8 @@ type Props = {
   citaId?: string
   /** Cita cancelada que se reemplaza (R-35: la nueva lleva `reagendada_de`). */
   reagendadaDe?: string
+  /** B1: descripción de la tarea de reagendar que se puede completar al guardar. */
+  tareaReagendar?: string
   abogados: { id: string; nombre: string }[]
   abogadoInicial?: string | null
   /** Fecha y hora actuales de la cita que se reagenda o a la que se asigna abogado. */
@@ -40,7 +42,7 @@ const MOTIVO: Record<string, string> = { feriado: 'Feriado', sin_horario: 'Sin d
  * no se pierde lo escrito. La duración es fija (no se puede cambiar desde aquí).
  */
 export default function AgendarCitaForm({
-  modo, solicitudId, citaId, reagendadaDe, abogados, abogadoInicial, actual, hoy, duracionMin, volverHref,
+  modo, solicitudId, citaId, reagendadaDe, tareaReagendar, abogados, abogadoInicial, actual, hoy, duracionMin, volverHref,
 }: Props) {
   const router = useRouter()
   const [abogado, setAbogado] = useState(abogadoInicial ?? abogados[0]?.id ?? '')
@@ -52,6 +54,7 @@ export default function AgendarCitaForm({
   const [hora, setHora] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [completarTarea, setCompletarTarea] = useState(true)
   const [error, setError] = useState<{ texto: string; enlace?: string } | null>(null)
 
   const hasta = sumar(desde, VENTANA_DIAS - 1)
@@ -89,7 +92,7 @@ export default function AgendarCitaForm({
       const res = modo === 'nueva'
         ? await fetch('/api/admin/crm/citas', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ solicitud_id: solicitudId, abogado_id: abogado, fecha: fechaFinal, hora: horaFinal, mensaje, reagendada_de: reagendadaDe }),
+          body: JSON.stringify({ solicitud_id: solicitudId, abogado_id: abogado, fecha: fechaFinal, hora: horaFinal, mensaje, reagendada_de: reagendadaDe, completar_tarea: !!tareaReagendar && completarTarea }),
         })
         : await fetch(`/api/admin/crm/citas/${citaId}`, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json' },
@@ -107,7 +110,8 @@ export default function AgendarCitaForm({
         setError({ texto, enlace: cuerpo.codigo === 'CONTACTO_INCOMPLETO' ? cuerpo.datos?.editar : undefined })
         return
       }
-      router.push(`${volverHref}${volverHref.includes('?') ? '&' : '?'}aviso=${modo === 'nueva' ? 'cita_agendada' : 'cita_reagendada'}`)
+      const sinCompletar = cuerpo.tarea_completada === false ? '&tarea=no_completada' : ''
+      router.push(`${volverHref}${volverHref.includes('?') ? '&' : '?'}aviso=${modo === 'nueva' ? 'cita_agendada' : 'cita_reagendada'}${sinCompletar}`)
       router.refresh()
     } catch {
       setError({ texto: 'No se pudo conectar. Inténtalo de nuevo.' })
@@ -206,6 +210,13 @@ export default function AgendarCitaForm({
           <label htmlFor="ac-mensaje" className={CLASE_ETIQUETA}>Nota para la cita (opcional)</label>
           <textarea id="ac-mensaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={3} maxLength={1000} className={CLASE_INPUT} />
         </div>
+      )}
+
+      {tareaReagendar && (
+        <label className="flex items-start gap-2 font-montserrat text-sm text-text-light">
+          <input type="checkbox" checked={completarTarea} onChange={(e) => setCompletarTarea(e.target.checked)} className="mt-1 accent-gold" />
+          <span>Completar la tarea: «{tareaReagendar}»</span>
+        </label>
       )}
 
       {error && (

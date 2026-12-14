@@ -411,7 +411,11 @@ export type CambioTarea =
   | { accion: 'reprogramar'; vence_at?: string | null; responsable_id?: string | null }
 
 /** Completar, cancelar, verificar un plazo o reprogramar una tarea. */
-export async function actualizarTarea(personal: Personal, id: string, cambio: CambioTarea): Promise<Resultado<{ id: string }>> {
+export async function actualizarTarea(
+  personal: Personal, id: string, cambio: CambioTarea,
+  /** Detalle para la bitácora que pone el servidor (nunca el navegador ni contenido de la tarea, R-51). */
+  detalleBitacora?: Record<string, string>,
+): Promise<Resultado<{ id: string }>> {
   const { data, error } = await supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('id', id).maybeSingle()
   if (error) return fallo(respuestaErrorBD('crm/actividades (lectura)', error))
   const a = data as unknown as ActividadFila | null
@@ -496,7 +500,7 @@ export async function actualizarTarea(personal: Personal, id: string, cambio: Ca
       antes[k] = (a as unknown as Record<string, unknown>)[k] ?? null
       despues[k] = cambios[k]
     }
-    await registrar({ userId: personal.user_id, accion: accionBitacora, entidad: 'crm_actividades', entidadId: id, antes, despues })
+    await registrar({ userId: personal.user_id, accion: accionBitacora, entidad: 'crm_actividades', entidadId: id, antes, despues, detalle: detalleBitacora })
     if (nuevoResponsable && a.solicitud_id) {
       await avisarTareaAsignada({ solicitudId: a.solicitud_id, codigo: c?.codigo ?? null, responsableId: nuevoResponsable, actorPersonalId: personal.id })
     }

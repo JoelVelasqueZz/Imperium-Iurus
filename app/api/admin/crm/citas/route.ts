@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { abogadosVisiblesEnAgenda, autorizarApi, puedeGestionarCitasDe, puedeVerCitasDelCaso, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { citaCrearSchema, citasQuerySchema, queryComoObjeto } from '@/lib/crm/schemas'
-import { agendarCita, listarCitas, ocultarCitasReservadas } from '@/lib/crm/citas'
+import { agendarCita, completarTareaReagendar, listarCitas, ocultarCitasReservadas } from '@/lib/crm/citas'
 import { diasEntre, esFechaValida } from '@/lib/crm/fechas'
 
 const ROLES = ['direccion', 'coordinacion', 'asistencia', 'asociado'] as const
@@ -62,7 +62,12 @@ export async function POST(request: NextRequest) {
 
     const r = await agendarCita(a.personal, d)
     if (!r.ok) return r.respuesta
-    return NextResponse.json({ id: r.datos.id }, { status: 201 })
+
+    // B1: con la cita ya guardada, completa la tarea de reagendar si se pidió (si no puede, se avisa).
+    const tarea_completada = d.completar_tarea && d.reagendada_de
+      ? await completarTareaReagendar(a.personal, { reagendada_de: d.reagendada_de, solicitud_id: d.solicitud_id, fecha: d.fecha, hora: d.hora })
+      : undefined
+    return NextResponse.json({ id: r.datos.id, tarea_completada }, { status: 201 })
   } catch (e) {
     return respuestaExcepcion('admin/crm/citas POST', e)
   }

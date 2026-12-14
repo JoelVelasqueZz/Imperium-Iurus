@@ -4,7 +4,7 @@ import AgendarCitaForm from '@/components/crm/AgendarCitaForm'
 import Franja from '@/components/crm/Franja'
 import { personalDePagina, puedeGestionarCitasDe, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
-import { datosParaAgendar } from '@/lib/crm/citas'
+import { datosParaAgendar, tareaDeReagendar } from '@/lib/crm/citas'
 import { abogadosActivos } from '@/lib/crm/horarios'
 import { hoyGuayaquil } from '@/lib/crm/fechas'
 import { DURACION_CITA_MIN } from '@/lib/crm/config'
@@ -30,6 +30,8 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
   const { caso, abogados } = datos
   const volver = `/admin/crm/solicitudes/${caso.id}?tab=citas`
   const cerrado = caso.estado === 'cerrada' || caso.estado === 'descartada'
+  // B1: al agendar «en su lugar», la tarea de reagendar de la cita cancelada (si es inequívoca y puede completarla).
+  const tarea = reemplaza && !cerrado ? await tareaDeReagendar(personal, reemplaza, caso.id).catch(() => null) : null
 
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
@@ -50,6 +52,7 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
           modo="nueva"
           solicitudId={caso.id}
           reagendadaDe={reemplaza}
+          tareaReagendar={tarea?.descripcion}
           abogados={abogados}
           hoy={hoyGuayaquil()}
           duracionMin={DURACION_CITA_MIN}

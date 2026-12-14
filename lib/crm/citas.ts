@@ -18,6 +18,7 @@ import { recalcularEtapa } from '@/lib/crm/etapas'
 import { avisarCita, avisarTareaAsignada } from '@/lib/crm/avisos'
 import { nombreContacto } from '@/lib/crm/contactos'
 import { DURACION_CITA_MIN } from '@/lib/crm/config'
+import { actualizarTarea, tareasCompletables } from '@/lib/crm/actividades'
 import { comprobarHora, ESTADOS_CITA_ACTIVA, horasLibresDelDia } from '@/lib/crm/disponibilidad'
 import { instanteGuayaquil } from '@/lib/crm/fechas'
 
@@ -331,6 +332,67 @@ export async function agendarCita(personal: Personal, d: {
     console.error('[crm/citas] efectos posteriores (agendar)', e instanceof Error ? e.name : 'error')
   }
   return { ok: true, datos: { id } }
+}
+
+// ── B1: la tarea de reagendar que deja una cita cancelada ────────────────────
+
+/** Descripción EXACTA de la tarea que crea `crm_cancelar_cita` (migración M5). Si M5 cambia el texto, cambiar aquí. */
+export function descripcionTareaReagendar(fecha: string, hora: string): string {
+  const [a, m, d] = fecha.split('-')
+  return `Contactar al cliente y reagendar la cita cancelada del ${d}/${m}/${a} ${hora.slice(0, 5)}`
+}
+
+/**
+ * La tarea pendiente de reagendar de ESA cita cancelada, solo si es inequívoca y la persona puede completarla;
+ * si no, null. La tarea no guarda de qué cita es: se reconoce por el texto exacto, así que si el caso tiene dos
+ * citas canceladas a la misma fecha y hora (o dos tareas iguales) no se elige ninguna.
+ */
+export async function tareaDeReagendar(personal: Personal, citaId: string, solicitudId: string): Promise<{ id: string; descripcion: string } | null> {
+  const cita = await obtenerCita(citaId)
+  if (!cita || cita.estado !== 'cancelada' || cita.solicitud_id !== solicitudId) return null
+
+  const { count, error: errCitas } = await supabase
+    .from('citas')
+    .select('id', { count: 'exact', head: true })
+    .eq('solicitud_id', solicitudId)
+    .eq('estado', 'cancelada')
+    .eq('fecha', cita.fecha)
+    .eq('hora', cita.hora)
+  if (errCitas || count !== 1) return null
+
+  const descripcion = descripcionTareaReagendar(cita.fecha, cita.hora)
+  const { data, error } = await supabase
+    .from('crm_actividades')
+    .select('id')
+    .eq('solicitud_id', solicitudId)
+    .eq('tipo', 'tarea')
+    .eq('estado_tarea', 'pendiente')
+    .eq('descripcion', descripcion)
+    .limit(2)
+  if (error || !data || data.length !== 1) return null
+
+  const id = (data[0] as { id: string }).id
+  return (await tareasCompletables(personal, [id])).has(id) ? { id, descripcion } : null
+}
+
+/** Completa esa tarea tras agendar «en su lugar». Nunca lanza: la cita ya está guardada. */
+export async function completarTareaReagendar(
+  personal: Personal, d: { reagendada_de: string; solicitud_id: string; fecha: string; hora: string },
+): Promise<boolean> {
+  try {
+    const tarea = await tareaDeReagendar(personal, d.reagendada_de, d.solicitud_id)
+    if (!tarea) return false
+    const [a, m, dia] = d.fecha.split('-')
+    const r = await actualizarTarea(
+      personal, tarea.id, { accion: 'completar', resultado: `Cita reagendada para ${dia}/${m}/${a} ${d.hora.slice(0, 5)}` },
+      // Fecha y hora de la cita nueva, en ISO con la zona de Ecuador (sin horario de verano).
+      { reagendada_para: `${d.fecha}T${d.hora.slice(0, 5)}:00-05:00` },
+    )
+    return r.ok
+  } catch (e) {
+    console.error('[crm/citas] completar tarea de reagendar', e instanceof Error ? e.name : 'error')
+    return false
+  }
 }
 
 async function codigoDe(solicitudId: string | null): Promise<string | null> {

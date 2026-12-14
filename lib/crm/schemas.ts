@@ -522,6 +522,8 @@ export const citaCrearSchema = z.object({
   hora: horaHHMM,
   mensaje: textoOpcional(1000),
   reagendada_de: uuidOpcional,
+  /** B1: completar la tarea de reagendar de la cita reemplazada (la busca el servidor; no se recibe su id). */
+  completar_tarea: z.boolean().optional(),
 })
 
 export const citaEditarSchema = z.discriminatedUnion('accion', [
@@ -606,6 +608,9 @@ export const expedienteSchema = z.object({
 export const notificacionesQuerySchema = paginacion.extend({
   leidas: z.enum(['true', 'false', 'todas']).default('false'),
 })
+
+/** B2: `hasta` es la fecha del aviso sin leer más reciente al contar; los posteriores no se marcan. */
+export const notificacionesLeidasSchema = z.object({ hasta: z.string().datetime({ offset: true }) })
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ENTREGA 5 — Control: reportes, exportación y turnos

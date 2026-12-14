@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     items: pagina.map((f) => ({
       id: f.id,
       accion: f.accion,
-      accion_etiqueta: etiquetaAccionVista(f.accion, f.entidad, comoObjeto(f.valores_despues)),
+      accion_etiqueta: etiquetaAccionVista(f.accion, f.entidad, comoObjeto(f.valores_despues), comoObjeto(f.detalle)),
       entidad: f.entidad,
       entidad_etiqueta: etiquetaEntidad(f.entidad),
       cambios: lineasCambio(f.entidad, comoObjeto(f.valores_antes), comoObjeto(f.valores_despues), personas),

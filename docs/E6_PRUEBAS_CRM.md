@@ -140,6 +140,34 @@ Marcar cada casilla al comprobarla. «API» = comprobar la respuesta de la ruta 
 - [ ] **Exportaciones: permisos.** Coordinación: el menú no ofrece las opciones de equipo; `GET /api/admin/crm/exportar?tipo=equipo&…` → 404; `/admin/crm/reportes/imprimir?tipo=equipo` y `?tipo=persona&id=…` → 404; su PDF de gestión y sus libros de Excel no cuentan el caso reservado ajeno. `asociado1` en `/admin/crm/reportes/imprimir` → redirigido; en la API → 403. Un `id` que no sea uuid o de una persona que no es asociado ni externo → 404.
 - [ ] **PDF: tope y registro.** Con un período de más de 5000 solicitudes, la página de impresión muestra «El período trae más de 5000 solicitudes. Acorta el período o agrega filtros.» y **no** queda registro en la bitácora. Si la bitácora falla, muestra el error en lugar del reporte. Recargar la página registra una exportación nueva.
 
+### Usabilidad — Fase A (enlaces, resumen, tablero, fichas y filtros)
+
+Probar con Dirección, Coordinación, Asistencia y un asociado.
+
+- [ ] **Enlaces en las listas.** En Solicitudes, Contactos, Duplicados, Validación, Personal, Asignaciones y Tareas, el código o nombre es un enlace al mismo registro que «Ver»: Ctrl+clic lo abre en otra pestaña y el doble clic en la fila lo abre. Clic, Enter y Espacio siguen seleccionando.
+- [ ] **Filtros.** Ninguna barra usa el desplegable del navegador; el buscador aparece solo con más de 8 opciones. Duplicados abre en «Pendientes»; Avisos y Tareas no repiten «Todos»; Tareas → Estado tiene «Vencidas».
+- [ ] **Franja del Resumen.** Titular, Próxima cita y Tareas abiertas (vencidas en rojo), cada una enlazada a su pestaña. Sin datos: «Sin titular», «Sin citas próximas». Cada rol ve solo las tarjetas de las pestañas que tiene; el externo, solo sus tareas.
+- [ ] **Franja: asistencia.** En un caso con notas y plazos jurídicos, la cuenta de tareas no los incluye y no aparece ningún dato de contacto. En un caso reservado ajeno no se abre la solicitud.
+- [ ] **Tablero.** La cabecera dice «Hola, {nombre}.»; la tarjeta «Tareas vencidas» abre Tareas filtrado en vencidas. «Completar» aparece solo en las tareas que la persona puede completar y nunca en un plazo jurídico; al completar, la lista se actualiza.
+- [ ] **Carga por persona.** Solo Dirección tiene enlace en los nombres (asociados y externos) a la ficha del equipo.
+- [ ] **Citas del caso.** Pendientes o confirmadas ya pasadas dicen «Por marcar resultado». Las canceladas hace más de 7 días quedan en «Canceladas anteriores (N)». «Agendar una nueva en su lugar» no aparece en las ya reemplazadas.
+- [ ] **Ficha del contacto.** Quedan visibles «Editar» y «Nueva solicitud»; lo demás está en «Más acciones» (flechas, Inicio, Fin, Escape, Tab, clic fuera), según permisos. Teléfono con enlace para llamar; si es un móvil de Ecuador, también WhatsApp; correo con `mailto:`. Un dato inválido se ve como texto.
+- [ ] **Cronología.** «Registrar actividad» despliega el formulario; plegado con texto escrito dice «(borrador)» y no lo pierde. «Nueva tarea» se abre en el mismo panel y la lista se recarga al crear.
+- [ ] **Equipo.** Con titular confirmado, en vez de los tres pasos aparece «Revisión de conflictos: …»; el botón para registrarla sigue según permisos.
+
+### Usabilidad — Fase B (tarea de reagendar y avisos)
+
+Quién recibe la tarea de reagendar: quien cancela, si es Asistencia o Coordinación; si no, la primera persona activa de Asistencia. La pueden completar esa persona, Dirección y Coordinación.
+
+- [ ] **Casilla y completado.** Cancelar una cita de un caso y, desde Citas, «Agendar una nueva en su lugar»: aparece marcada «Completar la tarea: «Contactar al cliente y reagendar la cita cancelada del dd/mm/aaaa hh:mm»». Al guardar, la tarea queda hecha con el resultado «Cita reagendada para …» y el Historial lo registra.
+- [ ] **Desmarcada.** Con la casilla desmarcada, la cita se guarda y la tarea sigue pendiente.
+- [ ] **Sin permiso.** Un asociado que no es el responsable de la tarea agenda en su lugar: no hay casilla y la tarea sigue pendiente. Dirección, Coordinación y la persona responsable sí la ven.
+- [ ] **Dos citas canceladas a la misma hora.** Agendar una cita para el día D a la hora H y cancelarla (tarea 1). Agendar otra en su lugar a la misma D y H, dejando la casilla marcada (completa la tarea 1), y cancelarla (tarea 2). En «Agendar una nueva en su lugar» de la segunda **no** aparece casilla y la tarea 2 sigue pendiente. Repetir en otro caso desmarcando la casilla: con las dos tareas pendientes tampoco aparece.
+- [ ] **Falla al completar.** Abrir «en su lugar» (casilla marcada) y, antes de guardar, completar la tarea desde otra pestaña: la cita se guarda y sale el aviso flotante «La cita se guardó, pero la tarea de reagendar no se pudo completar…».
+- [ ] **Avisos: botón.** «Marcar todos como leídos» solo aparece si hay avisos sin leer. Pregunta «¿Marcar N avisos como leídos?»; Cancelar o Escape no marcan nada.
+- [ ] **Avisos: alcance.** Al confirmar, quedan leídos los propios; los de otra persona siguen sin leer. Un aviso que llega con la pregunta abierta sigue sin leer.
+- [ ] **Avisos: Historial.** Como Dirección, un solo registro por cada confirmación: «Avisos marcados como leídos: N», entidad «Avisos».
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.
