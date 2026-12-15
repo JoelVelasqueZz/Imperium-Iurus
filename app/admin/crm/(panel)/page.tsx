@@ -17,11 +17,13 @@ const MAX_FILAS_TAREAS = 20
 const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 18:00, sin feriados. La solicitud crítica se mide en 60 minutos corridos.'
 
 /** Con la vista ejecutiva no va «Casos activos»: el panel de materias ya muestra ese número. */
-function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
+/** `conAjenas`: «Tareas y plazos» incluye tareas de otras personas; estas tarjetas cuentan solo las de quien mira. */
+function indicadores(t: Tablero, conEjecutiva: boolean, conAjenas: boolean): DatoIndicador[] {
   const c = t.contadores
+  const mis = conAjenas ? 'Mis tareas' : 'Tareas'
   return [
-    { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=vencida', alerta: true },
-    { clave: 'pendientes', nombre: 'Tareas pendientes', valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
+    { clave: 'vencidas', nombre: `${mis} vencidas`, valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=vencida', alerta: true },
+    { clave: 'pendientes', nombre: `${mis} pendientes`, valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
     ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos }]),
     { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos' },
     // «Por validar» son solicitudes en estado «nueva»: ya están dentro de `nuevas`, no se suman dos veces.
@@ -29,6 +31,12 @@ function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
       ? [{ clave: 'por_atender', nombre: 'Solicitudes por atender', valor: c.nuevas, href: '/admin/crm/solicitudes?estado=nueva' }]
       : []),
   ]
+}
+
+/** La lista de tareas del tablero trae tareas de otras personas (hay más visibles que propias, o alguna ya está en la lista). */
+function incluyeTareasAjenas(basico: Tablero, completo: TableroCompleto | null): boolean {
+  if (!completo) return false
+  return completo.vencimientos.total > basico.contadores.tareas_pendientes || completo.vencimientos.lista.some((v) => !v.es_mia)
 }
 
 function propiasComoEntradas(t: Tablero, personal: Personal): TareaEntrada[] {
@@ -183,7 +191,7 @@ export default async function TableroPage() {
 
       {basico && (
         <Indicadores
-          datos={indicadores(basico, !!completo?.ejecutiva)}
+          datos={indicadores(basico, !!completo?.ejecutiva, incluyeTareasAjenas(basico, completo))}
           columnas={completo?.ejecutiva ? 'grid-cols-2 md:grid-cols-4' : undefined}
         />
       )}

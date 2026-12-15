@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import CitaAcciones from '@/components/crm/CitaAcciones'
+import EtiquetaPorMarcar from '@/components/crm/EtiquetaPorMarcar'
 import EstadoCita from '@/components/crm/EstadoCita'
 import FilaCita, { rangoHora, tituloDia } from '@/components/crm/FilaCita'
 import SinAbogadoResumen from '@/components/crm/SinAbogadoResumen'
@@ -77,7 +78,10 @@ export default function AgendaSemana({
                 {(mostrarAbogado || !seleccionada.abogado) && <span className="text-text-muted">, {seleccionada.abogado ?? 'Sin abogado'}</span>}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
-                <EstadoCita estado={seleccionada.estado} etiqueta={seleccionada.estado_etiqueta} />
+                <span className="flex flex-wrap items-center gap-x-3">
+                  <EstadoCita estado={seleccionada.estado} etiqueta={seleccionada.estado_etiqueta} />
+                  <EtiquetaPorMarcar cita={seleccionada} />
+                </span>
                 {seleccionada.solicitud_id && seleccionada.codigo && !seleccionada.caso_visible && (
                   <span className="whitespace-nowrap text-text-muted">Caso {seleccionada.codigo}</span>
                 )}

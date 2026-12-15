@@ -58,6 +58,8 @@ export type AccionesTarea = Record<AccionTarea, boolean>
 
 export type ActividadVista = Omit<ActividadFila, 'autor_id' | 'plazo_verificado_por'> & {
   codigo: string | null
+  /** Tarea pendiente de un caso cerrado: no admite acciones. */
+  caso_cerrado: boolean
   responsable: string | null
   autor: string | null
   verificado_por: string | null
@@ -134,6 +136,7 @@ async function presentar(personal: Personal, filas: ActividadFila[]): Promise<Ac
     return {
       ...resto,
       codigo: caso?.codigo ?? null,
+      caso_cerrado: f.tipo === 'tarea' && f.estado_tarea === 'pendiente' && caso?.estado === 'cerrada',
       responsable: f.responsable_id ? (nId.get(f.responsable_id) ?? null) : null,
       autor: autor_id ? (nUser.get(autor_id) ?? null) : null,
       verificado_por: plazo_verificado_por ? (nId.get(plazo_verificado_por) ?? null) : null,
@@ -205,6 +208,34 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
   }
 }
 
+// ─── Tareas de casos cerrados ───────────────────────────────────────────────
+// Un caso cerrado es de solo lectura: sus tareas pendientes no se pueden completar ni cancelar (409), así que
+// no cuentan como pendientes ni vencidas. Las tareas SIN caso (solicitud_id nulo) siguen contando.
+
+/**
+ * Casos cerrados que todavía tienen tareas pendientes (se pueden dejar al cerrar, con justificación, R-14).
+ * Se obtienen aparte y se excluyen con `not.in` porque filtrar por el estado del caso dentro de la consulta
+ * (relación `!inner`) dejaría fuera las tareas sin caso. Tope de 1000 casos.
+ */
+export async function casosCerradosConPendientes(): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('crm_actividades')
+    .select('solicitud_id,crm_solicitudes!inner(estado)')
+    .eq('tipo', 'tarea')
+    .eq('estado_tarea', 'pendiente')
+    .eq('crm_solicitudes.estado', 'cerrada')
+    .limit(1000)
+  if (error) lanzar('casos cerrados con tareas', error)
+  return [...new Set(((data ?? []) as unknown as { solicitud_id: string | null }[]).map((f) => f.solicitud_id).filter((x): x is string => !!x))]
+}
+
+/** Condición OR (para `combinarOr`): sin caso, o de un caso que no está entre los cerrados. */
+export const sinCasosCerrados = (cerrados: string[]): string[] =>
+  cerrados.length > 0 ? [`solicitud_id.is.null,solicitud_id.not.in.(${cerrados.join(',')})`] : []
+
+/** `q` sin las tareas de esos casos cerrados (las tareas sin caso se conservan). */
+export const excluirCasosCerrados = <Q>(q: Q, cerrados: string[]): Q => combinarOr(q, sinCasosCerrados(cerrados))
+
 // ─── Bandeja de tareas (R-42) ───────────────────────────────────────────────
 
 const FORMATO_CURSOR_TAREAS = /^([AB])\|(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))\|([0-9a-f-]{36})$/i
@@ -242,6 +273,8 @@ export async function bandejaTareas(personal: Personal, f: {
   const vis = await visibilidadTareas(personal, f.modo)
   // «Vencida» = pendiente con vencimiento pasado; conserva el orden de R-42 (plazos verificados primero).
   const segmentar = f.estado === 'pendiente' || f.estado === 'vencida'
+  // Pendientes y vencidas no incluyen las de casos cerrados (en «Todas» salen, marcadas y sin acciones).
+  const cerradas = segmentar ? sinCasosCerrados(await casosCerradosConPendientes()) : []
   const ahoraIso = new Date().toISOString()
 
   const consulta = (seg: 'A' | 'B' | 'todo', limite: number, desde?: { marca: string; id: string }, soloContar = false) => {
@@ -252,7 +285,7 @@ export async function bandejaTareas(personal: Personal, f: {
     if (f.estado === 'vencida') q = q.eq('estado_tarea', 'pendiente').lt('vence_at', ahoraIso)
     else if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
     if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-    const ors = [...vis]
+    const ors = [...vis, ...cerradas]
     if (seg === 'A') q = q.eq('es_plazo_juridico', true).not('plazo_verificado_at', 'is', null)
     if (seg === 'B') ors.push('es_plazo_juridico.eq.false,plazo_verificado_at.is.null')
     if (desde) ors.push(`vence_at.gt.${desde.marca},and(vence_at.eq.${desde.marca},id.gt.${desde.id})`)
@@ -535,7 +568,7 @@ export async function responsablesPosibles(solicitudId: string, juridica: boolea
  * aplicada en la consulta. `modo: 'todas'` = las de los casos que la persona ve.
  */
 export async function contarVencimientos(personal: Personal, modo: 'mias' | 'todas'): Promise<{ vencidas: number; proximas_7_dias: number }> {
-  const vis = await visibilidadTareas(personal, modo)
+  const vis = [...(await visibilidadTareas(personal, modo)), ...sinCasosCerrados(await casosCerradosConPendientes())]
   const ahora = new Date()
   const en7 = new Date(ahora.getTime() + 7 * 86_400_000).toISOString()
   const base = () => {

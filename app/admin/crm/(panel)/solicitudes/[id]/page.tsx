@@ -19,6 +19,7 @@ import CitasLista from '@/components/crm/CitasLista'
 import ExpedienteForm from '@/components/crm/ExpedienteForm'
 import Franja from '@/components/crm/Franja'
 import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
+import { Correo, Telefono } from '@/components/crm/DatosContacto'
 import { BOTON_BARRA } from '@/components/crm/estilos'
 import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
 import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
@@ -184,7 +185,7 @@ export default async function SolicitudPage({
   let franja: ResumenCaso | null = null
   if (pestana === 'resumen') {
     try {
-      franja = await resumenDeCaso(personal, s.id, nivel)
+      franja = await resumenDeCaso(personal, s.id, nivel, cerrada)
     } catch {
       franja = null
     }
@@ -278,8 +279,8 @@ export default async function SolicitudPage({
           </Dato>
           {nivel === 'resumen_cita' && contacto && !('reservado' in contacto) && !('id' in contacto) && (
             <>
-              <Dato etiqueta="Teléfono">{contacto.telefono ?? '—'}</Dato>
-              <Dato etiqueta="Correo">{contacto.correo ?? '—'}</Dato>
+              <Dato etiqueta="Teléfono"><Telefono valor={contacto.telefono} /></Dato>
+              <Dato etiqueta="Correo"><Correo valor={contacto.correo} /></Dato>
             </>
           )}
           {empresa && (

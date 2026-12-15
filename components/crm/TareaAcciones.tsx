@@ -78,7 +78,7 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar }: {
       </div>}
 
       {tarea && panel === 'completar' && (
-        <PanelAccion titulo="Completar tarea" resumen={tarea.descripcion} guardando={guardando} error={error}
+        <PanelAccion titulo="Completar tarea" etiquetaGuardar="Completar" resumen={tarea.descripcion} guardando={guardando} error={error}
           onCancelar={cancelar} onGuardar={() => enviar({ accion: 'completar', resultado }, 'Tarea completada.')}>
           <div>
             <label htmlFor="ta-resultado" className={CLASE_ETIQUETA}>Resultado (opcional)</label>

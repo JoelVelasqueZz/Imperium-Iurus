@@ -58,12 +58,13 @@ async function contarTareas(personal: Personal, solicitudId: string, nivel: Nive
   return { abiertas: a.count ?? 0, vencidas: v.count ?? 0 }
 }
 
-export async function resumenDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista): Promise<ResumenCaso> {
+/** `cerrado`: en un caso cerrado las tareas pendientes no se pueden completar, así que no cuentan como abiertas. */
+export async function resumenDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista, cerrado = false): Promise<ResumenCaso> {
   const ve = pestanasDeNivel(nivel)
   const [titular, citas, tareas] = await Promise.all([
     ve.equipo ? equipoDeSolicitud(solicitudId) : Promise.resolve(undefined),
     ve.citas ? listarCitas(personal, { solicitudId, soloActivas: true }) : Promise.resolve(undefined),
-    ve.cronologia ? contarTareas(personal, solicitudId, nivel) : Promise.resolve(undefined),
+    ve.cronologia ? (cerrado ? Promise.resolve({ abiertas: 0, vencidas: 0 }) : contarTareas(personal, solicitudId, nivel)) : Promise.resolve(undefined),
   ])
   const out: ResumenCaso = {}
   if (titular) {

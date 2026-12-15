@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import EstadoCita from '@/components/crm/EstadoCita'
+import EtiquetaPorMarcar from '@/components/crm/EtiquetaPorMarcar'
 import { formatoDia, type CitaFilaVista } from '@/components/crm/CitasLista'
 import { horaDeMinutos, minutosDe } from '@/lib/crm/fechas'
 
@@ -50,6 +51,7 @@ export default function FilaCita({
         </div>
         <div className="shrink-0 whitespace-nowrap">
           <EstadoCita estado={cita.estado} etiqueta={cita.estado_etiqueta} />
+          <EtiquetaPorMarcar cita={cita} className="block pl-[18px]" />
         </div>
         <div className="min-w-[10rem] flex-1 md:min-w-0">
           <p className="truncate" title={cita.nombre}>{cita.nombre}</p>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import CitaAcciones, { type CitaAccionable } from '@/components/crm/CitaAcciones'
+import EtiquetaPorMarcar from '@/components/crm/EtiquetaPorMarcar'
 
 export type CitaFilaVista = CitaAccionable & {
   nombre: string
@@ -35,8 +36,6 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
 
   const fila = (c: CitaFilaVista) => {
     const activa = c.id === sel
-    // Pendiente o confirmada cuya hora ya pasó: falta marcar si se atendió.
-    const porMarcar = c.ya_paso && (c.estado === 'pendiente' || c.estado === 'confirmada')
     return (
       <li
         key={c.id}
@@ -54,27 +53,32 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
         <p className="mt-1 text-text-muted">
           {c.estado_etiqueta}{c.nombre ? `, ${c.nombre}` : ''}
           {c.motivo_cancelacion ? `. Motivo: ${c.motivo_cancelacion}` : ''}
-          {porMarcar && <span className="ml-2 font-medium text-gold">Por marcar resultado</span>}
+          <EtiquetaPorMarcar cita={c} className="ml-2" />
         </p>
       </li>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
-        {seleccionada ? `Seleccionada: ${formatoDia(seleccionada.fecha)} ${seleccionada.hora}` : 'Ninguna cita seleccionada'}
-      </p>
-      <CitaAcciones cita={seleccionada} onCambio={() => setSel(null)} verCaso={mostrarCaso} />
-      {citas.length > 0 && <ul className="divide-y divide-border border border-border bg-card-bg">{citas.map(fila)}</ul>}
-      {anteriores.length > 0 && (
-        <details className="border border-border bg-card-bg">
-          <summary className="focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs text-text-muted hover:text-gold">
-            Canceladas anteriores ({anteriores.length})
-          </summary>
-          <ul className="divide-y divide-border border-t border-border">{anteriores.map(fila)}</ul>
-        </details>
-      )}
+    // En escritorio el panel tiene ancho fijo (como en la Agenda): la lista no cambia de ancho al elegir otra cita.
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-4">
+        {citas.length > 0 && <ul className="divide-y divide-border border border-border bg-card-bg">{citas.map(fila)}</ul>}
+        {anteriores.length > 0 && (
+          <details className="border border-border bg-card-bg">
+            <summary className="focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs text-text-muted hover:text-gold">
+              Canceladas anteriores ({anteriores.length})
+            </summary>
+            <ul className="divide-y divide-border border-t border-border">{anteriores.map(fila)}</ul>
+          </details>
+        )}
+      </div>
+      <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-6">
+        <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
+          {seleccionada ? `Seleccionada: ${formatoDia(seleccionada.fecha)} ${seleccionada.hora}` : 'Selecciona una cita de la lista para ver sus acciones.'}
+        </p>
+        <CitaAcciones layout="panel" cita={seleccionada} onCambio={() => setSel(null)} verCaso={mostrarCaso} />
+      </aside>
     </div>
   )
 }

@@ -168,6 +168,18 @@ Quién recibe la tarea de reagendar: quien cancela, si es Asistencia o Coordinac
 - [ ] **Avisos: alcance.** Al confirmar, quedan leídos los propios; los de otra persona siguen sin leer. Un aviso que llega con la pregunta abierta sigue sin leer.
 - [ ] **Avisos: Historial.** Como Dirección, un solo registro por cada confirmación: «Avisos marcados como leídos: N», entidad «Avisos».
 
+### Correcciones tras la revisión por roles
+
+Probar con Dirección, Asistencia y un asociado.
+
+- [ ] **Tareas de casos cerrados.** Dejar una tarea pendiente al cerrar un caso (con justificación). Esa tarea ya no cuenta en las tarjetas del Tablero ni en «Tareas y plazos», la franja del Resumen de ese caso dice 0 tareas abiertas, y no sale en Tareas con «Pendientes» ni «Vencidas». En «Todas» sale con el estado «Caso cerrado» y sin acciones. Una tarea sin caso sigue contando y apareciendo en todos los filtros.
+- [ ] **Citas pasadas: confirmar.** En una cita pendiente cuya hora ya pasó no aparece «Confirmar», ni en el panel de la Agenda ni en la pestaña Citas del caso; «Marcar resultado» va primero. Por la API, `PATCH /api/admin/crm/citas/[id]` con `{ "accion": "confirmar" }` responde 409 «La hora de esta cita ya pasó…». Una cita futura se sigue confirmando.
+- [ ] **Citas pasadas: etiqueta.** En la Agenda, las citas pendientes o confirmadas que ya pasaron dicen «Por marcar resultado» (fila y panel); las futuras, las atendidas y las canceladas no.
+- [ ] **Pestaña Citas.** Al seleccionar una cita se ve el mismo panel de la Agenda: solo las acciones posibles y, para una cancelada o concluida, un recuadro con su estado. «Agendar una nueva en su lugar» y el aviso flotante de B1 funcionan igual (agendar, casilla de la tarea, aviso si no se pudo completar).
+- [ ] **Etiquetas.** «Cancelar cita» y «Cancelar tarea» llevan el botón «Volver» (no «Cancelar»); «Completar tarea» confirma con «Completar»; en la ficha del contacto, los paneles confirman con «Marcar reserva», «Marcar no continúa» y «Marcar duplicado».
+- [ ] **Tablero.** Con Dirección, cuando «Tareas y plazos» trae tareas de otras personas, las tarjetas dicen «Mis tareas vencidas» y «Mis tareas pendientes». Con una persona de Asistencia (solo ve las suyas) dicen «Tareas vencidas» y «Tareas pendientes».
+- [ ] **Resumen: contacto.** Con la cuenta que solo ve el resumen por una cita (abogado con acceso `resumen_cita`), el teléfono del contacto es un enlace para llamar, con icono de WhatsApp si es móvil de Ecuador, y el correo un `mailto:`; igual que en la ficha del contacto.
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.
@@ -190,6 +202,8 @@ Quién recibe la tarea de reagendar: quien cancela, si es Asistencia o Coordinac
 | 8 | **Catálogo E5** | `lib/crm/catalogo.ts` devuelve listas vacías si las tablas no existen; con el catálogo real, probar los selectores de área y servicio |
 | 9 | **Listas de roles en rutas y páginas** | `autorizarApi([...])` y `personalDePagina([...])` llevan listas literales de roles (más `ROLES_LECTURA`/`ROLES_ESCRITURA` en algunas rutas). Es el filtro de entrada, coherente con la matriz 4.3, pero vive fuera de `permisos.ts`. Candidato a un paso aparte: nombrarlas en `permisos.ts` |
 | 10 | **Filtro «titular» con muchos casos** | El filtro pasa los ids del último titular en la consulta; con más de 300 casos responde 422 `FILTRO_TITULAR_EXCEDE` (límite práctico de la URL). Si hace falta, resolverlo en la base |
+| 11 | **Tareas de casos cerrados en Reportes y en «Carga por persona»** | El Tablero, la franja del Resumen y Tareas ya no cuentan las tareas pendientes de casos cerrados (no se pueden completar). **Siguen contándolas:** `resumenTareasVencidas` de Reportes (`lib/crm/reportes.ts`) y la vista `crm_v_carga_personal` de M4, que alimenta el «N tareas vencidas» de «Carga por persona» y la columna Tareas vencidas del reporte del equipo (la vista cuenta todas las tareas pendientes vencidas de la persona, sin mirar el estado del caso). Cambiar la vista requiere SQL: queda para el revisor |
+| 12 | **Tope de 1000 casos cerrados con tareas pendientes** | Para excluirlos, `casosCerradosConPendientes` (`lib/crm/actividades.ts`) lee hasta 1000 casos cerrados que aún tienen tareas pendientes; si hubiera más, las del exceso volverían a contarse. Con ese volumen, mejor una función o vista en la base |
 
 ---
 

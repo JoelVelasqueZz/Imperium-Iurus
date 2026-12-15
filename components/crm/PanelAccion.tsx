@@ -29,6 +29,8 @@ export default function PanelAccion({
   error, onGuardar, onCancelar, ocultarCancelar = false, children,
 }: Props) {
   const ref = useRef<HTMLFormElement>(null)
+  // «Cancelar cita» / «Cancelar tarea» como acción principal: el otro botón no puede decir también «Cancelar».
+  const etiquetaCancelar = etiquetaGuardar.startsWith('Cancelar') ? 'Volver' : 'Cancelar'
 
   useEffect(() => {
     ref.current?.focus()
@@ -66,7 +68,7 @@ export default function PanelAccion({
             disabled={guardando}
             className="focus-gold border border-border px-5 py-2 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold disabled:opacity-60"
           >
-            Cancelar
+            {etiquetaCancelar}
           </button>
         )}
       </div>

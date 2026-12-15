@@ -15,6 +15,8 @@ export type FilaTarea = TareaAccionable & {
   responsable: string | null
   vence_at: string | null
   estado_tarea: string | null
+  /** Tarea pendiente de un caso cerrado: sin acciones. */
+  caso_cerrado?: boolean
   plazo_verificado_at: string | null
   created_at: string
 }
@@ -44,7 +46,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
     {
       clave: 'vence', titulo: 'Vence', ancho: '170px',
       render: (t) => {
-        const vencida = t.estado_tarea === 'pendiente' && !!t.vence_at && Date.parse(t.vence_at) < ahora
+        const vencida = t.estado_tarea === 'pendiente' && !t.caso_cerrado && !!t.vence_at && Date.parse(t.vence_at) < ahora
         return <Indicador texto={t.vence_at ? formatoFechaHora(t.vence_at) : '—'} forma="cuadrado" relleno={vencida ? 'rojo' : 'ninguno'} resaltado={vencida} />
       },
       texto: (t) => (t.vence_at ? formatoFechaHora(t.vence_at) : ''),
@@ -58,7 +60,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
     },
     { clave: 'caso', titulo: 'Caso', ancho: '110px', render: (t) => t.codigo ?? '—', principal: true },
     { clave: 'responsable', titulo: 'Responsable', ancho: '18%', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
-    { clave: 'estado', titulo: 'Estado', ancho: '100px', render: (t) => ESTADO[t.estado_tarea ?? ''] ?? '—' },
+    { clave: 'estado', titulo: 'Estado', ancho: '100px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
   ]
 
   return (

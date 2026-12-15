@@ -179,7 +179,8 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
       )
     }
     // Solo las acciones que se pueden hacer (permiso, estado y, para marcar, que ya haya pasado la hora).
-    const verConfirmar = !soloMarcar && puede && cita.estado === 'pendiente'
+    // Una cita cuya hora ya pasó no se confirma: se marca el resultado (y «Marcar resultado» va primero).
+    const verConfirmar = !soloMarcar && puede && cita.estado === 'pendiente' && !cita.ya_paso
     const verReagendar = !soloMarcar && puede
     const verMarcar = puedeMarcar && cita.ya_paso
     const verCancelar = !soloMarcar && puede
@@ -188,6 +189,11 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
         {franjaExito}
         {(verConfirmar || verReagendar || verMarcar) && (
           <div className="space-y-3">
+            {verMarcar && (
+              <button type="button" onClick={() => setPanel('marcar')} className={`${BOTON_BARRA} w-full`}>
+                Marcar resultado
+              </button>
+            )}
             {verConfirmar && (
               <button type="button" disabled={guardando}
                 onClick={() => enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
@@ -198,11 +204,6 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
             {verReagendar && (
               <button type="button" onClick={() => router.push(`/admin/crm/citas/${cita.id}/reagendar`)} className={`${BOTON_BARRA} w-full`}>
                 {!cita.abogado ? 'Asignar abogado' : 'Reagendar'}
-              </button>
-            )}
-            {verMarcar && (
-              <button type="button" onClick={() => setPanel('marcar')} className={`${BOTON_BARRA} w-full`}>
-                Marcar resultado
               </button>
             )}
             {panelMarcar}
@@ -233,7 +234,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
           </button>
         )}
         {!soloMarcar && (
-          <button type="button" disabled={!puede || cita?.estado !== 'pendiente' || guardando}
+          <button type="button" disabled={!puede || cita?.estado !== 'pendiente' || cita?.ya_paso || guardando}
             onClick={() => cita && enviar(`/api/admin/crm/citas/${cita.id}`, 'PATCH', { accion: 'confirmar' }, 'Cita confirmada.')}
             className={BOTON_BARRA}>
             Confirmar

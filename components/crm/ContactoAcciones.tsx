@@ -117,7 +117,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {panel === 'no_continua' && (
         <PanelAccion
-          titulo="Marcar «no continúa»" delicada guardando={guardando} error={error} etiquetaGuardar="Marcar"
+          titulo="Marcar «no continúa»" delicada guardando={guardando} error={error} etiquetaGuardar="Marcar no continúa"
           resumen="La relación queda detenida y no se recalcula sola. Volverá a activarse si llega una solicitud nueva."
           onGuardar={() => patch({ etapa_manual: 'no_continua', motivo_no_continua: motivo }, 'Relación marcada como «no continúa».')}
           onCancelar={cerrar}
@@ -142,7 +142,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {panel === 'duplicado' && (
         <PanelAccion
-          titulo="Marcar posible duplicado" guardando={guardando} error={error} etiquetaGuardar="Marcar"
+          titulo="Marcar posible duplicado" guardando={guardando} error={error} etiquetaGuardar="Marcar duplicado"
           resumen="Elige la otra ficha. Dirección o coordinación decidirá si se fusionan; nada se fusiona automáticamente."
           onGuardar={() => otra
             ? llamar('/api/admin/crm/duplicados', 'POST', { contacto_a: contactoId, contacto_b: otra.id, coincidencia }, 'Marcado como posible duplicado.')

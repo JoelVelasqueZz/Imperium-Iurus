@@ -455,6 +455,7 @@ export async function reprogramarCita(personal: Personal, cita: CitaFila, d: { f
 /** Confirmar una cita pendiente. */
 export async function confirmarCita(personal: Personal, cita: CitaFila): Promise<Resultado<{ id: string }>> {
   if (cita.estado !== 'pendiente') return fallo(jsonError(409, 'Solo se confirma una cita pendiente.'))
+  if (yaPaso(cita)) return fallo(jsonError(409, 'La hora de esta cita ya pasó, así que no se confirma. Marca si se atendió o si el cliente no asistió.'))
   const { data, error } = await conVersion(supabase.from('citas').update({ estado: 'confirmada' }).eq('id', cita.id), cita).select('id')
   if (error) return fallo(respuestaErrorBD('crm/citas (confirmar)', error))
   if (!data || data.length === 0) return fallo(jsonError(409, MODIFICADA))

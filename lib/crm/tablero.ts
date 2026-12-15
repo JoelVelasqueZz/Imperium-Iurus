@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { esTablaAusente } from '@/lib/crm/errores'
 import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, veVistaEjecutiva, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, type Alcance } from '@/lib/crm/visibilidad'
-import { bandejaTareas, contarVencimientos, sinJuridicas } from '@/lib/crm/actividades'
+import { bandejaTareas, casosCerradosConPendientes, contarVencimientos, excluirCasosCerrados, sinJuridicas } from '@/lib/crm/actividades'
 import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
 import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
@@ -91,6 +91,7 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
   const { solicitudes: alcance } = await alcancesDe(personal)
 
   // Tareas propias. Asistencia nunca recibe actividades jurídicas. Los totales son reales (conteo exacto).
+  const cerradasConPendientes = await casosCerradosConPendientes()
   const propias = (columnas: string, opciones?: { count: 'exact'; head?: boolean }) => {
     let q = supabase
       .from('crm_actividades')
@@ -99,7 +100,8 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
       .eq('tipo', 'tarea')
       .eq('estado_tarea', 'pendiente')
     if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-    return q
+    // Sin las tareas de casos cerrados (no se pueden completar); las tareas sin caso siguen contando.
+    return excluirCasosCerrados(q, cerradasConPendientes)
   }
   const [{ data: tareas, error: errTareas, count: totalPropias }, { count: vencidasPropias, error: errVencidas }] = await Promise.all([
     propias('id,solicitud_id,descripcion,vence_at,es_plazo_juridico,plazo_verificado_at', { count: 'exact' })
