@@ -51,15 +51,15 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
   const columnas: Columna<FilaSolicitud>[] = [
     {
       clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true,
-      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="block text-[10px] leading-tight text-gold">(reservada)</span>}</>,
+      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="block text-xs leading-tight text-gold">(reservada)</span>}</>,
       texto: (f) => f.codigo + (f.reserva_reforzada ? ' (reserva reforzada)' : ''),
     },
     { clave: 'contacto', titulo: 'Contacto', ancho: '25%', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
-    { clave: 'estado', titulo: 'Estado', ancho: '20%', render: (f) => <IndicadorEstado etiqueta={f.estado_etiqueta} fase={f.fase} />, texto: (f) => f.estado_etiqueta },
-    { clave: 'urgencia', titulo: 'Urgencia', ancho: '11%', prioridad: 'baja', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
+    { clave: 'estado', titulo: 'Estado', ancho: '168px', dosLineas: true, render: (f) => <IndicadorEstado etiqueta={f.estado_etiqueta} fase={f.fase} />, texto: (f) => f.estado_etiqueta },
+    { clave: 'urgencia', titulo: 'Urgencia', ancho: '13%', prioridad: 'baja', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     {
       clave: 'area', titulo: 'Área', ancho: 'auto', // ocupa lo que sobra: es la que se recorta si falta espacio
-      render: (f) => <>{f.area ?? '—'}{f.requiere_validacion && <span className="ml-2 text-[10px] text-text-muted/80">(por validar)</span>}</>,
+      render: (f) => <>{f.area ?? '—'}{f.requiere_validacion && <span className="ml-2 text-xs text-text-muted/80">(por validar)</span>}</>,
       texto: (f) => f.area ?? '',
     },
     { clave: 'recibida', titulo: 'Recibida', ancho: '112px', noCortar: true, render: (f) => formatoFecha(f.fecha_recepcion) },

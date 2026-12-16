@@ -64,7 +64,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
         : <span className="text-text-muted">Seguimiento</span>,
     },
     { clave: 'caso', titulo: 'Caso', ancho: '84px', noCortar: true, render: (t) => t.codigo ?? '—', principal: true },
-    { clave: 'responsable', titulo: 'Responsable', ancho: '13%', prioridad: 'baja', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
+    { clave: 'responsable', titulo: 'Responsable', ancho: '16%', prioridad: 'baja', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
     { clave: 'estado', titulo: 'Estado', ancho: '104px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
   ]
 

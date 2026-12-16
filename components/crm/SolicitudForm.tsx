@@ -236,7 +236,7 @@ export default function SolicitudForm({
             </Campo>
           </div>
           {!hayCatalogo && (
-            <p className="font-montserrat text-[11px] leading-relaxed text-text-muted">
+            <p className="font-montserrat text-xs leading-relaxed text-text-muted">
               El catálogo de áreas y servicios aún no está disponible en este entorno. Podrás calificar el área más adelante.
             </p>
           )}
@@ -257,7 +257,7 @@ export default function SolicitudForm({
 
           {puedeReservar && (
             <label className="flex items-start gap-3 font-montserrat text-xs leading-relaxed text-text-light">
-              <input type="checkbox" checked={reservada} onChange={(e) => setReservada(e.target.checked)} className="focus-gold mt-0.5 h-4 w-4 accent-[#C9A646]" />
+              <input type="checkbox" checked={reservada} onChange={(e) => setReservada(e.target.checked)} className="focus-gold mt-0.5 h-4 w-4 accent-gold" />
               <span>
                 Reserva reforzada
                 <span className="block text-text-muted">Solo la verán Dirección y quienes estén activos en el equipo del caso.</span>

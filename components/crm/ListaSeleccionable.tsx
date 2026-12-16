@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -219,7 +220,7 @@ export default function ListaSeleccionable<T>({
                   maxLength={80}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder={buscador.placeholder}
-                  className="focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/60 focus:border-gold"
+                  className="focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/80 focus:border-gold"
                 />
               </div>
             )}
@@ -227,7 +228,7 @@ export default function ListaSeleccionable<T>({
               <div key={f.nombre}>
                 {f.tipo === 'select' ? (
                   <>
-                    <span aria-hidden="true" className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{f.etiqueta}</span>
+                    <span aria-hidden="true" className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">{f.etiqueta}</span>
                     <SelectorBuscable
                       compacto
                       etiqueta={f.etiqueta}
@@ -243,7 +244,7 @@ export default function ListaSeleccionable<T>({
                   </>
                 ) : (
                   <>
-                    <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">
+                    <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">
                       {f.etiqueta}
                     </label>
                     <input
@@ -278,7 +279,7 @@ export default function ListaSeleccionable<T>({
             <tr className="border-b border-border">
               {/* El ancho va en cada encabezado y no en un <col>: así una columna oculta no deja su hueco. */}
               {columnas.map((c) => (
-                <th key={c.clave} scope="col" style={{ width: c.ancho }} className={`${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}whitespace-nowrap px-3 py-2.5 text-left font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted`}>
+                <th key={c.clave} scope="col" style={{ width: c.ancho }} className={`${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}whitespace-nowrap px-3 py-2.5 text-left font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted`}>
                   {c.titulo}
                 </th>
               ))}
@@ -339,12 +340,12 @@ export default function ListaSeleccionable<T>({
           </div>
         )}
         {cargando && (
-          <p aria-live="polite" className="mt-4 font-montserrat text-xs text-text-muted">Cargando…</p>
+          <Esqueleto etiqueta={`Cargando ${plural}`} cuantos={items.length === 0 ? 8 : 3} />
         )}
         <div ref={centinela} aria-hidden="true" className="h-px" />
 
         {items.length > 0 && (
-          <p className="mt-3 font-montserrat text-[11px] text-text-muted">
+          <p className="mt-3 font-montserrat text-xs text-text-muted">
             Mostrando {items.length} de {total} {total === 1 ? singular : plural}
           </p>
         )}

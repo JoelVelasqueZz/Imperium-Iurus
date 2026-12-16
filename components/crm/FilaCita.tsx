@@ -57,7 +57,7 @@ export default function FilaCita({
   // Cancelada: una sola línea atenuada; el motivo sale al pasar el ratón.
   if (cancelada) {
     return (
-      <li {...seleccionable} title={motivo ?? undefined} className={`${clase} flex items-center gap-4 whitespace-nowrap py-1.5 text-text-muted/70`}>
+      <li {...seleccionable} title={motivo ?? undefined} className={`${clase} flex items-center gap-4 whitespace-nowrap py-1.5 text-text-muted/80`}>
         {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
         <span className="shrink-0">{mostrarFecha && `${formatoDia(cita.fecha)}, `}{rangoHora(cita)}</span>
         <span className="shrink-0">{cita.estado_etiqueta}</span>
@@ -71,7 +71,7 @@ export default function FilaCita({
       {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
       <div className="flex flex-wrap items-start gap-x-4 gap-y-1 md:grid md:grid-cols-[120px_130px_minmax(160px,1fr)_auto]">
         <div className="shrink-0 whitespace-nowrap text-gold">
-          {mostrarFecha && <span className="block text-[11px] text-text-muted">{formatoDia(cita.fecha)}</span>}
+          {mostrarFecha && <span className="block text-xs text-text-muted">{formatoDia(cita.fecha)}</span>}
           {rangoHora(cita)}
         </div>
         <div className="shrink-0 whitespace-nowrap">
@@ -80,7 +80,7 @@ export default function FilaCita({
         </div>
         <div className="min-w-[10rem] flex-1 md:min-w-0">
           <p className="truncate" title={cita.nombre}>{cita.nombre}</p>
-          {abogado && <p className="truncate text-[11px] text-text-muted" title={abogado}>{abogado}</p>}
+          {abogado && <p className="truncate text-xs text-text-muted" title={abogado}>{abogado}</p>}
         </div>
         <div className="shrink-0 whitespace-nowrap text-right">
           {codigo}

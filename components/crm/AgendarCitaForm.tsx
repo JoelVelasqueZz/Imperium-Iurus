@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -147,7 +148,7 @@ export default function AgendarCitaForm({
 
       <div aria-live="polite">
         {errorCarga && <Franja tipo="error">{errorCarga}</Franja>}
-        {cargando && !disp && <p className="font-montserrat text-xs text-text-muted">Cargando disponibilidad…</p>}
+        {cargando && !disp && <Esqueleto variante="bloque" cuantos={4} etiqueta="Cargando disponibilidad" />}
         {disp && !disp.configurado && (
           <Franja tipo="info">
             Este abogado aún no tiene horario configurado.
@@ -178,7 +179,7 @@ export default function AgendarCitaForm({
                     className={`focus-gold border px-3 py-2 text-left font-montserrat text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${activo ? 'border-gold bg-gold/10 text-gold' : 'border-border text-text-light enabled:hover:border-gold/50'}`}
                   >
                     <span className="block capitalize">{etiquetaDia(d.fecha)}</span>
-                    <span className="block text-[10px] text-text-muted">{sinCupo ? MOTIVO[d.motivo ?? 'sin_cupo'] : `${d.horas.length} horas libres`}</span>
+                    <span className="block text-xs text-text-muted">{sinCupo ? MOTIVO[d.motivo ?? 'sin_cupo'] : `${d.horas.length} horas libres`}</span>
                   </button>
                 )
               })}

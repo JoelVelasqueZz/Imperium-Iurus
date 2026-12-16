@@ -72,15 +72,15 @@ export default async function ReportePersonaPage({ params, searchParams }: { par
         <CabeceraPagina
           volver={{ href: volver, etiqueta: 'Equipo' }}
           adorno={
-            <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C2963A] font-montserrat text-lg font-semibold text-[#C2963A]">
+            <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold font-montserrat text-lg font-semibold text-gold">
               {iniciales(persona.nombres, persona.apellidos)}
             </span>
           }
           titulo={persona.nombre}
           subtitulo={
-            <p className="text-sm text-[#C3CAD8]">
+            <p className="text-sm text-[color:var(--crm-texto-2)]">
               {ROL_LABEL[persona.rol as Rol] ?? persona.rol}{persona.activo ? '' : ', inactivo'}
-              {persona.areas.length > 0 && <span className="text-[#9AA6BC]">{`, ${persona.areas.join(', ')}`}</span>}
+              {persona.areas.length > 0 && <span className="text-[color:var(--crm-texto-sec)]">{`, ${persona.areas.join(', ')}`}</span>}
             </p>
           }
           accion={rango ? (

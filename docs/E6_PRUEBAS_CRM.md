@@ -245,6 +245,15 @@ Revisar a 1024 px.
 5. Tablero: con una sola materia, una línea sin barras; «Completar» es texto dorado; en «Carga por persona» solo lleva barra quien lleva casos o tiene capacidad.
 6. Agenda: sin leyenda en Semana (sí en Mes), explicación en el icono «i», citas canceladas en una línea (el motivo, al pasar el ratón).
 
+### Mejoras visuales, tanda 3
+
+Revisar a 1024 px y 1280 px.
+
+1. Cronología: cada entrada muestra fecha y autor; «Responsable» solo si no es el autor. En tareas pendientes el vencimiento va aparte y, si venció, en rojo «Vencida hace N días» (sin rojo en casos cerrados). En hechas o canceladas no sale.
+2. Carga: en listas, Cronología, disponibilidad al agendar, buscadores, «Cambiar estado» y sugerencias de equipo se ven marcadores en lugar de «Cargando…». Con «reducir movimiento» activado no se animan. Tablero, Agenda y detalles no los tienen: llegan completos desde el servidor.
+3. Ningún texto baja de 12 px, salvo el logotipo del menú. Mirar encabezados de tabla, etiquetas, horario semanal, gráficos de Reportes y la dona (el centro cabe en el anillo).
+4. Un solo dorado (`#C9A646`, hover `#E0C36E`). Los colores del CRM son variables `--crm-…` en `app/admin/crm/crm.css`. `Impresion.tsx` queda fuera.
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.

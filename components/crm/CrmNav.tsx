@@ -93,7 +93,7 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
         role={abierto ? 'dialog' : undefined}
         aria-modal={abierto ? true : undefined}
         aria-label={abierto ? 'Menú del CRM' : undefined}
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-[#060b12] transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-[var(--crm-fondo-menu)] transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
           abierto ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
@@ -130,7 +130,7 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
               <Icono size={15} className="shrink-0" aria-hidden="true" />
               <span className="flex-1">{label}</span>
               {pendientes > 0 && (
-                <span className="font-montserrat text-[10px] tabular-nums text-gold">{pendientes}</span>
+                <span className="font-montserrat text-xs tabular-nums text-gold">{pendientes}</span>
               )}
             </Link>
           )

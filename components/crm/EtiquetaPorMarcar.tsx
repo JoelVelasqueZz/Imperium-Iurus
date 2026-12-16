@@ -4,5 +4,5 @@ export const porMarcarResultado = (c: { estado: string; ya_paso: boolean }) =>
 
 export default function EtiquetaPorMarcar({ cita, className = '' }: { cita: { estado: string; ya_paso: boolean }; className?: string }) {
   if (!porMarcarResultado(cita)) return null
-  return <span className={`font-montserrat text-[11px] font-medium text-gold ${className}`}>Por marcar resultado</span>
+  return <span className={`font-montserrat text-xs font-medium text-gold ${className}`}>Por marcar resultado</span>
 }

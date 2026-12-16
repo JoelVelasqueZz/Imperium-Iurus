@@ -21,7 +21,7 @@ const RELLENO_FASE = { por_atender: 'contorno', en_tramite: 'dorado', activo: 'c
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{etiqueta}</dt>
+      <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{etiqueta}</dt>
       <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
     </div>
   )

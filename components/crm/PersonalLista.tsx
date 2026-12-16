@@ -87,7 +87,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (
         <span className="block min-w-0">
           <span className="block break-words">{f.nombres} {f.apellidos}</span>
-          {f.correo && <span className="block break-words text-[11px] text-text-muted">{f.correo}</span>}
+          {f.correo && <span className="block break-words text-xs text-text-muted">{f.correo}</span>}
         </span>
       ),
       texto: (f) => `${f.nombres} ${f.apellidos}${f.correo ? `, ${f.correo}` : ''}`,
@@ -103,7 +103,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (f.es_abogado ? (
         <span className="block">
           <span className="block">{f.matricula ?? 'Sin matrícula'}</span>
-          <span className="block text-[11px] text-text-muted">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
+          <span className="block text-xs text-text-muted">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
         </span>
       ) : ''),
       texto: (f) => (f.es_abogado ? `${f.matricula ?? 'Sin matrícula'}, ${f.habilitacion_verificada ? 'habilitación verificada' : 'habilitación sin verificar'}` : ''),
@@ -221,7 +221,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
               : 'La persona recupera el acceso al CRM con su rol actual.'}
           >
             <div>
-              <label htmlFor="crm-motivo" className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">
+              <label htmlFor="crm-motivo" className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">
                 Motivo{desactivando ? ' (obligatorio)' : ' (opcional)'}
               </label>
               <textarea

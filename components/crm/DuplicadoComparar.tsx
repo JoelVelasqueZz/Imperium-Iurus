@@ -112,15 +112,15 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
               <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
                 <input
                   type="radio" name="conserva" value={f.id} checked={conserva === f.id}
-                  onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-[#C9A646]"
+                  onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-gold"
                 />
-                <span className="font-montserrat text-sm font-semibold text-[#F2F4F8]">{f.nombre}</span>
+                <span className="font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{f.nombre}</span>
                 <span className="text-text-muted">{resuelto ? (f.fusionado_en ? '(fusionada)' : '') : conserva === f.id ? '(se conserva)' : '(se fusiona)'}</span>
               </label>
               <dl className="mt-4 space-y-2 font-montserrat text-xs">
                 {FILAS.map((fila) => (
                   <div key={fila.etiqueta} className="grid grid-cols-[110px_1fr] gap-3">
-                    <dt className="text-[10px] uppercase tracking-widest text-text-muted">{fila.etiqueta}</dt>
+                    <dt className="text-xs uppercase tracking-wide text-text-muted">{fila.etiqueta}</dt>
                     <dd className="min-w-0 truncate text-text-light" title={fila.valor(f, etapas)}>{fila.valor(f, etapas)}</dd>
                   </div>
                 ))}

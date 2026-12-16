@@ -1,10 +1,12 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Franja from '@/components/crm/Franja'
 import TareaAcciones from '@/components/crm/TareaAcciones'
 import TareaForm from '@/components/crm/TareaForm'
 import { formatoFechaHora } from '@/components/crm/formato'
+import { estadoVencimiento } from '@/lib/crm/tablero-vista'
 import { BOTON_BARRA, BOTON_PRIMARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
 import { useAviso } from '@/components/crm/AvisosProvider'
 
@@ -37,8 +39,10 @@ const ESTADO_TAREA: Record<string, string> = { pendiente: 'Pendiente', hecha: 'H
  * Cronología del caso con carga progresiva. Lo que llega ya viene filtrado por el servidor (asistencia
  * nunca recibe actividades jurídicas; el externo solo lo suyo).
  */
-export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJuridico, soloNotas, tareaForm }: {
+export default function CronologiaPanel({ solicitudId, casoCerrado, puedeRegistrar, permiteJuridico, soloNotas, tareaForm }: {
   solicitudId: string
+  /** En un caso cerrado las tareas no se marcan como vencidas (igual que en la lista de Tareas). */
+  casoCerrado: boolean
   puedeRegistrar: boolean
   permiteJuridico: boolean
   /** Externo: solo notas. */
@@ -234,11 +238,15 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       {!cargando && items.length === 0 && !error && (
         <p className="font-montserrat text-xs text-text-muted">Aún no hay actividades. Registra la primera llamada, mensaje o nota del caso.</p>
       )}
+      {cargando && <Esqueleto variante="bloque" etiqueta="Cargando cronología" cuantos={items.length === 0 ? 4 : 1} />}
       {items.length > 0 && (
         <ul className="divide-y divide-border border border-border bg-card-bg">
           {items.map((a) => {
             const esTarea = a.tipo === 'tarea'
             const activa = sel === a.id
+            // El vencimiento solo interesa mientras la tarea sigue pendiente.
+            const vence = esTarea && a.estado_tarea === 'pendiente' ? a.vence_at : null
+            const plazo = vence && !casoCerrado ? estadoVencimiento(vence, new Date()) : null
             return (
               <li
                 key={a.id}
@@ -259,11 +267,20 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-text-light/90">{a.descripcion}</p>
                 {a.resultado && <p className="mt-1 text-text-muted">Resultado: {a.resultado}</p>}
-                <p className="mt-1 text-text-muted">
-                  {formatoFechaHora(a.created_at)}, {a.autor ?? 'Automático'}
-                  {esTarea && a.responsable ? `. Responsable: ${a.responsable}` : ''}
-                  {esTarea && a.vence_at ? `. Vence: ${formatoFechaHora(a.vence_at)}` : ''}
-                  {a.verificado_por ? `. Verificó: ${a.verificado_por}` : ''}
+                {vence && (
+                  <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+                    {plazo?.vencida ? (
+                      <>
+                        <span className="font-semibold text-[color:var(--crm-peligro)]">{plazo.texto}</span>
+                        <span className="text-xs text-text-muted">{formatoFechaHora(vence)}</span>
+                      </>
+                    ) : <span className="font-semibold text-text-light">Vence: {formatoFechaHora(vence)}</span>}
+                  </p>
+                )}
+                <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-text-muted">
+                  <span>{formatoFechaHora(a.created_at)}, {a.autor ?? 'Automático'}</span>
+                  {esTarea && a.responsable && a.responsable !== a.autor && <span>Responsable: {a.responsable}</span>}
+                  {a.verificado_por && <span>Verificó: {a.verificado_por}</span>}
                 </p>
               </li>
             )
@@ -271,8 +288,8 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
         </ul>
       )}
       <div ref={centinela} />
-      <p className="font-montserrat text-[11px] text-text-muted" aria-live="polite">
-        {cargando ? 'Cargando…' : total > 0 ? `Mostrando ${items.length} de ${total} actividades` : ''}
+      <p className="font-montserrat text-xs text-text-muted" aria-live="polite">
+        {!cargando && total > 0 ? `Mostrando ${items.length} de ${total} actividades` : ''}
       </p>
     </div>
   )

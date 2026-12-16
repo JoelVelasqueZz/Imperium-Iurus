@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -123,7 +124,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
         <legend className={CLASE_ETIQUETA}>Sugerencias</legend>
         {datos?.sin_area && <Franja tipo="info">El caso aún no tiene área principal: se muestran todos los abogados habilitados.</Franja>}
         {datos?.sin_referencias && <Franja tipo="info">El área no tiene personal vinculado (o el catálogo no está disponible): se muestran todos los abogados habilitados.</Franja>}
-        {!datos && !errorCarga && <p className="font-montserrat text-xs text-text-muted">Cargando sugerencias…</p>}
+        {!datos && !errorCarga && <Esqueleto variante="bloque" etiqueta="Cargando sugerencias" />}
         {datos && datos.items.length === 0 && (
           <p className="font-montserrat text-xs text-text-muted">No hay abogados habilitados disponibles. Verifica la habilitación en «Personal» o elige a otra persona.</p>
         )}
@@ -150,7 +151,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
       </fieldset>
 
       <div>
-        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-montserrat text-[11px] text-gold underline underline-offset-2">
+        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">
           {verOtras ? 'Ocultar otras personas' : 'Elegir a otra persona (apoyo, perito…)'}
         </button>
         {verOtras && (

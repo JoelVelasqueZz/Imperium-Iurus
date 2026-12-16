@@ -63,7 +63,7 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {CAMPOS.map((c) => (
           <div key={c.clave} className={c.tipo === 'area' ? 'sm:col-span-2 xl:col-span-3' : ''}>
-            <dt className="font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{c.etiqueta}</dt>
+            <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{c.etiqueta}</dt>
             <dd className="mt-1 whitespace-pre-wrap font-montserrat text-sm text-text-light">{inicial[c.clave] || '—'}</dd>
           </div>
         ))}

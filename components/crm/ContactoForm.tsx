@@ -49,7 +49,7 @@ function Campo({ id, etiqueta, error, ayuda, children }: { id: string; etiqueta:
     <div>
       <label htmlFor={id} className={CLASE_ETIQUETA}>{etiqueta}</label>
       {children}
-      {ayuda && !error && <p className="mt-1 font-montserrat text-[11px] text-text-muted">{ayuda}</p>}
+      {ayuda && !error && <p className="mt-1 font-montserrat text-xs text-text-muted">{ayuda}</p>}
       {error && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{error}</p>}
     </div>
   )

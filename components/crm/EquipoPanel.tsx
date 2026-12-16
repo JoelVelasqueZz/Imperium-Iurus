@@ -171,7 +171,7 @@ export default function EquipoPanel(p: Props) {
           </div>
         )}
         {p.puedeProponer && !p.admiteEquipo && !p.soloLectura && (
-          <p className="mt-3 font-montserrat text-[11px] text-text-muted">El equipo se propone cuando Dirección acepta el encargo.</p>
+          <p className="mt-3 font-montserrat text-xs text-text-muted">El equipo se propone cuando Dirección acepta el encargo.</p>
         )}
       </section>
 

@@ -48,17 +48,17 @@ export default function AvisoFlotante({ aviso, onCerrar }: { aviso: Aviso | null
           key={aviso.id}
           onMouseEnter={exito ? detener : undefined}
           onMouseLeave={exito ? programar : undefined}
-          className="pointer-events-auto flex items-start gap-3 rounded-md border border-[#1B2740] bg-[#111C31] py-3 pl-4 pr-2 shadow-xl"
+          className="pointer-events-auto flex items-start gap-3 rounded-md border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] py-3 pl-4 pr-2 shadow-xl"
         >
           {exito
-            ? <CheckCircle2 size={18} aria-hidden="true" className="mt-px shrink-0 text-[#3FB68B]" />
-            : <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0 text-[#FF8A7A]" />}
-          <p className="min-w-0 flex-1 break-words font-montserrat text-[13px] leading-snug text-[#F2F4F8]">{aviso.texto}</p>
+            ? <CheckCircle2 size={18} aria-hidden="true" className="mt-px shrink-0 text-[color:var(--crm-exito)]" />
+            : <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0 text-[color:var(--crm-peligro)]" />}
+          <p className="min-w-0 flex-1 break-words font-montserrat text-[13px] leading-snug text-[color:var(--crm-texto)]">{aviso.texto}</p>
           <button
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar aviso"
-            className="focus-gold flex h-7 w-7 shrink-0 items-center justify-center rounded text-[#9AA6BC] transition-colors hover:bg-[#1B2740] hover:text-[#F2F4F8]"
+            className="focus-gold flex h-7 w-7 shrink-0 items-center justify-center rounded text-[color:var(--crm-texto-sec)] transition-colors hover:bg-[var(--crm-borde)] hover:text-[color:var(--crm-texto)]"
           >
             <span aria-hidden="true" className="text-base leading-none">×</span>
           </button>

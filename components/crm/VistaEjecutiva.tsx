@@ -26,7 +26,7 @@ export default function VistaEjecutiva({ activos, tope, casosPorEstado, cerrados
       {materias ? (
         <CasosPorMateria r={materias} />
       ) : (
-        <p className={`${TARJETA_EJECUTIVA} font-montserrat text-sm text-[#C3CAD8]`}>Hay más de {tope} casos activos; estos números no se muestran.</p>
+        <p className={`${TARJETA_EJECUTIVA} font-montserrat text-sm text-[color:var(--crm-texto-2)]`}>Hay más de {tope} casos activos; estos números no se muestran.</p>
       )}
 
       <div className={hayOtras ? 'grid gap-6 lg:grid-cols-5' : ''}>

@@ -67,7 +67,7 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', 
           role="menu"
           aria-label={etiqueta}
           onKeyDown={teclas}
-          className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[#33425F] bg-[#111C31] p-1.5 shadow-xl"
+          className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie)] p-1.5 shadow-xl"
         >
           {acciones.map((a) => (
             <button
@@ -76,7 +76,7 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', 
               role="menuitem"
               tabIndex={-1}
               onClick={() => elegir(a)}
-              className="flex h-10 w-full items-center rounded-md px-[14px] text-left font-montserrat text-[14px] text-[#E6EAF2] outline-none transition-colors hover:bg-[#16233D] focus-visible:bg-[#16233D] focus-visible:ring-2 focus-visible:ring-[#D4B25F]"
+              className="flex h-10 w-full items-center rounded-md px-[14px] text-left font-montserrat text-[14px] text-[color:var(--crm-texto-menu)] outline-none transition-colors hover:bg-[var(--crm-activo)] focus-visible:bg-[var(--crm-activo)] focus-visible:ring-2 focus-visible:ring-gold"
             >
               {a.etiqueta}
             </button>

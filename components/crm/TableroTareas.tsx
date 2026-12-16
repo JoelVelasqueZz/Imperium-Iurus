@@ -18,7 +18,7 @@ type Props = {
 }
 
 const TONO: Record<TareaFila['tono'], string> = {
-  vencida: 'font-semibold text-[#FF8A7A]',
+  vencida: 'font-semibold text-[color:var(--crm-peligro)]',
   hoy: 'text-gold',
   futura: 'text-text-light/80',
   sin_fecha: 'text-text-muted',

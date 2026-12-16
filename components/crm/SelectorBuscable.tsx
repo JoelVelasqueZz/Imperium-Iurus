@@ -32,7 +32,7 @@ function Resaltado({ texto, busqueda }: { texto: string; busqueda: string }) {
   return (
     <>
       {texto.slice(0, c.inicio)}
-      <span className="font-semibold text-[#C2963A]">{texto.slice(c.inicio, c.fin)}</span>
+      <span className="font-semibold text-gold">{texto.slice(c.inicio, c.fin)}</span>
       {texto.slice(c.fin)}
     </>
   )
@@ -151,7 +151,7 @@ export default function SelectorBuscable({
         className={`focus-gold flex max-w-full items-center gap-2 pl-3 pr-2.5 text-left font-montserrat ${
           compacto
             ? 'h-[38px] border border-border bg-card-bg text-xs text-text-light focus:border-gold'
-            : 'h-10 rounded-md border border-[#33425F] bg-[#0D1729] text-sm text-[#C3CAD8] focus:border-[#D4B25F]'
+            : 'h-10 rounded-md border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
         }`}
       >
         <span className="min-w-0 flex-1 truncate">{elegida.etiqueta}</span>
@@ -161,11 +161,11 @@ export default function SelectorBuscable({
       {abierto && (
         <div
           ref={panel}
-          className="absolute inset-x-0 z-40 mt-1 overflow-hidden rounded-md border border-[#1B2740] bg-[#111C31] shadow-xl shadow-black/40 sm:right-auto sm:top-full sm:w-max sm:min-w-full sm:max-w-[min(440px,calc(100vw-1rem))]"
+          className="absolute inset-x-0 z-40 mt-1 overflow-hidden rounded-md border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] shadow-xl shadow-black/40 sm:right-auto sm:top-full sm:w-max sm:min-w-full sm:max-w-[min(440px,calc(100vw-1rem))]"
         >
           {buscable && (
-            <div className="flex items-center gap-2 border-b border-[#1B2740] px-3">
-              <Search size={16} className="shrink-0 text-[#9AA6BC]" aria-hidden="true" />
+            <div className="flex items-center gap-2 border-b border-[color:var(--crm-borde)] px-3">
+              <Search size={16} className="shrink-0 text-[color:var(--crm-texto-sec)]" aria-hidden="true" />
               <input
                 ref={campo}
                 type="text"
@@ -185,7 +185,7 @@ export default function SelectorBuscable({
                 }}
                 onKeyDown={teclasPanel}
                 // 16 px en móvil: con menos, iOS hace zoom al enfocar.
-                className="h-10 w-0 min-w-0 flex-1 bg-transparent font-montserrat text-[16px] text-[#E6EAF2] outline-none placeholder:text-[#9AA6BC] sm:text-[14px]"
+                className="h-10 w-0 min-w-0 flex-1 bg-transparent font-montserrat text-[16px] text-[color:var(--crm-texto-menu)] outline-none placeholder:text-[color:var(--crm-texto-sec)] sm:text-[14px]"
               />
             </div>
           )}
@@ -209,16 +209,16 @@ export default function SelectorBuscable({
                 // El foco no sale del buscador al hacer clic.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => elegir(o)}
-                className={`flex cursor-pointer items-center gap-3 px-3 py-2 font-montserrat text-[14px] text-[#E6EAF2] ${i === indice ? 'bg-[#16233D]' : ''}`}
+                className={`flex cursor-pointer items-center gap-3 px-3 py-2 font-montserrat text-[14px] text-[color:var(--crm-texto-menu)] ${i === indice ? 'bg-[var(--crm-activo)]' : ''}`}
               >
                 <span className="min-w-0 flex-1 break-words">
                   {o === todas ? o.etiqueta : <Resaltado texto={o.etiqueta} busqueda={busqueda} />}
                 </span>
-                {o.valor === elegida.valor && <Check size={16} className="shrink-0 text-[#C2963A]" aria-hidden="true" />}
+                {o.valor === elegida.valor && <Check size={16} className="shrink-0 text-gold" aria-hidden="true" />}
               </li>
             ))}
           </ul>
-          <p role="status" className={busqueda.trim() && filtradas.length === 0 ? 'break-words px-3 pb-2 font-montserrat text-[14px] text-[#9AA6BC]' : 'sr-only'}>
+          <p role="status" className={busqueda.trim() && filtradas.length === 0 ? 'break-words px-3 pb-2 font-montserrat text-[14px] text-[color:var(--crm-texto-sec)]' : 'sr-only'}>
             {busqueda.trim() && filtradas.length === 0 ? `Sin resultados para «${busqueda.trim()}»` : ''}
           </p>
         </div>

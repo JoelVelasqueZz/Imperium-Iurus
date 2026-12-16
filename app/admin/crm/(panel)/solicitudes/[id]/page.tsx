@@ -58,7 +58,7 @@ const fechaCita = (fecha: string, hora: string) => {
 function FranjaResumen({ r, id }: { r: ResumenCaso; id: string }) {
   if (r.titular === undefined && r.proximaCita === undefined && r.tareas === undefined) return null
   const tarjeta = 'focus-gold block min-w-0 rounded-md border border-border bg-card-bg px-4 py-3 transition-colors hover:border-gold/60'
-  const etiqueta = 'font-montserrat text-[10px] uppercase tracking-widest text-text-muted'
+  const etiqueta = 'font-montserrat text-xs uppercase tracking-wide text-text-muted'
   const valor = 'mt-1 break-words font-montserrat text-sm text-text-light'
   return (
     <section aria-label="Resumen del caso" className="grid gap-3 sm:grid-cols-3">
@@ -80,7 +80,7 @@ function FranjaResumen({ r, id }: { r: ResumenCaso; id: string }) {
           <p className={valor}>
             {r.tareas.abiertas}
             {r.tareas.vencidas > 0 && (
-              <span className="text-[#FF8A7A]">{`, ${r.tareas.vencidas} ${r.tareas.vencidas === 1 ? 'vencida' : 'vencidas'}`}</span>
+              <span className="text-[color:var(--crm-peligro)]">{`, ${r.tareas.vencidas} ${r.tareas.vencidas === 1 ? 'vencida' : 'vencidas'}`}</span>
             )}
           </p>
         </Link>
@@ -92,7 +92,7 @@ function FranjaResumen({ r, id }: { r: ResumenCaso; id: string }) {
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{etiqueta}</dt>
+      <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{etiqueta}</dt>
       <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
     </div>
   )
@@ -342,6 +342,7 @@ export default async function SolicitudPage({
       {pestana === 'cronologia' && (
         <CronologiaPanel
           solicitudId={s.id}
+          casoCerrado={cerrada}
           puedeRegistrar={!cerrada && puedeCrearActividad(personal, nivel, { tipo: soloRegistraNotas(rol) ? 'nota' : 'llamada', es_juridica: false, es_plazo_juridico: false })}
           permiteJuridico={recibeJuridicas(rol) && (nivel === 'completo' || nivel === 'reducido')}
           soloNotas={soloRegistraNotas(rol)}

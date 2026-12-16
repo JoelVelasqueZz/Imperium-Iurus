@@ -53,7 +53,7 @@ export default function Interruptor({ activo, onCambiar, etiqueta, etiquetaAcces
               {etiqueta}
             </span>
           )}
-          {ayuda && <span id={idAyuda} className="mt-0.5 block font-montserrat text-[11px] leading-relaxed text-text-muted">{ayuda}</span>}
+          {ayuda && <span id={idAyuda} className="mt-0.5 block font-montserrat text-xs leading-relaxed text-text-muted">{ayuda}</span>}
         </div>
       )}
     </div>

@@ -38,9 +38,9 @@ export default function AsignacionesLista() {
 
   const columnas: Columna<FilaAsignacion>[] = [
     { clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true, render: (f) => f.codigo },
-    { clave: 'rol', titulo: 'Rol', ancho: '11%', render: (f) => ROL[f.rol] ?? f.rol },
-    { clave: 'area', titulo: 'Área y servicio', ancho: '24%', render: (f) => [f.area, f.servicio].filter(Boolean).join(', ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(', ') },
-    { clave: 'urgencia', titulo: 'Urgencia', ancho: '11%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
+    { clave: 'rol', titulo: 'Rol', ancho: '10%', render: (f) => ROL[f.rol] ?? f.rol },
+    { clave: 'area', titulo: 'Área y servicio', ancho: '23%', render: (f) => [f.area, f.servicio].filter(Boolean).join(', ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(', ') },
+    { clave: 'urgencia', titulo: 'Urgencia', ancho: '13%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     { clave: 'descripcion', titulo: 'Descripción', ancho: 'auto', render: (f) => f.descripcion, texto: (f) => f.descripcion },
     { clave: 'aprobada', titulo: 'Aprobada', ancho: '112px', noCortar: true, render: (f) => (f.aprobada_at ? formatoFecha(f.aprobada_at) : '—') },
   ]

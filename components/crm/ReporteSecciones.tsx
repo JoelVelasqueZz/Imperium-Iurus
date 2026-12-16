@@ -85,8 +85,8 @@ export function ReporteSolicitudes({ d }: { d: DatosSolicitudes }) {
           { k: 'Por revisar', v: d.contactos.por_revisar },
         ].map((x) => (
           <div key={x.k} className="min-w-0">
-            <dt className="font-montserrat text-xs text-[#9AA6BC]">{x.k}</dt>
-            <dd className="mt-1 font-cinzel text-2xl font-bold tabular-nums text-[#F2F4F8] sm:text-3xl">{num(x.v)}</dd>
+            <dt className="font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{x.k}</dt>
+            <dd className="mt-1 font-cinzel text-2xl font-bold tabular-nums text-[color:var(--crm-texto)] sm:text-3xl">{num(x.v)}</dd>
           </div>
         ))}
       </dl>
@@ -103,7 +103,7 @@ export function ReporteSolicitudes({ d }: { d: DatosSolicitudes }) {
   return (
     <div className="space-y-6">
       <div className={DOS_COLUMNAS}>
-        <Tarjeta id="rep-estado" titulo="Por estado actual" extra={<span className="font-montserrat text-sm tabular-nums text-[#9AA6BC]">{num(d.total)}</span>}>
+        <Tarjeta id="rep-estado" titulo="Por estado actual" extra={<span className="font-montserrat text-sm tabular-nums text-[color:var(--crm-texto-sec)]">{num(d.total)}</span>}>
           <FilasBarras filas={filas(d.por_estado, (k) => ETIQUETA_ESTADO[k as Estado] ?? k)} etiqueta="Solicitudes por estado actual" />
         </Tarjeta>
         <div className="min-w-0 space-y-6">
@@ -137,7 +137,7 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
       <div className="grid min-w-0 gap-6 lg:grid-cols-5">
         <Tarjeta id="rep-citas" titulo="Citas" className="lg:col-span-3"
           ayuda="Citas con fecha en el período. Con un responsable elegido se cuenta por el abogado de la cita."
-          extra={<span className="font-montserrat text-sm tabular-nums text-[#9AA6BC]">{num(c.total)}</span>}>
+          extra={<span className="font-montserrat text-sm tabular-nums text-[color:var(--crm-texto-sec)]">{num(c.total)}</span>}>
           {c.total === 0 ? <Vacio>Sin citas en este período</Vacio> : <BarraApilada segmentos={segmentos} etiqueta="Citas del período" />}
         </Tarjeta>
         <Tarjeta id="rep-asignacion" titulo="Tiempo de asignación" className="lg:col-span-2"
@@ -146,8 +146,8 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
             <Vacio>Ningún caso con titular confirmado en este período</Vacio>
           ) : (
             <>
-              <p className="font-cinzel text-4xl font-bold tabular-nums text-[#F2F4F8]">{duracionHabitual(d.asignacion.horas.mediana)}</p>
-              <p className="mt-2 font-montserrat text-xs text-[#9AA6BC]">
+              <p className="font-cinzel text-4xl font-bold tabular-nums text-[color:var(--crm-texto)]">{duracionHabitual(d.asignacion.horas.mediana)}</p>
+              <p className="mt-2 font-montserrat text-xs text-[color:var(--crm-texto-sec)]">
                 Tiempo habitual en {d.asignacion.casos === 1 ? '1 caso' : `${num(d.asignacion.casos)} casos`}
               </p>
             </>
@@ -160,11 +160,11 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
         {!conRespuesta ? (
           <Vacio>Sin solicitudes en este período</Vacio>
         ) : (
-          <div className="-mx-5 overflow-x-auto px-5 [scrollbar-color:#33425F_transparent] [scrollbar-width:thin] sm:-mx-6 sm:px-6">
+          <div className="-mx-5 overflow-x-auto px-5 [scrollbar-color:var(--crm-borde-fuerte)_transparent] [scrollbar-width:thin] sm:-mx-6 sm:px-6">
             <table className="w-full min-w-[620px] border-collapse font-montserrat text-sm">
               <caption className="sr-only">Primera respuesta por urgencia</caption>
               <thead>
-                <tr className="border-b border-[#1B2740] text-left text-xs text-[#9AA6BC]">
+                <tr className="border-b border-[color:var(--crm-borde)] text-left text-xs text-[color:var(--crm-texto-sec)]">
                   <th scope="col" className="py-2 pr-4 font-medium">Urgencia</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Recibidas</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Tiempo habitual</th>
@@ -177,20 +177,20 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
                   const pct = porcentaje(f.cumplidas, f.cumplidas + f.incumplidas)
                   const color = tonoATiempo(pct) === 'verde' ? VERDE : DORADO
                   return (
-                    <tr key={f.urgencia} className="border-b border-[#1B2740]/60 last:border-0">
-                      <th scope="row" className="py-3 pr-4 text-left font-medium text-[#F2F4F8]">{URGENCIA[f.urgencia] ?? f.urgencia}</th>
-                      <td className="py-3 pr-4 tabular-nums text-[#C3CAD8]">{num(f.recibidas)}</td>
-                      <td className="py-3 pr-4 text-[#C3CAD8]">{f.horas_habiles.n === 0 ? 'Sin datos' : duracionHabitual(f.horas_habiles.mediana)}</td>
-                      <td className="py-3 pr-4 text-[#C3CAD8]">{textoObjetivo(OBJETIVOS_PRIMER_CONTACTO[f.urgencia as keyof typeof OBJETIVOS_PRIMER_CONTACTO])}</td>
+                    <tr key={f.urgencia} className="border-b border-[color:var(--crm-borde-tenue)] last:border-0">
+                      <th scope="row" className="py-3 pr-4 text-left font-medium text-[color:var(--crm-texto)]">{URGENCIA[f.urgencia] ?? f.urgencia}</th>
+                      <td className="py-3 pr-4 tabular-nums text-[color:var(--crm-texto-2)]">{num(f.recibidas)}</td>
+                      <td className="py-3 pr-4 text-[color:var(--crm-texto-2)]">{f.horas_habiles.n === 0 ? 'Sin datos' : duracionHabitual(f.horas_habiles.mediana)}</td>
+                      <td className="py-3 pr-4 text-[color:var(--crm-texto-2)]">{textoObjetivo(OBJETIVOS_PRIMER_CONTACTO[f.urgencia as keyof typeof OBJETIVOS_PRIMER_CONTACTO])}</td>
                       <td className="py-3">
                         {pct === null ? (
-                          <span className="text-[#9AA6BC]">Sin datos</span>
+                          <span className="text-[color:var(--crm-texto-sec)]">Sin datos</span>
                         ) : (
                           <div className="flex items-center gap-3">
-                            <div role="img" aria-label={`A tiempo: ${pct} %`} className="h-1.5 w-24 shrink-0 rounded-full bg-[#1B2740]">
+                            <div role="img" aria-label={`A tiempo: ${pct} %`} className="h-1.5 w-24 shrink-0 rounded-full bg-[var(--crm-borde)]">
                               <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
                             </div>
-                            <span className="tabular-nums text-[#F2F4F8]">{pct} %</span>
+                            <span className="tabular-nums text-[color:var(--crm-texto)]">{pct} %</span>
                           </div>
                         )}
                       </td>
@@ -220,8 +220,8 @@ export function ReporteSeguimiento({ d }: { d: DatosSeguimiento }) {
             { k: 'Completadas después de vencer', v: t.completadas_tarde, rojo: false },
           ].map((x) => (
             <div key={x.k} className="min-w-0">
-              <dt className="font-montserrat text-xs text-[#9AA6BC]">{x.k}</dt>
-              <dd className={`mt-1 font-cinzel text-3xl font-bold tabular-nums ${x.rojo ? 'text-[#FF8A7A]' : 'text-[#F2F4F8]'}`}>{num(x.v)}</dd>
+              <dt className="font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{x.k}</dt>
+              <dd className={`mt-1 font-cinzel text-3xl font-bold tabular-nums ${x.rojo ? 'text-[color:var(--crm-peligro)]' : 'text-[color:var(--crm-texto)]'}`}>{num(x.v)}</dd>
             </div>
           ))}
         </dl>
@@ -229,12 +229,12 @@ export function ReporteSeguimiento({ d }: { d: DatosSeguimiento }) {
       <div className={DOS_COLUMNAS}>
         <Tarjeta id="rep-cierres" titulo="Cierres por resultado"
           ayuda="Cerrar un caso no significa que haya salido bien: se muestra el resultado escrito al cerrarlo. Los textos se agrupan sin distinguir mayúsculas, tildes ni espacios repetidos."
-          extra={<span className="font-montserrat text-sm tabular-nums text-[#9AA6BC]">{num(d.cierres.total)}</span>}>
+          extra={<span className="font-montserrat text-sm tabular-nums text-[color:var(--crm-texto-sec)]">{num(d.cierres.total)}</span>}>
           {d.cierres.total === 0 ? <Vacio>Sin casos cerrados en este período</Vacio> : <FilasBarras filas={filasTexto(d.cierres.por_resultado)} etiqueta="Cierres por resultado" color={VERDE} />}
         </Tarjeta>
         <Tarjeta id="rep-descartes" titulo="Motivos de descarte"
           ayuda="Solicitudes descartadas dentro del período. Los motivos se agrupan sin distinguir mayúsculas, tildes ni espacios repetidos."
-          extra={<span className="font-montserrat text-sm tabular-nums text-[#9AA6BC]">{num(d.descartes.total)}</span>}>
+          extra={<span className="font-montserrat text-sm tabular-nums text-[color:var(--crm-texto-sec)]">{num(d.descartes.total)}</span>}>
           {d.descartes.total === 0 ? <Vacio>Sin solicitudes descartadas en este período</Vacio> : <FilasBarras filas={filasTexto(d.descartes.motivos)} etiqueta="Motivos de descarte" color={DORADO} />}
         </Tarjeta>
       </div>

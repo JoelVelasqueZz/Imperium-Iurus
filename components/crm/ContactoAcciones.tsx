@@ -179,7 +179,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
             <input id="ct-cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} maxLength={120} className={CLASE_INPUT} />
           </div>
           <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
-            <input type="checkbox" checked={representante} onChange={(e) => setRepresentante(e.target.checked)} className="focus-gold h-4 w-4 accent-[#C9A646]" />
+            <input type="checkbox" checked={representante} onChange={(e) => setRepresentante(e.target.checked)} className="focus-gold h-4 w-4 accent-gold" />
             Es representante legal
           </label>
         </PanelAccion>

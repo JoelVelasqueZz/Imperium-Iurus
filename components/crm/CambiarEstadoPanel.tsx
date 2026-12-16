@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import PanelAccion from '@/components/crm/PanelAccion'
@@ -97,7 +98,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
           : 'El caso queda en solo lectura. Para volver a trabajarlo, Dirección tendrá que reabrirlo.')
         : undefined}
     >
-      {opciones === null && <p className="font-montserrat text-xs text-text-muted">Cargando…</p>}
+      {opciones === null && <Esqueleto variante="bloque" cuantos={1} etiqueta="Cargando estados disponibles" />}
       {opciones && opciones.length === 0 && !error && (
         <p className="font-montserrat text-xs text-text-muted">No hay cambios de estado disponibles para ti desde el estado actual.</p>
       )}

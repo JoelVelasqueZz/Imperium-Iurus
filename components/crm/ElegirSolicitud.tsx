@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
@@ -36,7 +37,7 @@ export default function ElegirSolicitud({ prefijo }: { /** Se le añade el id de
         <input id="es-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} className={CLASE_INPUT} placeholder="S26-0041, nombre, correo…" />
       </div>
       <div aria-live="polite">
-        {cargando && <p className="font-montserrat text-xs text-text-muted">Buscando…</p>}
+        {cargando && filas.length === 0 && <Esqueleto etiqueta="Buscando casos" cuantos={5} />}
         {!cargando && filas.length === 0 && <p className="font-montserrat text-xs text-text-muted">No hay casos que coincidan.</p>}
       </div>
       {filas.length > 0 && (

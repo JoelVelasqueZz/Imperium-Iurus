@@ -43,15 +43,15 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
       render: (f) => (
         <>
           {f.nombre}
-          {f.completar_apellidos && <span className="ml-2 text-[10px] text-text-muted/80">(completar apellidos)</span>}
+          {f.completar_apellidos && <span className="ml-2 text-xs text-text-muted/80">(completar apellidos)</span>}
         </>
       ),
       texto: (f) => f.nombre + (f.completar_apellidos ? ' (completar apellidos)' : ''),
     },
     {
-      clave: 'identificacion', titulo: 'Identificación', ancho: '15%', prioridad: 'baja',
+      clave: 'identificacion', titulo: 'Identificación', ancho: '16.5%', prioridad: 'baja',
       render: (f) => f.identificacion
-        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-[10px] text-text-muted/80">(no validado)</span>}</>
+        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-xs text-text-muted/80">(no validado)</span>}</>
         : '—',
       texto: (f) => f.identificacion ?? '',
     },

@@ -175,7 +175,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
     if (!activa) {
       return (
         <div className="space-y-4">
-          <div className="border border-[#1B2740] px-3 py-2.5 font-montserrat text-[13px] leading-snug text-[#9AA6BC]">
+          <div className="border border-[color:var(--crm-borde)] px-3 py-2.5 font-montserrat text-[13px] leading-snug text-[color:var(--crm-texto-sec)]">
             <p>{CITA_CERRADA[cita.estado] ?? 'Esta cita ya no admite cambios.'}</p>
             {cita.motivo_cancelacion && <p className="truncate" title={`Motivo: ${cita.motivo_cancelacion}`}>Motivo: {cita.motivo_cancelacion}</p>}
           </div>

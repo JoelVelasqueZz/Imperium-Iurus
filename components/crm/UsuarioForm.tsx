@@ -30,8 +30,8 @@ type Props = {
 type Campos = Record<string, string>
 
 const CLASE_INPUT =
-  'focus-gold w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/50 focus:border-gold disabled:opacity-60'
-const CLASE_ETIQUETA = 'mb-1.5 block font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted'
+  'focus-gold w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/80 focus:border-gold disabled:opacity-60'
+const CLASE_ETIQUETA = 'mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted'
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: React.ReactNode }) {
   return (
@@ -153,7 +153,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           className={CLASE_INPUT}
           {...ariaError('correo')}
         />
-        {editar && <p className="mt-1 font-montserrat text-[11px] text-text-muted">El correo no se puede cambiar desde aquí.</p>}
+        {editar && <p className="mt-1 font-montserrat text-xs text-text-muted">El correo no se puede cambiar desde aquí.</p>}
       </Campo>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -187,7 +187,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
             checked={abogado}
             disabled={abogadoFijo}
             onChange={(e) => setEsAbogado(e.target.checked)}
-            className="focus-gold h-4 w-4 accent-[#C9A646]"
+            className="focus-gold h-4 w-4 accent-gold"
           />
           Es abogado/a{abogadoFijo && <span className="text-text-muted"> ({rol === 'asociado' ? 'siempre para un asociado' : 'nunca para un externo'})</span>}
         </label>

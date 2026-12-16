@@ -50,7 +50,7 @@ function rangoAusencia(desde: string, hasta: string): string {
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{etiqueta}</dt>
+      <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{etiqueta}</dt>
       <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
     </div>
   )
@@ -113,7 +113,7 @@ export default async function FichaPersonalPage({ params, searchParams }: {
         {ficha.es_abogado && (
           <section aria-labelledby="areas">
             <h2 id="areas" className={TITULO}>Áreas de referencia</h2>
-            <p className="mt-1 font-montserrat text-[11px] text-text-muted">Sirven para ordenar las sugerencias de asignación; no dan acceso a ningún caso.</p>
+            <p className="mt-1 font-montserrat text-xs text-text-muted">Sirven para ordenar las sugerencias de asignación; no dan acceso a ningún caso.</p>
             {areas.length === 0 ? (
               <p className="mt-3 font-montserrat text-xs text-text-muted">Sin áreas vinculadas.</p>
             ) : (

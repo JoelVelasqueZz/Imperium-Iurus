@@ -14,3 +14,29 @@
     }
   }
 }
+
+/* Colores del CRM. El dorado es el mismo de la clase `gold` del sitio (tailwind.config, que no se toca).
+   Impresion.tsx queda fuera: es el informe sobre papel blanco y tiene su propia paleta. */
+:root {
+  --crm-dorado: #C9A646;
+  --crm-texto: #F2F4F8;
+  --crm-texto-2: #C3CAD8;
+  --crm-texto-menu: #E6EAF2;
+  --crm-texto-sec: #A7AFB7;
+  --crm-fondo-menu: #060B12;
+  --crm-sobre-dorado: #0B1526;
+  --crm-superficie: #111C31;
+  --crm-superficie-hundida: #0D1729;
+  --crm-activo: #16233D;
+  --crm-borde: #1B2740;
+  --crm-borde-tenue: rgb(27 39 64 / 0.6);
+  --crm-resalte: rgb(27 39 64 / 0.7);
+  --crm-borde-fuerte: #33425F;
+  --crm-gris-azul: #4A5670;
+  --crm-peligro: #FF8A7A;
+  --crm-peligro-fondo: #2A1518;
+  --crm-peligro-borde: #4A2A30;
+  --crm-exito: #3FB68B;
+  --crm-exito-texto: #8FDDBE;
+  --crm-info: #5B8DEF;
+}

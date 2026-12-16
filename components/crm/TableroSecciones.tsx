@@ -6,7 +6,7 @@ import { TITULO_SECCION } from '@/components/crm/estilos'
 
 export const TARJETA = 'rounded-[14px] bg-white/[0.04]'
 export { TITULO_SECCION }
-const ROJO = 'text-[#FF8A7A]'
+const ROJO = 'text-[color:var(--crm-peligro)]'
 
 // ─── Indicadores ────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ export function Indicadores({ datos, columnas }: { datos: DatoIndicador[]; colum
         )
         // Con un número impar de tarjetas, la última ocupa las dos columnas del móvil (no queda sola).
         const ancha = datos.length % 2 === 1 && i === datos.length - 1 ? 'col-span-2 md:col-span-1' : ''
-        const clase = `block min-w-0 rounded-[14px] px-4 py-4 sm:px-5 ${ancha} ${alerta ? 'bg-[#2A1518]' : 'bg-white/[0.04]'}`
+        const clase = `block min-w-0 rounded-[14px] px-4 py-4 sm:px-5 ${ancha} ${alerta ? 'bg-[var(--crm-peligro-fondo)]' : 'bg-white/[0.04]'}`
         return d.href ? (
           <Link key={d.clave} href={d.href} className={`${clase} focus-gold transition-colors hover:bg-white/[0.07]`}>{contenido}</Link>
         ) : (
@@ -46,9 +46,9 @@ export function Indicadores({ datos, columnas }: { datos: DatoIndicador[]; colum
 // ─── Casos por fase ─────────────────────────────────────────────────────────
 
 const COLOR_FASE: Record<ClaveFase, string> = {
-  captacion: 'bg-[#5B8DEF]',
+  captacion: 'bg-[var(--crm-info)]',
   negociacion: 'bg-gold',
-  ejecucion: 'bg-[#3FB68B]',
+  ejecucion: 'bg-[var(--crm-exito)]',
   terminados: 'bg-text-muted/60',
 }
 
@@ -108,11 +108,11 @@ export function PrimerContacto({ sinResponder, fueraDePlazo, nota }: { sinRespon
       {alDia ? (
         <div className="mt-4 flex items-center gap-4">
           <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-            <circle cx="24" cy="24" r="22" fill="#3FB68B" fillOpacity="0.18" stroke="#3FB68B" strokeWidth="2" />
-            <path d="M15 24.5l6 6 12-13" fill="none" stroke="#8FDDBE" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="24" cy="24" r="22" fill="var(--crm-exito)" fillOpacity="0.18" stroke="var(--crm-exito)" strokeWidth="2" />
+            <path d="M15 24.5l6 6 12-13" fill="none" stroke="var(--crm-exito-texto)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div>
-            <p className="font-montserrat text-base font-semibold text-[#8FDDBE]">Al día</p>
+            <p className="font-montserrat text-base font-semibold text-[color:var(--crm-exito-texto)]">Al día</p>
             <p className="mt-0.5 font-montserrat text-xs text-text-muted">Ninguna solicitud sin responder ni fuera de plazo.</p>
           </div>
         </div>
@@ -176,7 +176,7 @@ export function CargaPersonas({ titulo, filas }: { titulo: string; filas: FilaCa
                   aria-label={f.capacidad !== null ? `Carga de ${f.nombre}: ${f.casos} de ${f.capacidad} casos` : `Carga de ${f.nombre}: ${casos}`}
                   className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08]"
                 >
-                  <div className={`h-full rounded-full ${f.enLimite ? 'bg-[#FF8A7A]' : 'bg-gold'}`} style={{ width: `${f.pct}%` }} />
+                  <div className={`h-full rounded-full ${f.enLimite ? 'bg-[var(--crm-peligro)]' : 'bg-gold'}`} style={{ width: `${f.pct}%` }} />
                 </div>}
               </li>
             )
