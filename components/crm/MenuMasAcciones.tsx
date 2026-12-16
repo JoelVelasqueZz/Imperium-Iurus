@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { BOTON_BARRA } from '@/components/crm/estilos'
 
 export type AccionMenu = { clave: string; etiqueta: string; onElegir: () => void }
@@ -11,7 +11,15 @@ export type AccionMenu = { clave: string; etiqueta: string; onElegir: () => void
  * clic, Enter, Espacio o flecha abajo; las flechas, Inicio y Fin recorren las opciones; Escape cierra y devuelve
  * el foco al botón; Tab, clic fuera o elegir también cierran. Sin opciones no se dibuja.
  */
-export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', claseBoton = BOTON_BARRA }: { acciones: AccionMenu[]; etiqueta?: string; claseBoton?: string }) {
+export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', claseBoton = BOTON_BARRA, soloIcono = false, alinear = 'izquierda' }: {
+  acciones: AccionMenu[]
+  etiqueta?: string
+  claseBoton?: string
+  /** Botón «⋯» sin texto visible; `etiqueta` pasa a ser su aria-label. */
+  soloIcono?: boolean
+  /** Borde del botón con el que se alinea el menú ('derecha' cuando el botón está al final de la fila). */
+  alinear?: 'izquierda' | 'derecha'
+}) {
   const [abierto, setAbierto] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
@@ -53,12 +61,18 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', 
         aria-haspopup="menu"
         aria-expanded={abierto}
         aria-controls={abierto ? `${id}-menu` : undefined}
+        aria-label={soloIcono ? etiqueta : undefined}
+        title={soloIcono ? etiqueta : undefined}
         onClick={() => setAbierto((v) => !v)}
         onKeyDown={(e) => { if (e.key === 'ArrowDown' && !abierto) { e.preventDefault(); setAbierto(true) } }}
         className={`${claseBoton} gap-2`}
       >
-        {etiqueta}
-        <ChevronDown size={12} aria-hidden="true" />
+        {soloIcono ? <MoreHorizontal size={18} aria-hidden="true" /> : (
+          <>
+            {etiqueta}
+            <ChevronDown size={12} aria-hidden="true" />
+          </>
+        )}
       </button>
       {abierto && (
         <div
@@ -67,7 +81,7 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', 
           role="menu"
           aria-label={etiqueta}
           onKeyDown={teclas}
-          className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie)] p-1.5 shadow-xl"
+          className={`absolute ${alinear === 'derecha' ? 'right-0' : 'left-0'} top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie)] p-1.5 shadow-xl`}
         >
           {acciones.map((a) => (
             <button

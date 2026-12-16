@@ -109,11 +109,11 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
         </div>
       )}
       {error && <Franja tipo="error">{error}</Franja>}
-      <div className="flex gap-3">
-        <button type="submit" disabled={guardando} className={BOTON_PRIMARIO}>{guardando ? 'Guardando…' : 'Crear tarea'}</button>
+      <div className="flex justify-end gap-3">
         {onCancelar
           ? <button type="button" onClick={onCancelar} className={BOTON_SECUNDARIO}>Cancelar</button>
           : <Link href={volverHref} className={BOTON_SECUNDARIO}>Volver</Link>}
+        <button type="submit" disabled={guardando} className={BOTON_PRIMARIO}>{guardando ? 'Guardando…' : 'Crear tarea'}</button>
       </div>
     </form>
   )

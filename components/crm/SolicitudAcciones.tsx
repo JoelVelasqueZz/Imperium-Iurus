@@ -7,7 +7,7 @@ import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import CambiarEstadoPanel from '@/components/crm/CambiarEstadoPanel'
 import MenuMasAcciones from '@/components/crm/MenuMasAcciones'
-import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
+import { BOTON_CABECERA, BOTON_CABECERA_ICONO, BOTON_CABECERA_PRINCIPAL } from '@/components/crm/estilos'
 import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
@@ -20,11 +20,15 @@ type Props = {
   soloLectura: boolean
   /** Si marca la reserva, dejará de ver el caso. */
   pierdeAccesoAlReservar: boolean
+  /** Lado izquierdo de la cabecera (código, cliente y pastillas), ya pintado en el servidor. */
+  encabezado: React.ReactNode
+  /** «Cambiar estado» es el botón dorado solo en las pestañas sin acción principal propia. */
+  estadoPrincipal: boolean
 }
 
 type Panel = 'estado' | 'validar' | 'reserva' | null
 
-export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, pierdeAccesoAlReservar }: Props) {
+export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, pierdeAccesoAlReservar, encabezado, estadoPrincipal }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
@@ -64,19 +68,27 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
 
   return (
     <div className="space-y-4">
-      {soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        {encabezado}
+        {hayAcciones && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_CABECERA}>Editar</Link>}
+            {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_CABECERA}>Validar envío</button>}
+            <MenuMasAcciones
+              claseBoton={BOTON_CABECERA_ICONO}
+              soloIcono
+              alinear="derecha"
+              acciones={puedeReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []}
+            />
+            {estados.length > 0 && (
+              // Con un panel abierto, el único dorado es su botón de guardar.
+              <button type="button" onClick={() => abrir('estado')} className={estadoPrincipal && panel === null ? BOTON_CABECERA_PRINCIPAL : BOTON_CABECERA}>Cambiar estado</button>
+            )}
+          </div>
+        )}
+      </header>
 
-      {hayAcciones && (
-        <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
-          {estados.length > 0 && <button type="button" onClick={() => abrir('estado')} className={BOTON_PRIMARIO}>Cambiar estado</button>}
-          {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_SECUNDARIO}>Editar</Link>}
-          {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_SECUNDARIO}>Validar envío</button>}
-          <MenuMasAcciones
-            claseBoton={BOTON_SECUNDARIO}
-            acciones={puedeReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []}
-          />
-        </div>
-      )}
+      {soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
 
       {panel === 'estado' && (
         <CambiarEstadoPanel

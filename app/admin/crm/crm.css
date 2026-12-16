@@ -15,6 +15,47 @@
   }
 }
 
+/* Tabla dentro de una tarjeta: si no cabe, se desplaza solo dentro de ella. Por encima de ese ancho no hay
+   desplazamiento interno, así que el encabezado sigue fijo al bajar la página. */
+@container crm-lista (max-width: 679.98px) {
+  .crm-tabla-caja {
+    overflow-x: auto;
+  }
+  .crm-tabla-caja thead {
+    position: static;
+  }
+}
+
+/* Con todas las columnas a la vista (desde 1100 px de ventana) la tabla necesita más ancho. */
+@media (min-width: 1100px) {
+  @container crm-lista (max-width: 979.98px) {
+    .crm-tabla-caja {
+      overflow-x: auto;
+    }
+    .crm-tabla-caja thead {
+      position: static;
+    }
+  }
+}
+
+/* Por debajo de 1100 px: sin columnas secundarias, y el buscador en su propia fila sobre los selects. */
+@media (max-width: 1099.98px) {
+  .crm-solo-ancho {
+    display: none;
+  }
+  .crm-filtros > :first-child {
+    flex-basis: 100%;
+  }
+  .crm-filtros > :not(:first-child) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .crm-filtros > :not(:first-child) button[aria-haspopup] {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 /* Colores del CRM. El dorado es el mismo de la clase `gold` del sitio (tailwind.config, que no se toca).
    Impresion.tsx queda fuera: es el informe sobre papel blanco y tiene su propia paleta. */
 :root {
@@ -39,4 +80,21 @@
   --crm-exito: #3FB68B;
   --crm-exito-texto: #8FDDBE;
   --crm-info: #5B8DEF;
+  /* Pastillas por fase de la solicitud (activo usa los tokens de éxito) y por urgencia. */
+  --crm-fase-atender: #9DBBF7;
+  --crm-fase-atender-fondo: #16264A;
+  --crm-fase-tramite: #E3C77A;
+  --crm-fase-tramite-fondo: #2A2412;
+  --crm-fase-activo-fondo: #12302A;
+  --crm-fase-fin-fondo: #1C2433;
+  --crm-urgencia-alta: #F0B86E;
+  --crm-urgencia-alta-fondo: #2A1F12;
+}
+
+/* Caso: con un panel o formulario abierto, el único dorado es su botón de guardar. */
+.crm-caso:has(form) .crm-principal {
+  border-color: var(--crm-borde-fuerte);
+  background: transparent;
+  color: var(--crm-texto-2);
+  font-weight: 600;
 }

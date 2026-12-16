@@ -54,14 +54,7 @@ export default function PanelAccion({
       {error && (
         <p role="alert" className="mt-3 font-montserrat text-xs text-red-400">{error}</p>
       )}
-      <div className="mt-4 flex gap-3">
-        <button
-          type="submit"
-          disabled={guardando}
-          className={BOTON_PRIMARIO}
-        >
-          {guardando ? etiquetaGuardando : etiquetaGuardar}
-        </button>
+      <div className="mt-4 flex justify-end gap-3">
         {!ocultarCancelar && (
           <button
             type="button"
@@ -72,6 +65,13 @@ export default function PanelAccion({
             {etiquetaCancelar}
           </button>
         )}
+        <button
+          type="submit"
+          disabled={guardando}
+          className={BOTON_PRIMARIO}
+        >
+          {guardando ? etiquetaGuardando : etiquetaGuardar}
+        </button>
       </div>
     </form>
   )

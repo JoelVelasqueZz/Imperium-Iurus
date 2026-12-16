@@ -298,6 +298,35 @@ Probar con un abogado con horario configurado.
 12. **Contacto reservado.** Quien ve el caso pero no la ficha del contacto lee «Contacto reservado» en el encabezado.
 13. **Vista.** A 1280×800 se ve todo sin desplazar; por debajo de 1024 px se apila: abogado y día, hora, confirmar.
 
+### Rediseño de Solicitudes, tanda 1 (cabecera del caso)
+
+Abrir `/admin/crm/solicitudes/[id]` con Dirección, Coordinación, Asistencia, abogado y externo, a 1280×800 y 1024×768.
+
+- [ ] En todas las pestañas: «← Solicitudes», código en dorado y nombre del cliente al lado; debajo, estado, urgencia, área y servicio, y candado si el caso es reservado.
+- [ ] Un contacto reservado que no se puede ver dice «Contacto reservado». Los niveles sin contacto (externo, asignación por confirmar) no muestran nombre.
+- [ ] «Cambiar estado» es dorado solo en Resumen e Historial; en las demás pestañas es secundario, y también mientras hay un panel abierto.
+- [ ] «⋯» se llega con Tab, abre con Enter, su menú no se sale por la derecha y Escape devuelve el foco. Sin permiso de reserva no aparece.
+- [ ] Franja: Titular, Próxima cita, Tareas abiertas y Expediente; cada columna lleva a su pestaña. Asistencia no ve Expediente; el externo solo ve Tareas.
+- [ ] Orden de pestañas: Resumen, Cronología, Citas, Equipo, Expediente, Historial. Citas y Equipo llevan contador.
+- [ ] Con un abogado que no ve un caso reservado, ningún contador ni dato lo revela.
+- [ ] En Expediente y al cambiar de pestaña no hay corrimiento horizontal.
+- [ ] Caso cerrado: aparece «Caso cerrado — solo lectura» y las tareas dicen «Ninguna».
+
+### Rediseño de Solicitudes, tanda 2 (lista)
+
+Abrir `/admin/crm/solicitudes` con los cinco roles, a 1280×800 y 1024×768.
+
+- [ ] Cabecera: título, total y «+ Nueva solicitud» dorado (solo Dirección, Coordinación y Asistencia).
+- [ ] Vistas Todas, Por atender, En trámite, Activas y Terminadas: los contadores suman el total de «Todas» y coinciden con las filas de cada vista.
+- [ ] Con un usuario que no ve un caso reservado, los contadores no lo incluyen.
+- [ ] «Estado: todos» solo ofrece los estados de la vista activa y se limpia al cambiar de vista.
+- [ ] La búsqueda encuentra por código, nombre del cliente y cédula. El externo solo busca por código.
+- [ ] Titular (columna y filtro) solo para Dirección y Coordinación.
+- [ ] Clic selecciona y la barra muestra «Abrir caso», «Cambiar estado» y «Editar» sin que la tabla salte. Doble clic o Enter abre el caso; Espacio selecciona.
+- [ ] Encabezado de la tabla fijo al desplazar; sin desbordes horizontales.
+- [ ] A 1024×768: sin desplazamiento horizontal y encabezado fijo; el punto de urgencia va delante del código, el titular en la segunda línea (solo Dirección y Coordinación), «Por asignar» en la tabla, buscador en una fila y selects repartidos en la siguiente.
+- [ ] Contactos, Tareas y las demás listas se ven como antes.
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.
@@ -362,3 +391,19 @@ Una fila por solicitud recibida en el período (con área, canal y responsable d
 | Tipo de contacto | Persona o Empresa (vacío si el contacto es reservado para quien exporta): mezcla de clientela. |
 
 Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expediente, nombre, correo, teléfono, identificación, dirección ni ciudad del contacto.
+
+## Rediseño de Solicitudes, tanda 3 (Resumen y Cronología)
+
+- [ ] `?fase=activa&urgencia=xx` en la lista: muestra «Todas» y la dirección queda limpia.
+- [ ] Resumen: «El pedido», «Próximos pasos», «Cliente» y «Datos del caso»; dos columnas desde 1024 px de ventana.
+- [ ] Completar desde «Próximos pasos» y desde la cronología: la tarea queda tachada con «Hecha».
+- [ ] Cronología: filtros con contador, grupo «Pendiente», registros por día; «No hay registros de este tipo.» en un filtro vacío.
+- [ ] Verificar plazo, reprogramar y cancelar siguen en el menú de cada tarea.
+- [ ] Asistencia no ve actividades jurídicas (ni en los contadores); el externo solo lo suyo y sin «Estados».
+
+## Rediseño de Solicitudes, tanda 4 (Expediente, Equipo, Citas, Historial)
+
+- [ ] Con cualquier panel o formulario del caso abierto, el único botón dorado es el de guardar; «Cancelar» va antes y ambos a la derecha.
+- [ ] Expediente: vacío, lectura y edición; guardar muestra la lectura con «Actualizado el … por …»; sin corrimiento horizontal al editar.
+- [ ] Quien no edita el expediente no ve botones.
+- [ ] Equipo, Citas e Historial: tarjetas, acción principal arriba a la derecha y las mismas acciones de antes por rol.

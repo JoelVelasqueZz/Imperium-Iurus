@@ -358,6 +358,10 @@ export const solicitudesQuerySchema = paginacion.extend({
   contacto: uuidSchema.optional(),
   /** Último titular del caso (solo Dirección y Coordinación). */
   titular: uuidSchema.optional(),
+  /** Vista rápida del listado: agrupa estados (FASE_ESTADO). */
+  fase: z.enum(['por_atender', 'en_tramite', 'activo', 'terminado']).optional(),
+  /** Pide el número de casos por fase, con la misma visibilidad y filtros (salvo estado y fase). */
+  conteos: z.enum(['true']).optional(),
 })
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -596,6 +600,9 @@ export const actividadEditarSchema = z.discriminatedUnion('accion', [
 export const actividadesQuerySchema = paginacion.extend({
   /** Cronología de un caso. */
   solicitud_id: uuidSchema.optional(),
+  /** Solo en la cronología: recorte por tipo y, en el primer lote, contadores y tareas abiertas. */
+  grupo: z.enum(['tarea', 'nota', 'contacto']).optional(),
+  resumen: z.enum(['true']).optional(),
   /** Bandeja de tareas: las propias o todas las de los casos visibles. */
   tareas: z.enum(['mias', 'todas']).optional(),
   /** `vencida`: pendientes cuyo vencimiento ya pasó (calculado en la ruta, solo lectura). */

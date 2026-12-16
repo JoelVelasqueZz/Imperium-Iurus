@@ -167,12 +167,58 @@ export async function tareasCompletables(personal: Personal, ids: string[]): Pro
 
 const FORMATO_CURSOR_CRONO = /^(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))\|([0-9a-f-]{36})$/i
 
+export type GrupoCronologia = 'tarea' | 'nota' | 'contacto'
+const TIPOS_GRUPO: Record<GrupoCronologia, string[]> = { tarea: ['tarea'], nota: ['nota'], contacto: ['llamada', 'mensaje', 'reunion'] }
+
+/** Consulta de la cronología de un caso con la visibilidad del nivel aplicada. La comparten lista y contadores. */
+function consultaCronologia(
+  personal: Personal, solicitudId: string, modo: 'completa' | 'sin_juridico' | 'propia',
+  columnas: string, opciones: { count?: 'exact'; head?: boolean } = {}, extraOr: string[] = [],
+) {
+  let q = supabase.from('crm_actividades').select(columnas, opciones).eq('solicitud_id', solicitudId)
+  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = sinJuridicas(q)
+  const ors = [...extraOr]
+  if (modo === 'propia') ors.unshift(`responsable_id.eq.${personal.id},autor_id.eq.${personal.user_id ?? UUID_NULO}`)
+  return combinarOr(q, ors)
+}
+
+/** Número de registros que esta persona ve en la cronología, en total y por grupo. */
+export async function contarCronologia(personal: Personal, solicitudId: string, nivel: NivelVista) {
+  const modo = cronologiaDe(nivel)
+  const conteos = { todo: 0, tarea: 0, nota: 0, contacto: 0 }
+  if (!modo) return conteos
+  const contar = () => consultaCronologia(personal, solicitudId, modo, 'id', { count: 'exact', head: true })
+  const claves = ['todo', 'tarea', 'nota', 'contacto'] as const
+  const resultados = await Promise.all(claves.map((c) => (c === 'todo' ? contar() : contar().in('tipo', TIPOS_GRUPO[c]))))
+  resultados.forEach((r, i) => {
+    if (r.error) lanzar('conteos de la cronología', r.error)
+    conteos[claves[i]] = r.count ?? 0
+  })
+  return conteos
+}
+
+/** Tareas abiertas del caso (plazos verificados primero, luego por vencimiento). En un caso cerrado no hay. */
+export async function tareasPendientesDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista): Promise<ActividadVista[]> {
+  const modo = cronologiaDe(nivel)
+  if (!modo) return []
+  const { data, error } = await consultaCronologia(personal, solicitudId, modo, COLUMNAS_ACTIVIDAD)
+    .eq('tipo', 'tarea').eq('estado_tarea', 'pendiente')
+    .order('vence_at', { ascending: true }).limit(100)
+  if (error) lanzar('tareas pendientes del caso', error)
+  const vistas = await presentar(personal, (data ?? []) as unknown as ActividadFila[])
+  const verificado = (t: ActividadVista) => (t.es_plazo_juridico && t.plazo_verificado_at ? 0 : 1)
+  return vistas.filter((t) => !t.caso_cerrado).sort((x, y) => verificado(x) - verificado(y))
+}
+
 /**
  * Cronología de un caso (más recientes primero). `nivel` viene de `puedeVerSolicitud`:
  *   · completo: todo · sin_juridico (asistencia): sin actividades jurídicas · reducido (externo): solo sus
  *     tareas y lo que él escribió.
+ * `grupo` recorta la lista; `resumen` añade contadores y tareas abiertas (primer lote).
  */
-export async function cronologiaDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista, pag: { cursor?: string; limite: number }) {
+export async function cronologiaDeCaso(
+  personal: Personal, solicitudId: string, nivel: NivelVista, pag: { cursor?: string; limite: number; grupo?: GrupoCronologia; resumen?: boolean },
+) {
   const modo = cronologiaDe(nivel)
   if (!modo) return null
   let cursor: { marca: string; id: string } | undefined
@@ -182,18 +228,14 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
     cursor = { marca: m[1], id: m[2] }
   }
 
-  let q = supabase
-    .from('crm_actividades')
-    .select(COLUMNAS_ACTIVIDAD, { count: 'exact' })
-    .eq('solicitud_id', solicitudId)
+  let q = consultaCronologia(
+    personal, solicitudId, modo, COLUMNAS_ACTIVIDAD, { count: 'exact' },
+    cursor ? [`created_at.lt.${cursor.marca},and(created_at.eq.${cursor.marca},id.lt.${cursor.id})`] : [],
+  )
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(pag.limite + 1)
-  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-  const ors: string[] = []
-  if (modo === 'propia') ors.push(`responsable_id.eq.${personal.id},autor_id.eq.${personal.user_id ?? UUID_NULO}`)
-  if (cursor) ors.push(`created_at.lt.${cursor.marca},and(created_at.eq.${cursor.marca},id.lt.${cursor.id})`)
-  q = combinarOr(q, ors)
+  if (pag.grupo) q = q.in('tipo', TIPOS_GRUPO[pag.grupo])
 
   const { data, error, count } = await q
   if (error) lanzar('cronología', error)
@@ -201,10 +243,17 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
   const hayMas = filas.length > pag.limite
   const pagina = filas.slice(0, pag.limite)
   const ultimo = pagina[pagina.length - 1]
+  const extra = pag.resumen && !cursor
+    ? {
+        conteos: await contarCronologia(personal, solicitudId, nivel),
+        pendientes: await tareasPendientesDeCaso(personal, solicitudId, nivel),
+      }
+    : {}
   return {
     items: await presentar(personal, pagina),
     siguienteCursor: hayMas && ultimo ? `${ultimo.created_at}|${ultimo.id}` : null,
     total: count ?? 0,
+    ...extra,
   }
 }
 

@@ -16,12 +16,16 @@ type Props = {
   textoTodas?: string
   placeholderBusqueda?: string
   buscable?: boolean
-  /** Ancho del botón en px; el panel nunca es más angosto. */
-  ancho: number
+  /** Ancho del botón en px; el panel nunca es más angosto. Sin él, toma el de su texto (con `barra`). */
+  ancho?: number
   /** Sin la opción «todas»: el valor siempre es una de `opciones` (filtros con un valor por defecto). */
   sinTodas?: boolean
   /** Variante de las barras de filtros de las listas: mismo alto y letra que los demás campos. */
   compacto?: boolean
+  /** Variante de 42 px con esquinas redondeadas (lista de Solicitudes). */
+  barra?: boolean
+  /** Texto que antecede al valor elegido en el botón («Urgencia: Alta»). */
+  prefijo?: string
   onCambio: (valor: string) => void
 }
 
@@ -46,7 +50,7 @@ function Resaltado({ texto, busqueda }: { texto: string; busqueda: string }) {
  * En móvil el panel toma el ancho del primer contenedor con `relative` por encima del selector.
  */
 export default function SelectorBuscable({
-  etiqueta, valor, opciones, textoTodas, placeholderBusqueda, buscable = true, ancho, sinTodas = false, compacto = false, onCambio,
+  etiqueta, valor, opciones, textoTodas, placeholderBusqueda, buscable = true, ancho, sinTodas = false, compacto = false, barra = false, prefijo, onCambio,
 }: Props) {
   const [abierto, setAbierto] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -67,6 +71,8 @@ export default function SelectorBuscable({
   const elegida = opciones.find((o) => o.valor === valor) ?? (sinTodas ? (opciones[0] ?? todas) : todas)
   const primerResultado = base.length
   const indice = Math.min(activa, visibles.length - 1)
+
+  const rotulo = prefijo && valor ? `${prefijo}: ${elegida.etiqueta}` : elegida.etiqueta
 
   function abrir(texto = '', inicial?: number) {
     const i = [...base, ...opciones].findIndex((o) => o.valor === elegida.valor)
@@ -143,18 +149,20 @@ export default function SelectorBuscable({
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-controls={abierto ? idLista : undefined}
-        aria-label={`${etiqueta}: ${elegida.etiqueta}`}
-        title={elegida.etiqueta}
+        aria-label={prefijo ? (valor ? rotulo : elegida.etiqueta) : `${etiqueta}: ${elegida.etiqueta}`}
+        title={rotulo}
         onClick={() => (abierto ? cerrar(true) : abrir())}
         onKeyDown={teclasBoton}
         style={{ width: ancho }}
         className={`focus-gold flex max-w-full items-center gap-2 pl-3 pr-2.5 text-left font-montserrat ${
-          compacto
+          barra
+            ? 'h-[42px] sm:max-w-[240px] rounded-[10px] border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
+            : compacto
             ? 'h-[38px] border border-border bg-card-bg text-xs text-text-light focus:border-gold'
             : 'h-10 rounded-md border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
         }`}
       >
-        <span className="min-w-0 flex-1 truncate">{elegida.etiqueta}</span>
+        <span className="min-w-0 flex-1 truncate">{rotulo}</span>
         <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
       </button>
 

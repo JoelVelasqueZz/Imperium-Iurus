@@ -13,6 +13,12 @@ export const BOTON_SECUNDARIO =
 export const BOTON_BARRA =
   'focus-gold inline-flex items-center justify-center rounded-md border border-border px-4 py-1.5 font-montserrat text-xs font-medium text-text-light transition-colors enabled:hover:border-gold enabled:hover:text-gold disabled:opacity-40'
 
+// Cabecera de un caso: botones de 42 px.
+const CABECERA = 'focus-gold inline-flex h-[42px] items-center justify-center gap-2 rounded-[10px] border font-montserrat text-sm transition-colors disabled:opacity-60'
+export const BOTON_CABECERA = `${CABECERA} border-[color:var(--crm-borde-fuerte)] px-4 font-semibold text-[color:var(--crm-texto-2)] hover:border-[color:var(--crm-dorado)] hover:text-[color:var(--crm-texto)]`
+export const BOTON_CABECERA_PRINCIPAL = `crm-principal ${CABECERA} border-[color:var(--crm-dorado)] bg-[var(--crm-dorado)] px-[18px] font-bold text-[color:var(--crm-sobre-dorado)] hover:bg-gold-bright`
+export const BOTON_CABECERA_ICONO = `${CABECERA} w-[42px] border-[color:var(--crm-borde-fuerte)] text-[color:var(--crm-texto-2)] hover:border-[color:var(--crm-dorado)] hover:text-[color:var(--crm-texto)]`
+
 // Ficha del personal (mismo estilo que el tablero rediseñado).
 /** Tarjeta sin borde, fondo un poco más claro. */
 export const TARJETA = 'min-w-0 rounded-[14px] bg-white/[0.04] p-5 sm:p-6'

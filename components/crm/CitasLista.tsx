@@ -63,17 +63,17 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
     // En escritorio el panel tiene ancho fijo (como en la Agenda): la lista no cambia de ancho al elegir otra cita.
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">
-        {citas.length > 0 && <ul className="divide-y divide-border border border-border bg-card-bg">{citas.map(fila)}</ul>}
+        {citas.length > 0 && <ul className="divide-y divide-[color:var(--crm-borde)] overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]">{citas.map(fila)}</ul>}
         {anteriores.length > 0 && (
-          <details className="border border-border bg-card-bg">
+          <details className="overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]">
             <summary className="focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs text-text-muted hover:text-gold">
               Canceladas anteriores ({anteriores.length})
             </summary>
-            <ul className="divide-y divide-border border-t border-border">{anteriores.map(fila)}</ul>
+            <ul className="divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">{anteriores.map(fila)}</ul>
           </details>
         )}
       </div>
-      <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-6">
+      <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] p-4 xl:sticky xl:top-6">
         <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
           {seleccionada ? `Seleccionada: ${formatoDia(seleccionada.fecha)} ${seleccionada.hora}` : 'Selecciona una cita de la lista para ver sus acciones.'}
         </p>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import BarraAcciones from '@/components/crm/BarraAcciones'
 import PanelAccion from '@/components/crm/PanelAccion'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
@@ -19,8 +19,8 @@ type Panel = 'completar' | 'cancelar' | 'verificar' | 'reprogramar' | null
 export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }: {
   tarea: TareaAccionable | null
   onHecho: (mensaje: string) => void
-  /** `completar`: sin botones; muestra directamente el panel de completar (el tablero lo abre desde la fila). */
-  solo?: 'completar'
+  /** Sin botones: muestra directamente ese panel (el tablero y la cronología lo abren desde la fila). */
+  solo?: 'completar' | 'cancelar' | 'verificar' | 'reprogramar'
   onCerrar?: () => void
   /** Barra donde van los botones: etiqueta de la tarea elegida, texto sin selección y acciones previas. */
   barra?: { seleccion: string | null; pista: string; extra?: React.ReactNode }
@@ -28,6 +28,11 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
   const [panelPropio, setPanel] = useState<Panel>(null)
   const panel: Panel = solo ?? panelPropio
   const cancelar = () => (solo ? onCerrar?.() : setPanel(null))
+  // Con `solo="reprogramar"` no hay botón que cargue la lista de responsables.
+  useEffect(() => {
+    if (solo === 'reprogramar') void abrirReprogramar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [resultado, setResultado] = useState('')
   const [vence, setVence] = useState('')
   const [responsable, setResponsable] = useState('')
@@ -107,11 +112,11 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
       {tarea && panel === 'verificar' && (
         <PanelAccion titulo="Verificar plazo jurídico" resumen={<>Confirmas que el plazo «{tarea.descripcion}» y su vencimiento están verificados. Desde ahora irá primero en las bandejas.</>}
           etiquetaGuardar="Verificar" guardando={guardando} error={error}
-          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'verificar_plazo' }, 'Plazo verificado.')} />
+          onCancelar={cancelar} onGuardar={() => enviar({ accion: 'verificar_plazo' }, 'Plazo verificado.')} />
       )}
       {tarea && panel === 'reprogramar' && (
         <PanelAccion titulo="Reprogramar o reasignar" resumen={tarea.descripcion} guardando={guardando} error={error}
-          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'reprogramar', vence_at: vence || undefined, responsable_id: responsable || undefined }, 'Tarea actualizada.')}>
+          onCancelar={cancelar} onGuardar={() => enviar({ accion: 'reprogramar', vence_at: vence || undefined, responsable_id: responsable || undefined }, 'Tarea actualizada.')}>
           <div>
             <label htmlFor="ta-vence" className={CLASE_ETIQUETA}>Nuevo vencimiento</label>
             <input id="ta-vence" type="datetime-local" value={vence} onChange={(e) => setVence(e.target.value)} className={CLASE_INPUT}
@@ -133,7 +138,7 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
       {tarea && panel === 'cancelar' && (
         <PanelAccion titulo="Cancelar tarea" delicada resumen={<>La tarea «{tarea.descripcion}» quedará cancelada.</>}
           etiquetaGuardar="Cancelar tarea" guardando={guardando} error={error}
-          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'cancelar' }, 'Tarea cancelada.')} />
+          onCancelar={cancelar} onGuardar={() => enviar({ accion: 'cancelar' }, 'Tarea cancelada.')} />
       )}
     </div>
   )
