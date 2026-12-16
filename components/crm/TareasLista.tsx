@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import ListaSeleccionable, { type Columna, type FiltroDef } from '@/components/crm/ListaSeleccionable'
 import TareaAcciones, { type TareaAccionable } from '@/components/crm/TareaAcciones'
-import Franja from '@/components/crm/Franja'
 import Indicador from '@/components/crm/Indicador'
-import { formatoFechaHora } from '@/components/crm/formato'
+import { formatoFecha, formatoFechaHora, formatoHora } from '@/components/crm/formato'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FilaTarea = TareaAccionable & {
   solicitud_id: string | null
@@ -28,7 +27,7 @@ const ESTADO: Record<string, string> = { pendiente: 'Pendiente', hecha: 'Hecha',
  * primero (el orden lo da el servidor).
  */
 export default function TareasLista({ verTodas }: { verTodas: boolean }) {
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
   const ahora = Date.now()
 
   const filtros: FiltroDef[] = [
@@ -44,23 +43,29 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
 
   const columnas: Columna<FilaTarea>[] = [
     {
-      clave: 'vence', titulo: 'Vence', ancho: '170px',
+      clave: 'vence', titulo: 'Vence', ancho: '120px', noCortar: true,
       render: (t) => {
         const vencida = t.estado_tarea === 'pendiente' && !t.caso_cerrado && !!t.vence_at && Date.parse(t.vence_at) < ahora
-        return <Indicador texto={t.vence_at ? formatoFechaHora(t.vence_at) : '—'} forma="cuadrado" relleno={vencida ? 'rojo' : 'ninguno'} resaltado={vencida} />
+        return (
+          <span className="block">
+            <Indicador texto={t.vence_at ? formatoFecha(t.vence_at) : '—'} forma="cuadrado" relleno={vencida ? 'rojo' : 'ninguno'} resaltado={vencida} />
+            {/* La hora va debajo; con el cuadrado de vencida, alineada con la fecha. */}
+            {t.vence_at && <span className={`block text-[12px] text-text-muted ${vencida ? 'pl-4' : ''}`}>{formatoHora(t.vence_at)}</span>}
+          </span>
+        )
       },
       texto: (t) => (t.vence_at ? formatoFechaHora(t.vence_at) : ''),
     },
-    { clave: 'descripcion', titulo: 'Tarea', ancho: '38%', render: (t) => t.descripcion, texto: (t) => t.descripcion },
+    { clave: 'descripcion', titulo: 'Tarea', ancho: 'auto', dosLineas: true, render: (t) => t.descripcion, texto: (t) => t.descripcion },
     {
-      clave: 'plazo', titulo: 'Tipo', ancho: '150px',
+      clave: 'plazo', titulo: 'Tipo', ancho: '120px', dosLineas: true, prioridad: 'baja',
       render: (t) => t.es_plazo_juridico
         ? <Indicador texto={t.plazo_verificado_at ? 'Plazo verificado' : 'Plazo por verificar'} relleno={t.plazo_verificado_at ? 'dorado' : 'contorno'} />
         : <span className="text-text-muted">Seguimiento</span>,
     },
-    { clave: 'caso', titulo: 'Caso', ancho: '110px', render: (t) => t.codigo ?? '—', principal: true },
-    { clave: 'responsable', titulo: 'Responsable', ancho: '18%', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
-    { clave: 'estado', titulo: 'Estado', ancho: '100px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
+    { clave: 'caso', titulo: 'Caso', ancho: '84px', noCortar: true, render: (t) => t.codigo ?? '—', principal: true },
+    { clave: 'responsable', titulo: 'Responsable', ancho: '13%', prioridad: 'baja', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
+    { clave: 'estado', titulo: 'Estado', ancho: '104px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
   ]
 
   return (
@@ -76,9 +81,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       femenino
       plural="tareas"
       filtros={filtros}
-      accionPrincipal={verTodas ? { href: '/admin/crm/tareas/nueva', etiqueta: '+ Nueva tarea' } : undefined}
-      onCambioSeleccion={() => setMensaje(null)}
-      mensaje={mensaje ? <Franja tipo="exito">{mensaje}</Franja> : null}
+      accionPrincipal={verTodas ? { href: '/admin/crm/tareas/nueva', etiqueta: 'Nueva tarea' } : undefined}
       vacio={<>No hay tareas con estos filtros. Las tareas se crean desde la cronología de cada caso o con «Nueva tarea»; cancelar una cita crea la de reagendar.</>}
       barraAcciones={(t) => (
         t?.solicitud_id
@@ -86,7 +89,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
           : <button type="button" disabled className={BOTON_BARRA}>Ver caso</button>
       )}
       panel={(t, ctx) => (
-        <TareaAcciones tarea={t} onHecho={(m) => { setMensaje(m); ctx.limpiarSeleccion(); ctx.recargar() }} />
+        <TareaAcciones tarea={t} onHecho={(m) => { avisar.exito(m); ctx.limpiarSeleccion(); ctx.recargar() }} />
       )}
     />
   )

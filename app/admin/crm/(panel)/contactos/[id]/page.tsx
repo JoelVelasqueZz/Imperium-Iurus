@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import ContactoAcciones from '@/components/crm/ContactoAcciones'
 import Indicador from '@/components/crm/Indicador'
 import { formatoFecha, formatoFechaHora } from '@/components/crm/formato'
@@ -9,6 +11,7 @@ import { detalleContacto, type DetalleContacto } from '@/lib/crm/detalles'
 import { ETIQUETA_ETAPA } from '@/lib/crm/contactos'
 import { ETIQUETA_ESTADO, FASE_ESTADO, type Estado } from '@/lib/crm/estados'
 import { Correo, Telefono } from '@/components/crm/DatosContacto'
+import { TITULO_SECCION } from '@/components/crm/estilos'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,22 +47,28 @@ export default async function ContactoPage({
 
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-6">
-        <Link href="/admin/crm/contactos" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Contactos</Link>
-        <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{c.nombre}</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-montserrat text-xs text-text-muted">
-          <span>{c.tipo === 'empresa' ? 'Empresa' : 'Persona'}</span>
-          <Indicador forma="punto" relleno="dorado" texto={ETIQUETA_ETAPA[c.etapa_relacion] ?? c.etapa_relacion} />
-          {c.reserva_reforzada && <span className="text-gold">Reserva reforzada</span>}
-          {c.fusionado_en && <span>Ficha fusionada</span>}
-        </p>
-        {c.completar_apellidos && permisos.editar && (
-          <p className="mt-3 font-montserrat text-xs text-text-muted">
-            Falta separar los apellidos.{' '}
-            <Link href={`/admin/crm/contactos/${c.id}/editar`} className="focus-gold text-gold underline-offset-2 hover:underline">Completar apellidos</Link>
-          </p>
-        )}
-      </div>
+      <CabeceraPagina
+        volver={{ href: '/admin/crm/contactos', etiqueta: 'Contactos' }}
+        titulo={c.nombre}
+        subtitulo={
+          <>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+              <span>{c.tipo === 'empresa' ? 'Empresa' : 'Persona'}</span>
+              <Indicador forma="punto" relleno="dorado" texto={ETIQUETA_ETAPA[c.etapa_relacion] ?? c.etapa_relacion} />
+              {c.reserva_reforzada && <span className="text-gold">Reserva reforzada</span>}
+              {c.fusionado_en && <span>Ficha fusionada</span>}
+            </p>
+            {c.completar_apellidos && permisos.editar && (
+              <p className="mt-3 text-xs text-text-muted">
+                Falta separar los apellidos.{' '}
+                <Link href={`/admin/crm/contactos/${c.id}/editar`} className="focus-gold text-gold underline-offset-2 hover:underline">Completar apellidos</Link>
+              </p>
+            )}
+          </>
+        }
+      />
+
+      <AvisoAlEntrar exito={aviso === 'creado' ? 'Contacto creado.' : aviso === 'editado' ? 'Cambios guardados.' : undefined} />
 
       <ContactoAcciones
         contactoId={c.id}
@@ -69,7 +78,6 @@ export default async function ContactoPage({
         noContinua={c.etapa_relacion === 'no_continua'}
         permisos={permisos}
         vinculados={vinculados}
-        aviso={aviso === 'creado' || aviso === 'editado' ? aviso : undefined}
       />
 
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -97,7 +105,7 @@ export default async function ContactoPage({
       </dl>
 
       <section aria-labelledby="ct-solicitudes">
-        <h2 id="ct-solicitudes" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Solicitudes</h2>
+        <h2 id="ct-solicitudes" className={TITULO_SECCION}>Solicitudes</h2>
         {solicitudes.length === 0 ? (
           <p className="mt-3 font-montserrat text-xs leading-relaxed text-text-muted">Este contacto no tiene solicitudes visibles para ti.</p>
         ) : (
@@ -115,7 +123,7 @@ export default async function ContactoPage({
 
       {duplicados.length > 0 && (
         <section aria-labelledby="ct-duplicados">
-          <h2 id="ct-duplicados" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Posibles duplicados pendientes</h2>
+          <h2 id="ct-duplicados" className={TITULO_SECCION}>Posibles duplicados pendientes</h2>
           <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
             {duplicados.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-4 px-5 py-3 font-montserrat text-xs">

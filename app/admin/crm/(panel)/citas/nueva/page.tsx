@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import AgendarCitaForm from '@/components/crm/AgendarCitaForm'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { personalDePagina, puedeGestionarCitasDe, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
@@ -35,11 +36,7 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-6">
-        <Link href={volver} className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← {caso.codigo}</Link>
-        <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">Agendar cita</h1>
-        <p className="mt-2 font-montserrat text-xs text-text-muted">Caso {caso.codigo}</p>
-      </div>
+      <CabeceraPagina volver={{ href: volver, etiqueta: caso.codigo }} titulo="Agendar cita" subtitulo={`Caso ${caso.codigo}`} />
       {cerrado ? (
         <Franja tipo="info">No se agendan citas en un caso cerrado o descartado.</Franja>
       ) : !caso.contacto_completo ? (

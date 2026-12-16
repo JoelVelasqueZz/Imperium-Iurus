@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
 import Interruptor from '@/components/crm/Interruptor'
 import { AYUDA, BOTON_BARRA, BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 import {
   DIAS, DIAS_HABILES, escalaHorario, franjaAlEncender, franjaNueva, franjasDelDia, mayuscula, resumenHorario, tramo,
   type Escala, type FranjaHorario,
@@ -76,6 +77,8 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [erroresDia, setErroresDia] = useState<Record<number, string[]>>({})
+  const avisar = useAviso()
+  // Solo para mostrar las citas que quedaron fuera del horario recién guardado.
   const [exito, setExito] = useState(false)
   const [fuera, setFuera] = useState<CitaFuera[]>([])
 
@@ -157,6 +160,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       setGuardado(cuerpoFranjas)
       setFuera((cuerpo.citas_fuera ?? []) as CitaFuera[])
       setExito(true)
+      avisar.exito('Horario guardado.')
       router.refresh()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
@@ -275,22 +279,17 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       </div>
 
       {error && <Franja tipo="error">{error}</Franja>}
-      {exito && (
-        <Franja tipo="exito">
-          Horario guardado.
-          {fuera.length > 0 && (
-            <>
-              {' '}Estas citas activas quedaron fuera del horario y conviene reagendarlas:
-              <ul className="mt-2 list-inside list-disc">
-                {fuera.map((c) => (
-                  <li key={c.id}>
-                    {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : ''}{': '}
-                    <Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {exito && fuera.length > 0 && (
+        <Franja tipo="info">
+          Estas citas activas quedaron fuera del horario y conviene reagendarlas:
+          <ul className="mt-2 list-inside list-disc">
+            {fuera.map((c) => (
+              <li key={c.id}>
+                {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : ''}{': '}
+                <Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link>
+              </li>
+            ))}
+          </ul>
         </Franja>
       )}
 

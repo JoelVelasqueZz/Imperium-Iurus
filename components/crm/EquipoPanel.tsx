@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
-import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type MiembroVista = {
   id: string
@@ -59,7 +60,7 @@ export default function EquipoPanel(p: Props) {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   // Campos de los paneles
   const [resultado, setResultado] = useState('sin_conflicto')
@@ -77,7 +78,7 @@ export default function EquipoPanel(p: Props) {
     // R-26: si la pantalla ya sabe que la persona está en su límite, el motivo se pide desde el principio.
     const enSuLimite = nuevo?.tipo === 'aprobar' && nuevo.miembro.capacidad !== null && nuevo.miembro.carga !== null
       && nuevo.miembro.carga >= nuevo.miembro.capacidad
-    setMensaje(null); setError(null); setCampos({}); setPideCapacidad(enSuLimite); setMotivoCapacidad('')
+    setError(null); setCampos({}); setPideCapacidad(enSuLimite); setMotivoCapacidad('')
     setMotivo(''); setDetalle(''); setNuevoId(nuevo?.tipo === 'reasignar' ? (nuevo.nuevo?.personal_id ?? '') : '')
     setMotivoReasignacion(''); setEntrega(false)
     setPanel(nuevo)
@@ -117,7 +118,7 @@ export default function EquipoPanel(p: Props) {
         if (res.status === 409) router.refresh()
         return
       }
-      setMensaje(texto); cerrar(); router.refresh()
+      avisar.exito(texto); cerrar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
@@ -144,7 +145,6 @@ export default function EquipoPanel(p: Props) {
 
   return (
     <div className="space-y-5">
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
       {p.soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
 
       {/* Pasos de la asignación */}
@@ -154,7 +154,7 @@ export default function EquipoPanel(p: Props) {
             Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>
           </h2>
         ) : (
-          <h2 id="eq-pasos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Asignación en tres pasos</h2>
+          <h2 id="eq-pasos" className={TITULO_SECCION}>Asignación en tres pasos</h2>
         )}
         {!conTitularActivo && <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
           <li><span className="text-gold">1.</span> Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
@@ -200,7 +200,7 @@ export default function EquipoPanel(p: Props) {
 
       {/* Equipo */}
       <section aria-labelledby="eq-equipo">
-        <h2 id="eq-equipo" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Equipo del caso</h2>
+        <h2 id="eq-equipo" className={TITULO_SECCION}>Equipo del caso</h2>
         {p.miembros.length === 0 ? (
           <p className="mt-3 font-montserrat text-xs text-text-muted">
             Todavía no hay nadie propuesto. {p.puedeProponer ? 'Cuando el encargo esté aceptado, usa «Proponer equipo».' : 'Coordinación o Dirección proponen el equipo.'}

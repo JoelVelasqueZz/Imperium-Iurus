@@ -6,9 +6,10 @@ import DatosProfesionales from '@/components/crm/DatosProfesionales'
 import AreasReferencia from '@/components/crm/AreasReferencia'
 import AccesoPanel from '@/components/crm/AccesoPanel'
 import UbicacionNombre from '@/components/crm/UbicacionNombre'
-import Franja from '@/components/crm/Franja'
 import { formatoFecha, formatoFechaHora } from '@/components/crm/formato'
-import { AYUDA, BOTON_BARRA, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
+import { AYUDA, BOTON_BARRA, TARJETA, TITULO_SECCION, TITULO_TARJETA } from '@/components/crm/estilos'
 import {
   personalDePagina, puede, puedeEditarFicha, puedeEditarHorario, puedeGestionarBloqueos, pestanasFicha, type PestanaFicha,
 } from '@/lib/crm/permisos'
@@ -30,7 +31,7 @@ const ETIQUETA_PESTANA: Record<PestanaFicha, string> = {
 }
 
 const REFERENCIA: Record<string, string> = { titular: 'Titular de referencia', suplente: 'Suplente de referencia', miembro: 'Miembro' }
-const TITULO = 'font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80'
+const TITULO = TITULO_SECCION
 /** Dos columnas desde lg (izquierda 3/5, derecha 2/5); debajo de lg se apilan. */
 const DOS_COLUMNAS = 'grid min-w-0 items-start gap-6 lg:grid-cols-5'
 
@@ -197,7 +198,6 @@ export default async function FichaPersonalPage({ params, searchParams }: {
     const propia = id === personal.id
     contenido = (
       <div className="space-y-8">
-        {aviso === 'editado' && <Franja tipo="exito">Cambios guardados.</Franja>}
         <section aria-labelledby="cuenta" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="cuenta" className={TITULO}>Cuenta</h2>
@@ -248,15 +248,12 @@ export default async function FichaPersonalPage({ params, searchParams }: {
   return (
     <div className="space-y-8 px-4 pb-16 pt-8 sm:px-6">
       <UbicacionNombre nombre={nombre} />
-      <div className="border-b border-border pb-6">
-        {puede(personal.rol, 'personal.ver') && (
-          <Link href="/admin/crm/personal" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Personal</Link>
-        )}
-        <h1 className="mt-2 break-words font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{nombre}</h1>
-        {veFicha && (
-          <p className="mt-2 font-montserrat text-xs text-text-muted">{etiquetaRol}{!ficha.activo && ', inactivo'}</p>
-        )}
-      </div>
+      <AvisoAlEntrar exito={pestana === 'acceso' && aviso === 'editado' ? 'Cambios guardados.' : undefined} />
+      <CabeceraPagina
+        volver={puede(personal.rol, 'personal.ver') ? { href: '/admin/crm/personal', etiqueta: 'Personal' } : undefined}
+        titulo={nombre}
+        subtitulo={veFicha ? <p className="text-xs text-text-muted">{etiquetaRol}{!ficha.activo && ', inactivo'}</p> : undefined}
+      />
 
       {pestanas.length > 1 && (
         <nav aria-label="Secciones de la ficha" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
@@ -265,7 +262,7 @@ export default async function FichaPersonalPage({ params, searchParams }: {
               key={clave}
               href={`/admin/crm/personal/${id}?tab=${clave}`}
               aria-current={pestana === clave ? 'page' : undefined}
-              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-xs font-medium uppercase tracking-widest transition-colors ${
+              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-sm font-medium transition-colors ${
                 pestana === clave ? 'border-gold text-gold' : 'border-transparent text-text-muted hover:text-gold/80'
               }`}
             >
@@ -274,7 +271,7 @@ export default async function FichaPersonalPage({ params, searchParams }: {
           ))}
         </nav>
       )}
-      {pestanas.length === 1 && <h2 className="font-cinzel text-lg text-gold">{ETIQUETA_PESTANA[pestana]}</h2>}
+      {pestanas.length === 1 && <h2 className={TITULO_SECCION}>{ETIQUETA_PESTANA[pestana]}</h2>}
 
       {contenido}
     </div>

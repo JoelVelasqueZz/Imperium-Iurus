@@ -25,7 +25,7 @@ export default function DonaFases({ total, fases, cerradosMes, descartadosMes, c
   const c = LADO / 2
   return (
     <section aria-labelledby="titulo-dona" className={`${TARJETA_EJECUTIVA} flex flex-col ${className}`}>
-      <h3 id="titulo-dona" className={TITULO_TARJETA_EJECUTIVA}>Casos abiertos por fase</h3>
+      <h2 id="titulo-dona" className={TITULO_TARJETA_EJECUTIVA}>Casos abiertos por fase</h2>
 
       {/* Si la tarjeta es estrecha (columna 2/5 en lg), la leyenda baja bajo la dona; bajo 480 px, siempre debajo. */}
       <div className="flex flex-1 flex-col items-center justify-center gap-6 py-6 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:gap-x-8">

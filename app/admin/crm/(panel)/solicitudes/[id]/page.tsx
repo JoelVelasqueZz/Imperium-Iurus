@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import SolicitudAcciones from '@/components/crm/SolicitudAcciones'
 import { IndicadorEstado, IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFechaHora } from '@/components/crm/formato'
@@ -17,10 +18,9 @@ import {
 import CronologiaPanel from '@/components/crm/CronologiaPanel'
 import CitasLista from '@/components/crm/CitasLista'
 import ExpedienteForm from '@/components/crm/ExpedienteForm'
-import Franja from '@/components/crm/Franja'
 import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
 import { Correo, Telefono } from '@/components/crm/DatosContacto'
-import { BOTON_BARRA } from '@/components/crm/estilos'
+import { BOTON_BARRA, TITULO_SECCION } from '@/components/crm/estilos'
 import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
 import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
 import { responsablesPosibles } from '@/lib/crm/actividades'
@@ -208,16 +208,18 @@ export default async function SolicitudPage({
 
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-6">
-        <Link href="/admin/crm/solicitudes" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Solicitudes</Link>
-        <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{s.codigo}</h1>
-        <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <IndicadorEstado etiqueta={ETIQUETA_ESTADO[estado] ?? s.estado} fase={FASE_ESTADO[estado] ?? 'terminado'} />
-          <IndicadorUrgencia urgencia={s.urgencia} />
-          {s.reserva_reforzada && <span className="font-montserrat text-xs text-gold">Reserva reforzada</span>}
-          {s.requiere_validacion && <span className="font-montserrat text-xs text-text-muted">Por validar</span>}
-        </p>
-      </div>
+      <CabeceraPagina
+        volver={{ href: '/admin/crm/solicitudes', etiqueta: 'Solicitudes' }}
+        titulo={s.codigo}
+        subtitulo={
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <IndicadorEstado etiqueta={ETIQUETA_ESTADO[estado] ?? s.estado} fase={FASE_ESTADO[estado] ?? 'terminado'} />
+            <IndicadorUrgencia urgencia={s.urgencia} />
+            {s.reserva_reforzada && <span className="font-montserrat text-xs text-gold">Reserva reforzada</span>}
+            {s.requiere_validacion && <span className="font-montserrat text-xs text-text-muted">Por validar</span>}
+          </p>
+        }
+      />
 
       <SolicitudAcciones
         solicitudId={s.id}
@@ -227,7 +229,6 @@ export default async function SolicitudPage({
         estados={estados_permitidos}
         permisos={permisos}
         soloLectura={cerrada}
-        aviso={aviso === 'creada' || aviso === 'editada' ? aviso : undefined}
       />
 
       {nivel === 'resumen_cita' && (
@@ -243,9 +244,11 @@ export default async function SolicitudPage({
         </p>
       )}
 
-      {avisoE4 && <Franja tipo="exito">{avisoE4}</Franja>}
-      {/* Siempre presente: limpia la dirección tras avisar y conserva el error aunque la página se actualice. */}
-      <AvisoAlEntrar error={tarea === 'no_completada' ? 'La cita se guardó, pero la tarea de reagendar no se pudo completar. Revísala en Cronología.' : undefined} />
+      {/* Siempre presente: avisa una vez al entrar y limpia la dirección, para que no reaparezca al actualizar la página. */}
+      <AvisoAlEntrar
+        exito={avisoE4 ?? (aviso === 'creada' ? 'Solicitud registrada.' : aviso === 'editada' ? 'Cambios guardados.' : undefined)}
+        error={tarea === 'no_completada' ? 'La cita se guardó, pero la tarea de reagendar no se pudo completar. Revísala en Cronología.' : undefined}
+      />
 
       {pestanas.length > 0 && (
         <nav aria-label="Secciones de la solicitud" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
@@ -254,7 +257,7 @@ export default async function SolicitudPage({
               key={clave}
               href={`/admin/crm/solicitudes/${s.id}?tab=${clave}`}
               aria-current={pestana === clave ? 'page' : undefined}
-              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-xs font-medium uppercase tracking-widest transition-colors ${
+              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-sm font-medium transition-colors ${
                 pestana === clave ? 'border-gold text-gold' : 'border-transparent text-text-muted hover:text-gold/80'
               }`}
             >
@@ -334,7 +337,7 @@ export default async function SolicitudPage({
       {pestana === 'citas' && (
         <div className="space-y-4">
           {puedeAgendar && (
-            <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_BARRA}>+ Agendar cita</Link>
+            <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_BARRA}>Agendar cita</Link>
           )}
           <CitasLista
             citas={citasRecientes}
@@ -364,7 +367,7 @@ export default async function SolicitudPage({
       {pestana === 'historial' && (
         <div className="space-y-8">
           <section aria-labelledby="hist-estados">
-            <h2 id="hist-estados" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Cambios de estado</h2>
+            <h2 id="hist-estados" className={TITULO_SECCION}>Cambios de estado</h2>
             {historial.length === 0 ? (
               <p className="mt-3 font-montserrat text-xs text-text-muted">Aún no hay cambios de estado.</p>
             ) : (
@@ -384,7 +387,7 @@ export default async function SolicitudPage({
 
           {registro.length > 0 && (
             <section aria-labelledby="hist-registro">
-              <h2 id="hist-registro" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Registro de acciones</h2>
+              <h2 id="hist-registro" className={TITULO_SECCION}>Registro de acciones</h2>
               <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
                 {registro.map((r) => (
                   <li key={r.id} className="px-5 py-3 font-montserrat text-xs">

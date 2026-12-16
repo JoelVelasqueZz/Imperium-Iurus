@@ -123,7 +123,7 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
               href={href}
               onClick={alElegir}
               aria-current={activo ? 'page' : undefined}
-              className={`focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest transition-colors ${
+              className={`focus-gold flex items-center gap-3 rounded px-3 py-[9px] font-montserrat text-sm font-medium transition-colors ${
                 activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:bg-white/5 hover:text-gold/80'
               }`}
             >
@@ -142,10 +142,10 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
           <Link
             href="/admin/agenda"
             onClick={alElegir}
-            className="focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
+            className="focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-sm font-medium text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
           >
             <LayoutPanelLeft size={15} className="shrink-0" aria-hidden="true" />
-            Panel Admin
+            Panel admin
           </Link>
         </div>
       )}

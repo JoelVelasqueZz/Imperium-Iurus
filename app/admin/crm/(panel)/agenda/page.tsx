@@ -4,7 +4,8 @@ import AgendaBarra, { resumenHorario } from '@/components/crm/AgendaBarra'
 import AgendaMes, { type CeldaMes } from '@/components/crm/AgendaMes'
 import AgendaSemana, { type DiaAgenda } from '@/components/crm/AgendaSemana'
 import SinAbogadoResumen from '@/components/crm/SinAbogadoResumen'
-import { BOTON_BARRA } from '@/components/crm/estilos'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
+import { BOTON_SECUNDARIO } from '@/components/crm/estilos'
 import { abogadosVisiblesEnAgenda, personalDePagina, puedeEditarHorario, puedeGestionarCitaSinCaso, puedeVerHorario } from '@/lib/crm/permisos'
 import { abogadosActivos, bloqueosEnRango, ETIQUETA_BLOQUEO, franjasDe } from '@/lib/crm/horarios'
 import { citasParaPantalla, fechasDeCitasActivas, listarCitas } from '@/lib/crm/citas'
@@ -158,20 +159,18 @@ export default async function AgendaPage({ searchParams }: {
 
   return (
     <div className="space-y-6 px-6 pb-16 pt-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
-        <div>
-          <h1 className="font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">Agenda</h1>
-          <p className="mt-2 font-montserrat text-xs text-text-muted">
-            Las citas se agendan desde el detalle de cada solicitud (pestaña «Citas»).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {elegido && puedeVerHorario(personal, elegido.id) && (
-            <Link href={`/admin/crm/personal/${elegido.id}/horario`} className={BOTON_BARRA}>Horario y ausencias</Link>
-          )}
-          <Link href="/admin/crm/solicitudes" className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">Ir a solicitudes</Link>
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Agenda"
+        subtitulo="Las citas se agendan desde el detalle de cada solicitud (pestaña «Citas»)."
+        accion={
+          <>
+            {elegido && puedeVerHorario(personal, elegido.id) && (
+              <Link href={`/admin/crm/personal/${elegido.id}/horario`} className={BOTON_SECUNDARIO}>Horario y ausencias</Link>
+            )}
+            <Link href="/admin/crm/solicitudes" className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">Ir a solicitudes</Link>
+          </>
+        }
+      />
 
       {abogados.length === 0 || !elegido ? (
         <>

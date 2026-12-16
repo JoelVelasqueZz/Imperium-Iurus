@@ -180,6 +180,60 @@ Probar con Dirección, Asistencia y un asociado.
 - [ ] **Tablero.** Con Dirección, cuando «Tareas y plazos» trae tareas de otras personas, las tarjetas dicen «Mis tareas vencidas» y «Mis tareas pendientes». Con una persona de Asistencia (solo ve las suyas) dicen «Tareas vencidas» y «Tareas pendientes».
 - [ ] **Resumen: contacto.** Con la cuenta que solo ve el resumen por una cita (abogado con acceso `resumen_cita`), el teléfono del contacto es un enlace para llamar, con icono de WhatsApp si es móvil de Ecuador, y el correo un `mailto:`; igual que en la ficha del contacto.
 
+### Mejoras visuales, tanda 1
+
+Probar con Dirección, Asistencia y un asociado. Solo cambia la presentación; las funciones, permisos y datos son los mismos.
+
+**Bloque A: listas, cabecera, botones y mayúsculas**
+
+- [ ] **Listas (Solicitudes, Validación, Mis asignaciones, Tareas).** A 1024 px de ancho el código («S26-0002») se ve completo. Las columnas de fecha de todas las listas (Recibida, Aprobada, Vence, Recibido, Fecha, Alta, Detectado, Desde y Hasta) tienen ancho fijo y no se cortan; lo que falta lo recorta la columna de texto más larga (con puntos suspensivos y el texto completo al pasar el ratón). En Tareas, «Vence» muestra la fecha y debajo la hora en gris, y «Tarea» y «Tipo» pueden ocupar dos líneas. Cuando la tabla mide menos de 760 px (por ejemplo, a 1024 px con el menú lateral) se ocultan Tipo y Responsable (Tareas), Urgencia (Solicitudes), Identificación y Etapa (Contactos) y Tipo (Turnos); a 860 px (menú plegado) y a 1280 px salen todas, y por debajo de 768 px también, como antes. Etapa nunca se corta; Correo sí puede. No hay barra de desplazamiento dentro de la tabla: se desplaza la página y el encabezado de la tabla queda fijo bajo la barra superior. Una solicitud con reserva reforzada muestra «(reservada)» debajo del código.
+- [ ] **Cabecera.** Todas las páginas llevan el mismo título (Cinzel dorado, 28 px, sin mayúsculas forzadas), con «← Sección» arriba en las de detalle y la acción principal a la derecha. Cada página tiene un solo `<h1>`, también las de pestañas (Solicitud y Personal).
+- [ ] **Botones.** El principal es dorado, 40 px de alto, texto en tipo oración y sin «+» («Nueva solicitud», «Nueva tarea», «Nuevo contacto», «Nuevo turno», «Agendar cita»). El secundario tiene el mismo tamaño y solo borde. Los botones compactos de las barras de acciones también van en tipo oración.
+- [ ] **Barra superior.** En escritorio muestra solo la persona, su rol y «Salir»; en móvil conserva la ruta junto al botón del menú.
+- [ ] **Mayúsculas.** Solo las etiquetas pequeñas de los campos y los encabezados de tablas (TITULAR, PRÓXIMA CITA, CÓDIGO…) van en mayúsculas. Menú lateral, botones, pestañas y títulos de sección van en tipo oración. Los títulos de sección y de tarjeta usan todos Montserrat semibold 16 px (Tablero, Reportes, fichas, paneles de acción); Cinzel queda para el título de la página y los números grandes. El logotipo «CRM / Imperium Iuris» no cambia. «Panel Admin» pasó a «Panel admin».
+
+**Bloque B: un solo aviso de confirmación**
+
+El aviso flotante (borde de 1 px, icono verde de éxito o coral de error) lo muestra `AvisosProvider` (en `CrmArmazon`). Una confirmación nueva reemplaza a la anterior; el éxito se cierra a los 5 s (se pausa con el ratón encima) y el error queda hasta cerrarlo. Los errores de un campo siguen junto al campo. Las franjas que traen una lista (trabajo pendiente de una persona desactivada, citas fuera del horario o en una ausencia) se quedan en la página como franja informativa.
+
+| Componente | Acción | Texto del aviso |
+|------------|--------|-----------------|
+| AccesoPanel | Cambiar rol | El rol de {persona} ahora es {rol}. |
+| AccesoPanel, PersonalLista | Desactivar | {persona} fue desactivado/a y perderá el acceso en su siguiente petición. |
+| AccesoPanel, PersonalLista | Reactivar | {persona} fue reactivado/a. |
+| PersonalLista (al volver de «Nuevo miembro») | Crear | Miembro creado. La invitación por correo aún no está disponible: la persona todavía no tiene cuenta de acceso. |
+| AreasReferencia | Agregar o quitar un área | {área} agregada. / {área} quitada. |
+| AsignacionesLista | Confirmar o rechazar | {código}: asignación confirmada. El caso ya está en tus manos. / {código}: asignación rechazada. |
+| AvisosLista | Marcar todos | 1 aviso marcado como leído. / N avisos marcados como leídos. |
+| BloqueosPanel | Agregar ausencia | Ausencia guardada. (si hay citas en el período, además la franja con la lista) |
+| BloqueosPanel | Quitar ausencia | Ausencia quitada. Esas horas vuelven a estar disponibles. |
+| CitaAcciones (Agenda y pestaña Citas) | Cancelar | Cita cancelada. |
+| CitaAcciones | Marcar resultado | Cita marcada como atendida. / Cita marcada como no asistida. |
+| CitaAcciones | Confirmar | Cita confirmada. |
+| ContactoAcciones | Reserva reforzada | Reserva reforzada marcada. / Reserva reforzada retirada. |
+| ContactoAcciones | No continúa o reanudar | Relación marcada como «no continúa». / Relación reanudada. |
+| ContactoAcciones | Duplicado | Marcado como posible duplicado. |
+| ContactoAcciones | Vincular o quitar vínculo | Vínculo creado. / Vínculo quitado. |
+| Contacto (AvisoAlEntrar, tras el formulario) | Crear o editar | Contacto creado. / Cambios guardados. |
+| SolicitudAcciones | Validar envío | Envío validado. |
+| SolicitudAcciones | Reserva reforzada | Reserva reforzada marcada. / Reserva reforzada retirada. |
+| SolicitudAcciones, SolicitudesLista | Cambiar estado | {código}: {texto del cambio de estado} |
+| Solicitud (AvisoAlEntrar, tras el formulario) | Crear o editar | Solicitud registrada. / Cambios guardados. |
+| Solicitud (AvisoAlEntrar) | Agendar, reagendar, crear tarea | Cita agendada. / Cita actualizada. / Tarea creada. |
+| Solicitud (AvisoAlEntrar, error) | Agendar en su lugar sin poder completar la tarea | La cita se guardó, pero la tarea de reagendar no se pudo completar. Revísala en Cronología. |
+| CronologiaPanel | Registrar actividad o crear tarea | Actividad registrada. / Tarea creada. |
+| TareaAcciones (Tareas, Tablero, Cronología) | Completar, verificar, cambiar vencimiento, cancelar | Tarea completada. / Plazo verificado. / Vencimiento actualizado. / Tarea cancelada. |
+| DatosProfesionales | Guardar | Cambios guardados. |
+| Ficha de personal, pestaña Acceso (AvisoAlEntrar) | Editar la cuenta | Cambios guardados. |
+| DuplicadoComparar | Fusionar o descartar | Fichas fusionadas. / Par descartado: son personas distintas. |
+| EquipoPanel | Conflictos | Revisión de conflictos registrada. |
+| EquipoPanel | Aprobar, retirar, reasignar | Asignación aprobada. Queda pendiente de confirmación. / Persona retirada del equipo. / Titular reasignado. |
+| ExpedienteForm | Guardar | Expediente guardado. |
+| HorarioEditor | Guardar | Horario guardado. (si hay citas fuera del horario, además la franja con la lista) |
+| TurnosLista | Quitar turno | Turno quitado. |
+| ValidacionLista | Validar o descartar | {código}: validada, sale de la bandeja y sigue su curso. / {código}: descartada. |
+| ExportarMenu (Reportes) | Exportar | Exportación lista. Quedó registrada en el Historial. (los errores quedan hasta cerrarlos) |
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.

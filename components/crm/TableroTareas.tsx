@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import Franja from '@/components/crm/Franja'
 import TareaAcciones from '@/components/crm/TareaAcciones'
 import { BOTON_BARRA } from '@/components/crm/estilos'
 import type { TareaFila } from '@/lib/crm/tablero-vista'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Pestana = 'todas' | 'vencidas' | 'mias'
 
@@ -32,7 +32,7 @@ export default function TableroTareas({ filas, totales, maxFilas }: Props) {
   const router = useRouter()
   const [pestana, setPestana] = useState<Pestana>('todas')
   const [completando, setCompletando] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const pestanas: { clave: Pestana; texto: string }[] = [
     { clave: 'todas', texto: `Todas (${totales.todas})` },
@@ -69,8 +69,6 @@ export default function TableroTareas({ filas, totales, maxFilas }: Props) {
           </button>
         ))}
       </div>}
-
-      {mensaje && <div className="mt-4"><Franja tipo="exito">{mensaje}</Franja></div>}
 
       {visibles.length === 0 ? (
         <p className="mt-4 font-montserrat text-sm text-text-muted">{sinTareas ? VACIO.todas : VACIO[pestana]}</p>
@@ -113,7 +111,7 @@ export default function TableroTareas({ filas, totales, maxFilas }: Props) {
                       type="button"
                       aria-expanded={completando === t.id}
                       aria-label={`Completar: ${t.descripcion}`}
-                      onClick={() => { setMensaje(null); setCompletando(completando === t.id ? null : t.id) }}
+                      onClick={() => setCompletando(completando === t.id ? null : t.id)}
                       className={BOTON_BARRA}
                     >
                       Completar
@@ -127,7 +125,7 @@ export default function TableroTareas({ filas, totales, maxFilas }: Props) {
                      solo="completar"
                      tarea={{ id: t.id, descripcion: t.descripcion, es_plazo_juridico: false, acciones: { completar: true, cancelar: false, verificar_plazo: false, reprogramar: false } }}
                      onCerrar={() => setCompletando(null)}
-                     onHecho={(m) => { setMensaje(m); setCompletando(null); router.refresh() }}
+                     onHecho={(m) => { avisar.exito(m); setCompletando(null); router.refresh() }}
                    />
                  </div>
                )}

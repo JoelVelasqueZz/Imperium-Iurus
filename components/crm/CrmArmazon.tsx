@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { AvisosProvider } from '@/components/crm/AvisosProvider'
 import CrmNav from '@/components/crm/CrmNav'
 import CrmTopBar from '@/components/crm/CrmTopBar'
 import { NombreUbicacionContext } from '@/components/crm/UbicacionNombre'
@@ -46,6 +47,7 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
   }
 
   return (
+    <AvisosProvider>
     <NombreUbicacionContext.Provider value={setNombreUbicacion}>
     <div className="flex min-h-screen bg-primary">
       {/* Solo en el CRM: el hueco de la barra de desplazamiento queda reservado, así que aparezca o no la barra
@@ -65,5 +67,6 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
       </div>
     </div>
     </NombreUbicacionContext.Provider>
+    </AvisosProvider>
   )
 }

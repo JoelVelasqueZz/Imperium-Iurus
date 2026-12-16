@@ -5,7 +5,8 @@ import Franja from '@/components/crm/Franja'
 import TareaAcciones from '@/components/crm/TareaAcciones'
 import TareaForm from '@/components/crm/TareaForm'
 import { formatoFechaHora } from '@/components/crm/formato'
-import { BOTON_BARRA, BOTON_PRIMARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_BARRA, BOTON_PRIMARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Actividad = {
   id: string
@@ -58,7 +59,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
   const centinela = useRef<HTMLDivElement>(null)
 
   // Formulario de registro (dentro de la página).
@@ -127,7 +128,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       setDescripcion('')
       setResultado('')
       setJuridica(false)
-      setMensaje('Actividad registrada.')
+      avisar.exito('Actividad registrada.')
       setVerRegistro(false)
       setVersion((v) => v + 1)
     } catch {
@@ -159,7 +160,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
 
       {tareaForm && verTarea && (
         <div id="cr-tarea" className="border border-border bg-card-bg px-5 py-4">
-          <p className="mb-4 font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Nueva tarea</p>
+          <p className={`mb-4 ${TITULO_SECCION}`}>Nueva tarea</p>
           <TareaForm
             solicitudId={solicitudId}
             codigo={tareaForm.codigo}
@@ -169,14 +170,14 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
             yo={tareaForm.yo}
             volverHref={`/admin/crm/solicitudes/${solicitudId}?tab=cronologia`}
             onCancelar={() => setVerTarea(false)}
-            onCreada={() => { setVerTarea(false); setMensaje('Tarea creada.'); setVersion((v) => v + 1) }}
+            onCreada={() => { setVerTarea(false); avisar.exito('Tarea creada.'); setVersion((v) => v + 1) }}
           />
         </div>
       )}
 
       {puedeRegistrar && verRegistro && (
         <form id="cr-form" onSubmit={(e) => { e.preventDefault(); void registrar() }} className="space-y-4 border border-border bg-card-bg px-5 py-4">
-          <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Registrar actividad</p>
+          <p className={TITULO_SECCION}>Registrar actividad</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="cr-tipo" className={CLASE_ETIQUETA}>Tipo</label>
@@ -220,14 +221,13 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
         </form>
       )}
 
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
 
       {tieneTareas && (
         <div className="space-y-2">
           <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
             {seleccionada ? `Tarea seleccionada: ${seleccionada.descripcion}` : 'Ninguna tarea seleccionada (haz clic en una tarea para ver sus acciones)'}
           </p>
-          <TareaAcciones tarea={seleccionada} onHecho={(m) => { setMensaje(m); setSel(null); setVersion((v) => v + 1) }} />
+          <TareaAcciones tarea={seleccionada} onHecho={(m) => { avisar.exito(m); setSel(null); setVersion((v) => v + 1) }} />
         </div>
       )}
 

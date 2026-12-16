@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { BOTON_BARRA } from '@/components/crm/estilos'
 
 export type AccionMenu = { clave: string; etiqueta: string; onElegir: () => void }
 
@@ -54,7 +55,7 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones' }
         aria-controls={abierto ? `${id}-menu` : undefined}
         onClick={() => setAbierto((v) => !v)}
         onKeyDown={(e) => { if (e.key === 'ArrowDown' && !abierto) { e.preventDefault(); setAbierto(true) } }}
-        className="focus-gold inline-flex items-center gap-2 border border-border px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-light transition-colors hover:border-gold hover:text-gold"
+        className={`${BOTON_BARRA} gap-2`}
       >
         {etiqueta}
         <ChevronDown size={12} aria-hidden="true" />

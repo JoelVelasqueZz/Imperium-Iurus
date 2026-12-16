@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { BOTON_PRIMARIO } from '@/components/crm/estilos'
 import TableroTareas from '@/components/crm/TableroTareas'
 import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
 import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
@@ -161,24 +163,11 @@ export default async function TableroPage() {
 
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-cinzel text-3xl font-bold text-gold">Tablero</h1>
-          {basico && (
-            <p className="mt-2 break-words font-montserrat text-sm text-text-light/90">
-              Hola, {personal.nombres}.
-            </p>
-          )}
-        </div>
-        {puedeCrearSolicitudes(personal.rol) && (
-          <Link
-            href="/admin/crm/solicitudes/nueva"
-            className="focus-gold inline-flex min-h-[44px] items-center rounded-[10px] bg-gold px-5 font-montserrat text-sm font-semibold text-primary transition-colors hover:bg-gold-bright"
-          >
-            Nueva solicitud
-          </Link>
-        )}
-      </header>
+      <CabeceraPagina
+        titulo="Tablero"
+        subtitulo={basico ? `Hola, ${personal.nombres}.` : undefined}
+        accion={puedeCrearSolicitudes(personal.rol) ? <Link href="/admin/crm/solicitudes/nueva" className={BOTON_PRIMARIO}>Nueva solicitud</Link> : undefined}
+      />
 
       {noDisponible && (
         <Franja tipo="info">

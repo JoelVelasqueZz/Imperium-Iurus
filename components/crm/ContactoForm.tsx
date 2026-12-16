@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
-import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
 
 export type ContactoInicial = {
   id: string
@@ -167,18 +168,14 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
       className={onCreado ? 'space-y-5' : 'mx-auto max-w-3xl space-y-5 px-6 pb-16 pt-8'}
     >
       {!onCreado && (
-        <div className="border-b border-border pb-5">
-          <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-            {editar ? 'Editar contacto' : 'Nuevo contacto'}
-          </h1>
-        </div>
+        <CabeceraPagina titulo={editar ? 'Editar contacto' : 'Nuevo contacto'} />
       )}
 
       {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
       {coincidencias && (
         <div className="space-y-3 border border-gold/40 bg-card-bg px-5 py-4">
-          <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Posibles coincidencias</p>
+          <p className={TITULO_SECCION}>Posibles coincidencias</p>
           <p className="font-montserrat text-xs leading-relaxed text-text-muted">
             Ya hay fichas parecidas. Revísalas antes de crear una nueva. Si decides crearla, quedará en
             «Duplicados» para que Dirección o coordinación la revise.

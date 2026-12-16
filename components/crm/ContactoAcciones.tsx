@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import PanelAccion from '@/components/crm/PanelAccion'
 import MenuMasAcciones, { type AccionMenu } from '@/components/crm/MenuMasAcciones'
-import Franja from '@/components/crm/Franja'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
-import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
   contactoId: string
@@ -25,20 +25,17 @@ type Props = {
     crear_solicitud: boolean
   }
   vinculados: { id: string; nombre: string; cargo: string | null; es_representante_legal: boolean; como: 'persona' | 'empresa' }[]
-  aviso?: 'creado' | 'editado'
 }
 
 type Panel = 'reserva' | 'no_continua' | 'reanudar' | 'duplicado' | 'vincular' | null
 
-const AVISOS = { creado: 'Contacto creado.', editado: 'Cambios guardados.' } as const
-
-export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados, aviso }: Props) {
+export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorCampo, setErrorCampo] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(aviso ? { tipo: 'exito', texto: AVISOS[aviso] } : null)
+  const avisar = useAviso()
 
   const [motivo, setMotivo] = useState('')
   const [otra, setOtra] = useState<ContactoElegido | null>(null)
@@ -47,7 +44,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
   const [representante, setRepresentante] = useState(false)
 
   function abrir(p: Panel) {
-    setPanel(p); setError(null); setErrorCampo(null); setMotivo(''); setOtra(null); setCargo(''); setRepresentante(false); setMensaje(null)
+    setPanel(p); setError(null); setErrorCampo(null); setMotivo(''); setOtra(null); setCargo(''); setRepresentante(false)
   }
   function cerrar() { setPanel(null); setError(null); setErrorCampo(null) }
 
@@ -63,7 +60,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
         if (res.status === 409) router.refresh()
         return false
       }
-      setMensaje({ tipo: 'exito', texto: textoExito })
+      avisar.exito(textoExito)
       cerrar()
       router.refresh()
       return true
@@ -92,8 +89,6 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
   return (
     <div className="space-y-4">
-      {mensaje && <Franja tipo={mensaje.tipo}>{mensaje.texto}</Franja>}
-
       {hayAcciones && (
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
           {permisos.editar && <Link href={`/admin/crm/contactos/${contactoId}/editar`} className={BOTON_BARRA}>Editar</Link>}
@@ -192,7 +187,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {vinculados.length > 0 && (
         <section aria-labelledby="ct-vinculos">
-          <h2 id="ct-vinculos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">
+          <h2 id="ct-vinculos" className={TITULO_SECCION}>
             {tipo === 'empresa' ? 'Personas de contacto' : 'Empresas vinculadas'}
           </h2>
           <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">

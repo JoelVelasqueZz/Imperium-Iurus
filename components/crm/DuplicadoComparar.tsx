@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FichaComparar = {
   id: string
@@ -54,6 +56,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
+  const avisar = useAviso()
   const [resultado, setResultado] = useState<string | null>(null)
 
   const fichaConservada = conserva === a.id ? a : b
@@ -77,7 +80,9 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
         if (res.status === 409) router.refresh()
         return
       }
-      setResultado(accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.')
+      const texto = accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.'
+      setResultado(texto)
+      avisar.exito(texto)
       setAccion(null)
       router.refresh() // recarga los datos desde la base
     } catch {
@@ -91,13 +96,12 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
 
   return (
     <div className="space-y-6 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <Link href="/admin/crm/duplicados" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Duplicados</Link>
-        <h1 className="mt-2 font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">Comparar fichas</h1>
-        <p className="mt-1 font-montserrat text-xs text-text-muted">Coincidencia: {coincidencia === 'correo' ? 'mismo correo' : coincidencia === 'telefono' ? 'mismo teléfono' : 'mismo nombre'}</p>
-      </div>
+      <CabeceraPagina
+        volver={{ href: '/admin/crm/duplicados', etiqueta: 'Duplicados' }}
+        titulo="Comparar fichas"
+        subtitulo={`Coincidencia: ${coincidencia === 'correo' ? 'mismo correo' : coincidencia === 'telefono' ? 'mismo teléfono' : 'mismo nombre'}`}
+      />
 
-      {resultado && <Franja tipo="exito">{resultado}</Franja>}
       {!resultado && estado !== 'pendiente' && <Franja tipo="info">Este par ya fue resuelto ({estado}).</Franja>}
 
       <fieldset disabled={resuelto || !puedeResolver} className="min-w-0 border-0 p-0">
@@ -110,7 +114,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
                   type="radio" name="conserva" value={f.id} checked={conserva === f.id}
                   onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-[#C9A646]"
                 />
-                <span className="font-cinzel text-sm uppercase tracking-wider text-gold">{f.nombre}</span>
+                <span className="font-montserrat text-sm font-semibold text-[#F2F4F8]">{f.nombre}</span>
                 <span className="text-text-muted">{resuelto ? (f.fusionado_en ? '(fusionada)' : '') : conserva === f.id ? '(se conserva)' : '(se fusiona)'}</span>
               </label>
               <dl className="mt-4 space-y-2 font-montserrat text-xs">
@@ -121,7 +125,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
                   </div>
                 ))}
               </dl>
-              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-4 inline-block font-montserrat text-[10px] uppercase tracking-widest text-gold hover:underline">Ver ficha</Link>
+              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-4 inline-block font-montserrat text-xs text-gold hover:underline">Ver ficha</Link>
             </div>
           ))}
         </div>

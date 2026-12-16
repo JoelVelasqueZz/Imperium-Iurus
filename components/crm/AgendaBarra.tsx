@@ -59,7 +59,7 @@ export type PropsBarra = {
 export default function AgendaBarra(p: PropsBarra) {
   const etiquetaPeriodo = p.vista === 'semana' ? 'semana' : 'mes'
   const segmento = (activo: boolean) =>
-    `focus-gold px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest transition-colors ${activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-gold'}`
+    `focus-gold px-4 py-1.5 font-montserrat text-xs font-medium transition-colors ${activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-gold'}`
   return (
     <div className="space-y-3">
       <div className="border border-border bg-card-bg px-4 py-3">

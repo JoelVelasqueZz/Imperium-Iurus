@@ -8,6 +8,7 @@ import PanelAccion from '@/components/crm/PanelAccion'
 import Indicador from '@/components/crm/Indicador'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type FilaAviso = { id: string; tipo: string; titulo: string; url: string | null; leida_at: string | null; created_at: string }
 
@@ -33,7 +34,7 @@ export default function AvisosLista() {
   const [sinLeer, setSinLeer] = useState<SinLeer | null>(null)
   const [confirmar, setConfirmar] = useState<SinLeer | null>(null)
   const [errorTodos, setErrorTodos] = useState<string | null>(null)
-  const [hecho, setHecho] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const contar = useCallback(async () => {
     const n = await contarSinLeer()
@@ -44,7 +45,6 @@ export default function AvisosLista() {
 
   // Se vuelve a contar al pedirlo, para que la pregunta diga la cantidad actual.
   async function pedirConfirmacion() {
-    setHecho(null)
     setError(null)
     setErrorTodos(null)
     setOcupado(true)
@@ -65,7 +65,7 @@ export default function AvisosLista() {
         return
       }
       setConfirmar(null)
-      setHecho(cuerpo.marcadas === 1 ? '1 aviso marcado como leído.' : `${cuerpo.marcadas} avisos marcados como leídos.`)
+      avisar.exito(cuerpo.marcadas === 1 ? '1 aviso marcado como leído.' : `${cuerpo.marcadas} avisos marcados como leídos.`)
       recargar()
       void contar()
     } catch {
@@ -82,8 +82,8 @@ export default function AvisosLista() {
 
   const columnas: Columna<FilaAviso>[] = [
     { clave: 'estado', titulo: 'Estado', ancho: '110px', render: (a) => <Indicador texto={a.leida_at ? 'Leído' : 'Sin leer'} relleno={a.leida_at ? 'ninguno' : 'dorado'} atenuado={!!a.leida_at} /> },
-    { clave: 'titulo', titulo: 'Aviso', ancho: '60%', render: (a) => a.titulo, texto: (a) => a.titulo },
-    { clave: 'fecha', titulo: 'Recibido', ancho: '180px', render: (a) => formatoFechaHora(a.created_at) },
+    { clave: 'titulo', titulo: 'Aviso', ancho: 'auto', render: (a) => a.titulo, texto: (a) => a.titulo },
+    { clave: 'fecha', titulo: 'Recibido', ancho: '176px', noCortar: true, render: (a) => formatoFechaHora(a.created_at) },
   ]
 
   async function marcar(a: FilaAviso): Promise<boolean> {
@@ -116,7 +116,7 @@ export default function AvisosLista() {
       singular="aviso"
       plural="avisos"
       filtros={filtros}
-      mensaje={error ? <Franja tipo="error">{error}</Franja> : hecho ? <Franja tipo="exito">{hecho}</Franja> : null}
+      mensaje={error ? <Franja tipo="error">{error}</Franja> : null}
       panel={(_, ctx) => confirmar && (
         <PanelAccion
           titulo="Marcar todos como leídos"
@@ -134,7 +134,7 @@ export default function AvisosLista() {
             Abrir
           </button>
           <button type="button" disabled={!a || !!a.leida_at || ocupado} className={BOTON_BARRA}
-            onClick={async () => { if (a && (await marcar(a))) { setHecho(null); ctx.limpiarSeleccion(); ctx.recargar(); void contar() } }}>
+            onClick={async () => { if (a && (await marcar(a))) { ctx.limpiarSeleccion(); ctx.recargar(); void contar() } }}>
             Marcar como leído
           </button>
           {sinLeer && (

@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
 
 export type UsuarioInicial = {
   id: string
@@ -119,18 +121,14 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
 
   return (
     <form onSubmit={enviar} noValidate className="mx-auto max-w-2xl space-y-5 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-          {editar ? 'Editar datos de la cuenta' : 'Nuevo miembro'}
-        </h1>
-        {editar && inicial && <p className="mt-2 font-montserrat text-xs text-text-muted">{inicial.nombres} {inicial.apellidos}</p>}
-        {!editar && (
-          <p className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">
-            Se crea la ficha de la persona. El envío de la invitación por correo para que defina su
-            contraseña se habilitará más adelante.
-          </p>
-        )}
-      </div>
+      <CabeceraPagina
+        titulo={editar ? 'Editar datos de la cuenta' : 'Nuevo miembro'}
+        subtitulo={
+          editar
+            ? (inicial ? `${inicial.nombres} ${inicial.apellidos}` : undefined)
+            : 'Se crea la ficha de la persona. El envío de la invitación por correo para que defina su contraseña se habilitará más adelante.'
+        }
+      />
 
       {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
@@ -199,7 +197,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
         <button
           type="submit"
           disabled={guardando}
-          className="focus-gold border border-gold bg-gold px-6 py-3 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright disabled:opacity-60"
+          className={BOTON_PRIMARIO}
         >
           {guardando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Crear miembro'}
         </button>
@@ -207,7 +205,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           type="button"
           onClick={() => router.back()}
           disabled={guardando}
-          className="focus-gold border border-border px-6 py-3 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold"
+          className={BOTON_SECUNDARIO}
         >
           Volver
         </button>

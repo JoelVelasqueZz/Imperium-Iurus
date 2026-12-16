@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
 import { BOTON_PRIMARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 const CAMPOS: { clave: string; etiqueta: string; tipo?: 'date' | 'area'; max: number }[] = [
   { clave: 'numero_proceso', etiqueta: 'Número de proceso', max: 80 },
@@ -30,13 +31,12 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
-  const [exito, setExito] = useState(false)
+  const avisar = useAviso()
 
   async function guardar() {
     setGuardando(true)
     setError(null)
     setCampos({})
-    setExito(false)
     try {
       const res = await fetch(`/api/admin/crm/solicitudes/${solicitudId}/expediente`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...valores, updated_at: version }),
@@ -48,7 +48,7 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
         return
       }
       setVersion(cuerpo.expediente?.updated_at ?? version)
-      setExito(true)
+      avisar.exito('Expediente guardado.')
       router.refresh()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
@@ -88,7 +88,6 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
         ))}
       </div>
       {error && <Franja tipo="error">{error}</Franja>}
-      {exito && <Franja tipo="exito">Expediente guardado.</Franja>}
       <button type="submit" disabled={guardando} className={BOTON_PRIMARIO}>{guardando ? 'Guardando…' : 'Guardar expediente'}</button>
     </form>
   )

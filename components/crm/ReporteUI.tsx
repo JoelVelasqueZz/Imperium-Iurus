@@ -29,10 +29,10 @@ export function Tarjeta({ id, titulo, ayuda, extra, children, className = '' }: 
   return (
     <section aria-labelledby={`${id}-titulo`} className={`${TARJETA_EJECUTIVA} ${className}`}>
       <div className="flex items-start justify-between gap-3">
-        <h3 id={`${id}-titulo`} className={`${TITULO_TARJETA_EJECUTIVA} flex min-w-0 items-center gap-2`}>
+        <h2 id={`${id}-titulo`} className={`${TITULO_TARJETA_EJECUTIVA} flex min-w-0 items-center gap-2`}>
           <span className="min-w-0 break-words">{titulo}</span>
           {ayuda && <InfoAyuda id={`${id}-ayuda`} texto={ayuda} />}
-        </h3>
+        </h2>
         {extra}
       </div>
       <div className="mt-4">{children}</div>

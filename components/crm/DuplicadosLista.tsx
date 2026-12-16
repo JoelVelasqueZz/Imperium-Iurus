@@ -29,10 +29,10 @@ export default function DuplicadosLista() {
   ]
 
   const columnas: Columna<FilaDuplicado>[] = [
-    { clave: 'a', titulo: 'Ficha A', ancho: '30%', render: (f) => f.a.nombre, texto: (f) => `${f.a.nombre} ${f.a.correo ?? ''} ${f.a.telefono ?? ''}` },
-    { clave: 'b', titulo: 'Ficha B', ancho: '30%', render: (f) => f.b.nombre, texto: (f) => `${f.b.nombre} ${f.b.correo ?? ''} ${f.b.telefono ?? ''}` },
+    { clave: 'a', titulo: 'Ficha A', ancho: 'auto', render: (f) => f.a.nombre, texto: (f) => `${f.a.nombre} ${f.a.correo ?? ''} ${f.a.telefono ?? ''}` },
+    { clave: 'b', titulo: 'Ficha B', ancho: 'auto', render: (f) => f.b.nombre, texto: (f) => `${f.b.nombre} ${f.b.correo ?? ''} ${f.b.telefono ?? ''}` },
     { clave: 'coincidencia', titulo: 'Coincidencia', ancho: '20%', render: (f) => ETIQUETA_COINCIDENCIA[f.coincidencia] },
-    { clave: 'fecha', titulo: 'Detectado', ancho: '20%', render: (f) => formatoFecha(f.created_at) },
+    { clave: 'fecha', titulo: 'Detectado', ancho: '112px', noCortar: true, render: (f) => formatoFecha(f.created_at) },
   ]
 
   return (

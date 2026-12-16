@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { FileSpreadsheet, FileText } from 'lucide-react'
-import AvisoFlotante, { type Aviso } from '@/components/crm/AvisoFlotante'
+import { useAviso } from '@/components/crm/AvisosProvider'
+import { BOTON_SECUNDARIO } from '@/components/crm/estilos'
 
 export type OpcionExportar = {
   clave: string
@@ -35,8 +36,7 @@ const FORMATO = {
 export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] }) {
   const [abierto, setAbierto] = useState(false)
   const [descargando, setDescargando] = useState(false)
-  const [aviso, setAviso] = useState<Aviso | null>(null)
-  const avisar = (tipo: Aviso['tipo'], texto: string) => setAviso({ id: Date.now(), tipo, texto })
+  const avisar = useAviso()
   const raiz = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -69,7 +69,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
       const res = await fetch(o.href, { cache: 'no-store' })
       if (!res.ok) {
         const cuerpo = await res.json().catch(() => ({}))
-        avisar('error', typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo exportar. Inténtalo de nuevo.')
+        avisar.error(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo exportar. Inténtalo de nuevo.')
         return
       }
       const nombre = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'exportacion.xlsx'
@@ -81,9 +81,9 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
       enlace.click()
       enlace.remove()
       URL.revokeObjectURL(url)
-      avisar('exito', 'Exportación lista. Quedó registrada en el Historial.')
+      avisar.exito('Exportación lista. Quedó registrada en el Historial.')
     } catch {
-      avisar('error', 'No se pudo conectar. Inténtalo de nuevo.')
+      avisar.error('No se pudo conectar. Inténtalo de nuevo.')
     } finally {
       setDescargando(false)
       boton.current?.focus()
@@ -114,7 +114,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
           disabled={descargando}
           onClick={() => setAbierto((v) => !v)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown' && !abierto) { e.preventDefault(); setAbierto(true) } }}
-          className="focus-gold inline-flex items-center gap-2 border border-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary disabled:opacity-60"
+          className={BOTON_SECUNDARIO}
         >
           {descargando ? 'Exportando…' : 'Exportar'}
           <span aria-hidden="true" className="text-[9px]">▼</span>
@@ -148,7 +148,6 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
           </div>
         )}
       </div>
-      <AvisoFlotante aviso={aviso} onCerrar={() => setAviso(null)} />
     </>
   )
 }

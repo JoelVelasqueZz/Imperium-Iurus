@@ -7,6 +7,7 @@ import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import CambiarEstadoPanel from '@/components/crm/CambiarEstadoPanel'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
   solicitudId: string
@@ -16,24 +17,21 @@ type Props = {
   estados: { valor: string; etiqueta: string; exige_motivo: boolean; pide_cierre: boolean }[]
   permisos: { editar: boolean; marcar_reserva: boolean; quitar_reserva: boolean; validar: boolean }
   soloLectura: boolean
-  aviso?: 'creada' | 'editada'
 }
 
 type Panel = 'estado' | 'validar' | 'reserva' | null
 
-const AVISOS = { creada: 'Solicitud registrada.', editada: 'Cambios guardados.' } as const
-
-export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, aviso }: Props) {
+export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(aviso ? AVISOS[aviso] : null)
+  const avisar = useAviso()
 
   const puedeReserva = reservada ? permisos.quitar_reserva : permisos.marcar_reserva
   const hayAcciones = permisos.editar || estados.length > 0 || permisos.validar || puedeReserva
 
-  function abrir(p: Panel) { setMensaje(null); setError(null); setPanel(p) }
+  function abrir(p: Panel) { setError(null); setPanel(p) }
   function cerrar() { setPanel(null); setError(null) }
 
   async function llamar(url: string, metodo: string, cuerpo: unknown, texto: string) {
@@ -46,7 +44,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
         if (res.status === 409) router.refresh()
         return
       }
-      setMensaje(texto); cerrar(); router.refresh()
+      avisar.exito(texto); cerrar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
@@ -57,7 +55,6 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
   return (
     <div className="space-y-4">
       {soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
 
       {hayAcciones && (
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
@@ -75,7 +72,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
       {panel === 'estado' && (
         <CambiarEstadoPanel
           solicitudId={solicitudId} estados={estados} onCancelar={cerrar}
-          onHecho={(texto) => { setMensaje(`${codigo}: ${texto}`); cerrar(); router.refresh() }}
+          onHecho={(texto) => { avisar.exito(`${codigo}: ${texto}`); cerrar(); router.refresh() }}
         />
       )}
 

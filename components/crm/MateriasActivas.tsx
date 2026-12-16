@@ -11,7 +11,7 @@ const textoPrincipales = (n: number, total: number) => `${n === 1 ? 'Principal' 
 export function CasosPorMateria({ r }: { r: ResumenMaterias }) {
   return (
     <section aria-labelledby="titulo-materias" className={TARJETA_EJECUTIVA}>
-      <h3 id="titulo-materias" className={TITULO_TARJETA_EJECUTIVA}>Casos activos por materia</h3>
+      <h2 id="titulo-materias" className={TITULO_TARJETA_EJECUTIVA}>Casos activos por materia</h2>
       {r.total === 0 ? (
         <p className="mt-4 font-montserrat text-sm text-[#9AA6BC]">Sin casos activos</p>
       ) : (
@@ -85,7 +85,7 @@ export function OtrasMaterias({ materias, total, className = '' }: { materias: M
   return (
     <section aria-labelledby="titulo-otras" className={`${TARJETA_EJECUTIVA} ${className}`}>
       <div className="flex items-baseline justify-between gap-4">
-        <h3 id="titulo-otras" className={TITULO_TARJETA_EJECUTIVA}>Otras materias</h3>
+        <h2 id="titulo-otras" className={TITULO_TARJETA_EJECUTIVA}>Otras materias</h2>
         <p className="shrink-0 font-montserrat text-sm tabular-nums text-[#9AA6BC]">{casosTexto(total)}</p>
       </div>
       <ul className="mt-4 space-y-1">

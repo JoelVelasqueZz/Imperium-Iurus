@@ -6,6 +6,7 @@ import Franja from '@/components/crm/Franja'
 import Interruptor from '@/components/crm/Interruptor'
 import { formatoFecha } from '@/components/crm/formato'
 import { AYUDA, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, CLASE_ETIQUETA, ERROR_CAMPO, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FichaProfesional = {
   id: string
@@ -70,7 +71,7 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
   const [v, setV] = useState<Valores>(() => valoresDe(ficha))
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
-  const [exito, setExito] = useState<string | null>(null)
+  const avisar = useAviso()
   const [guardando, setGuardando] = useState(false)
 
   // «Es abogado» no se muestra para asociado (siempre lo es) ni para externo (nunca lo es): la base lo impone.
@@ -79,15 +80,15 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
   const conEspecialidad = base.rol === 'externo'
   const nota = esDireccion ? 'El rol y el acceso se gestionan en la pestaña Acceso.' : 'El rol y el acceso los gestiona Dirección.'
 
-  const poner = <K extends keyof Valores>(k: K, valor: Valores[K]) => { setV((p) => ({ ...p, [k]: valor })); setExito(null) }
+  const poner = <K extends keyof Valores>(k: K, valor: Valores[K]) => { setV((p) => ({ ...p, [k]: valor })) }
 
   function cancelar() {
-    setV(valoresDe(base)); setErrores({}); setErrorGeneral(null); setExito(null)
+    setV(valoresDe(base)); setErrores({}); setErrorGeneral(null)
   }
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
-    setErrores({}); setErrorGeneral(null); setExito(null)
+    setErrores({}); setErrorGeneral(null)
 
     const cuerpo: Record<string, unknown> = { updated_at: base.updated_at }
     if (abogado !== base.es_abogado) cuerpo.es_abogado = abogado
@@ -124,7 +125,7 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
         setBase(nueva)
         setV(valoresDe(nueva))
       }
-      setExito('Cambios guardados.')
+      avisar.exito('Cambios guardados.')
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
@@ -177,7 +178,6 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
       <form onSubmit={guardar} noValidate className="space-y-5">
         {cabecera}
         {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
-        {exito && <Franja tipo="exito">{exito}</Franja>}
 
         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
           <div className="min-w-0">

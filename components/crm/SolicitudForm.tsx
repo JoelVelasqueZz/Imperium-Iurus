@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
 import ContactoForm from '@/components/crm/ContactoForm'
-import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
 
 export type CatalogoForm = {
   areas: { id: string; nombre: string }[]
@@ -138,12 +139,10 @@ export default function SolicitudForm({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-          {editar ? `Editar ${inicial?.codigo ?? 'solicitud'}` : 'Nueva solicitud'}
-        </h1>
-        {!editar && <p className="mt-2 font-montserrat text-xs text-text-muted">Paso {paso} de 2: {paso === 1 ? 'Contacto' : 'Datos del pedido'}</p>}
-      </div>
+      <CabeceraPagina
+        titulo={editar ? `Editar ${inicial?.codigo ?? 'solicitud'}` : 'Nueva solicitud'}
+        subtitulo={!editar ? `Paso ${paso} de 2: ${paso === 1 ? 'Contacto' : 'Datos del pedido'}` : undefined}
+      />
 
       {/* ── Paso 1: contacto ─────────────────────────────────────────────── */}
       {!editar && paso === 1 && (
@@ -160,7 +159,7 @@ export default function SolicitudForm({
             </>
           ) : (
             <div className="space-y-4 border border-border bg-card-bg p-5">
-              <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Contacto nuevo</p>
+              <p className={TITULO_SECCION}>Contacto nuevo</p>
               <ContactoForm
                 modo="nuevo"
                 onCreado={(c) => { setContacto(c); setCreandoContacto(false); setPaso(2) }}

@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ListaSeleccionable, { type Columna, type FiltroDef } from '@/components/crm/ListaSeleccionable'
 import CambiarEstadoPanel from '@/components/crm/CambiarEstadoPanel'
-import Franja from '@/components/crm/Franja'
 import { IndicadorEstado, IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFecha } from '@/components/crm/formato'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FilaSolicitud = {
   id: string
@@ -38,7 +38,7 @@ type Props = {
 export default function SolicitudesLista({ estados, urgencias, areas, titulares, puedeCrear, puedeEditar, puedeCambiarEstado }: Props) {
   const router = useRouter()
   const [panelAbierto, setPanelAbierto] = useState(false)
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const filtros: FiltroDef[] = [
     { nombre: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: estados },
@@ -50,19 +50,19 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
 
   const columnas: Columna<FilaSolicitud>[] = [
     {
-      clave: 'codigo', titulo: 'Código', ancho: '11%',
-      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="ml-2 text-[10px] text-gold">(reservada)</span>}</>,
+      clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true,
+      render: (f) => <>{f.codigo}{f.reserva_reforzada && <span className="block text-[10px] leading-tight text-gold">(reservada)</span>}</>,
       texto: (f) => f.codigo + (f.reserva_reforzada ? ' (reserva reforzada)' : ''),
     },
-    { clave: 'contacto', titulo: 'Contacto', ancho: '24%', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
-    { clave: 'estado', titulo: 'Estado', ancho: '22%', render: (f) => <IndicadorEstado etiqueta={f.estado_etiqueta} fase={f.fase} />, texto: (f) => f.estado_etiqueta },
-    { clave: 'urgencia', titulo: 'Urgencia', ancho: '12%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
+    { clave: 'contacto', titulo: 'Contacto', ancho: '25%', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
+    { clave: 'estado', titulo: 'Estado', ancho: '20%', render: (f) => <IndicadorEstado etiqueta={f.estado_etiqueta} fase={f.fase} />, texto: (f) => f.estado_etiqueta },
+    { clave: 'urgencia', titulo: 'Urgencia', ancho: '11%', prioridad: 'baja', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     {
-      clave: 'area', titulo: 'Área', ancho: '19%',
+      clave: 'area', titulo: 'Área', ancho: 'auto', // ocupa lo que sobra: es la que se recorta si falta espacio
       render: (f) => <>{f.area ?? '—'}{f.requiere_validacion && <span className="ml-2 text-[10px] text-text-muted/80">(por validar)</span>}</>,
       texto: (f) => f.area ?? '',
     },
-    { clave: 'recibida', titulo: 'Recibida', ancho: '12%', render: (f) => formatoFecha(f.fecha_recepcion) },
+    { clave: 'recibida', titulo: 'Recibida', ancho: '112px', noCortar: true, render: (f) => formatoFecha(f.fecha_recepcion) },
   ]
 
   return (
@@ -78,10 +78,9 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
       plural="solicitudes"
       buscador={{ placeholder: 'Buscar por código o por datos del contacto' }}
       filtros={filtros}
-      accionPrincipal={puedeCrear ? { href: '/admin/crm/solicitudes/nueva', etiqueta: '+ Nueva solicitud' } : undefined}
+      accionPrincipal={puedeCrear ? { href: '/admin/crm/solicitudes/nueva', etiqueta: 'Nueva solicitud' } : undefined}
       onCambioSeleccion={() => setPanelAbierto(false)}
       vacio={<>Todavía no hay solicitudes. Llegan solas desde el formulario web y las citas, o puedes registrar una con «+ Nueva solicitud».</>}
-      mensaje={mensaje ? <Franja tipo="exito">{mensaje}</Franja> : undefined}
       barraAcciones={(fila) => (
         <>
           <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
@@ -89,7 +88,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
             <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
           )}
           {puedeCambiarEstado && (
-            <button type="button" disabled={!fila} onClick={() => { setMensaje(null); setPanelAbierto(true) }} className={BOTON_BARRA}>Cambiar estado</button>
+            <button type="button" disabled={!fila} onClick={() => setPanelAbierto(true)} className={BOTON_BARRA}>Cambiar estado</button>
           )}
         </>
       )}
@@ -99,7 +98,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
             key={fila.id}
             solicitudId={fila.id}
             onCancelar={() => setPanelAbierto(false)}
-            onHecho={(texto) => { setPanelAbierto(false); setMensaje(`${fila.codigo}: ${texto}`); ctx.recargar() }}
+            onHecho={(texto) => { setPanelAbierto(false); avisar.exito(`${fila.codigo}: ${texto}`); ctx.recargar() }}
           />
         ) : null
       }

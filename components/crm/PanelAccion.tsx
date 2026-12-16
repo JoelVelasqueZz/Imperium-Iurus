@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { TITULO_SECCION, BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
 
 type Props = {
   titulo: string
@@ -45,7 +46,7 @@ export default function PanelAccion({
       onKeyDown={(e) => { if (e.key === 'Escape') onCancelar() }}
       className={`border bg-card-bg px-5 py-4 outline-none focus-visible:border-gold ${delicada ? 'border-gold/40' : 'border-border'}`}
     >
-      <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">{titulo}</p>
+      <p className={TITULO_SECCION}>{titulo}</p>
       {resumen && (
         <div className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">{resumen}</div>
       )}
@@ -57,7 +58,7 @@ export default function PanelAccion({
         <button
           type="submit"
           disabled={guardando}
-          className="focus-gold border border-gold bg-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright disabled:opacity-60"
+          className={BOTON_PRIMARIO}
         >
           {guardando ? etiquetaGuardando : etiquetaGuardar}
         </button>
@@ -66,7 +67,7 @@ export default function PanelAccion({
             type="button"
             onClick={onCancelar}
             disabled={guardando}
-            className="focus-gold border border-border px-5 py-2 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold disabled:opacity-60"
+            className={BOTON_SECUNDARIO}
           >
             {etiquetaCancelar}
           </button>

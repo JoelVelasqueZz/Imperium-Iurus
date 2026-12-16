@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import type { ClaveFase, ResumenFase } from '@/lib/crm/tablero-vista'
+import { TITULO_SECCION } from '@/components/crm/estilos'
 
 // Piezas de presentación del tablero (/admin/crm). Reciben datos ya calculados; no consultan nada.
 
 export const TARJETA = 'rounded-[14px] bg-white/[0.04]'
-export const TITULO_SECCION = 'font-cinzel text-lg font-semibold text-gold'
+export { TITULO_SECCION }
 const ROJO = 'text-[#FF8A7A]'
 
 // ─── Indicadores ────────────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ import EstadoCita from '@/components/crm/EstadoCita'
 import FilaCita, { rangoHora, tituloDia } from '@/components/crm/FilaCita'
 import SinAbogadoResumen from '@/components/crm/SinAbogadoResumen'
 import type { CitaFilaVista } from '@/components/crm/CitasLista'
+import { TITULO_SECCION } from '@/components/crm/estilos'
 
 export type DiaAgenda = {
   fecha: string
@@ -46,7 +47,7 @@ export default function AgendaSemana({
           )}
           {visibles.map((d) => (
             <section key={d.fecha} id={`dia-${d.fecha}`} aria-labelledby={`dia-t-${d.fecha}`} className="scroll-mt-24 border border-border bg-card-bg">
-              <h2 id={`dia-t-${d.fecha}`} className="border-b border-border px-4 py-2 font-montserrat text-[10px] uppercase tracking-widest text-gold/80">
+              <h2 id={`dia-t-${d.fecha}`} className={`border-b border-border px-4 py-2.5 ${TITULO_SECCION}`}>
                 {d.titulo}
               </h2>
               {(d.feriado || d.bloqueos.length > 0) && (
@@ -70,7 +71,7 @@ export default function AgendaSemana({
         <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-6">
           {seleccionada ? (
             <div aria-live="polite" className="space-y-1 font-montserrat text-xs">
-              <p className="text-[10px] font-medium uppercase tracking-widest text-gold/80">Cita seleccionada</p>
+              <p className={TITULO_SECCION}>Cita seleccionada</p>
               <p className="pt-1 text-sm text-text-light">{tituloDia(seleccionada.fecha)}</p>
               <p className="whitespace-nowrap text-gold">{rangoHora(seleccionada)}</p>
               <p className="break-words text-text-light">

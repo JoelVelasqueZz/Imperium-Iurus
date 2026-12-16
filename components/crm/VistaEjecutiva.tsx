@@ -1,6 +1,6 @@
 import DonaFases from '@/components/crm/DonaFases'
 import { CasosPorMateria, OtrasMaterias } from '@/components/crm/MateriasActivas'
-import { TARJETA_EJECUTIVA } from '@/components/crm/estilos'
+import { TARJETA_EJECUTIVA, TITULO_SECCION } from '@/components/crm/estilos'
 import { fasesAbiertas, materiasActivas, type CasoActivo } from '@/lib/crm/tablero-vista'
 
 // Vista ejecutiva del tablero (solo Dirección y Coordinación; la página la monta según `veVistaEjecutiva`).
@@ -21,7 +21,7 @@ export default function VistaEjecutiva({ activos, tope, casosPorEstado, cerrados
 
   return (
     <section aria-labelledby="titulo-ejecutiva" className="min-w-0 space-y-4">
-      <h2 id="titulo-ejecutiva" className="font-cinzel text-lg font-semibold text-[#D4B25F]">Vista ejecutiva</h2>
+      <h2 id="titulo-ejecutiva" className={TITULO_SECCION}>Vista ejecutiva</h2>
 
       {materias ? (
         <CasosPorMateria r={materias} />

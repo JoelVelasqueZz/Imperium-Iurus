@@ -1,0 +1,16 @@
+/* Estilos propios del CRM que no salen con clases de Tailwind. */
+
+/* Listas (ListaSeleccionable): las columnas de prioridad baja dependen del ancho que de verdad tiene la tabla,
+   no del de la ventana, así que da igual si el menú lateral está a la vista o plegado. */
+.crm-lista {
+  container: crm-lista / inline-size;
+}
+
+/* En móvil (menos de 768 px de ventana) se muestran todas las columnas. */
+@media (min-width: 768px) {
+  @container crm-lista (max-width: 759.98px) {
+    .crm-prioridad-baja {
+      display: none;
+    }
+  }
+}

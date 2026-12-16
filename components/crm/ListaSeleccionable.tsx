@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import SelectorBuscable from '@/components/crm/SelectorBuscable'
+import { BOTON_PRIMARIO } from '@/components/crm/estilos'
 
 export type Columna<T> = {
   clave: string
@@ -16,6 +18,12 @@ export type Columna<T> = {
   texto?: (fila: T) => string
   /** Con `hrefDe`, el contenido de esta columna es el enlace al registro. Por defecto, la primera. */
   principal?: boolean
+  /** El contenido nunca se recorta ni se parte (p. ej. el código de una solicitud). Dar a la columna ancho en px. */
+  noCortar?: boolean
+  /** 'baja': se oculta cuando la tabla mide menos de 760 px (ver app/admin/crm/crm.css). */
+  prioridad?: 'baja'
+  /** El texto sigue en una segunda línea antes de cortarse. */
+  dosLineas?: boolean
 }
 
 export type FiltroDef = {
@@ -180,26 +188,20 @@ export default function ListaSeleccionable<T>({
   const hayFiltros = qAplicada !== '' || filtros.some((f) => (valores[f.nombre] ?? '') !== (f.porDefecto ?? ''))
   const columnaEnlace = hrefDe ? (columnas.find((c) => c.principal) ?? columnas[0]) : undefined
 
+
   const ctx: ContextoAcciones = {
     recargar: () => setVersion((v) => v + 1),
     limpiarSeleccion: () => { setSeleccion(null); onCambioSeleccion?.(null) },
   }
 
   return (
-    <div className="flex flex-col min-[820px]:h-[calc(100vh-3.5rem)]">
-      {/* ── Parte superior fija ─────────────────────────────────────────── */}
-      <div className="shrink-0 space-y-4 px-6 pb-4 pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">{titulo}</h1>
-          {accionPrincipal && (
-            <Link
-              href={accionPrincipal.href}
-              className="focus-gold border border-gold bg-gold px-5 py-2.5 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright"
-            >
-              {accionPrincipal.etiqueta}
-            </Link>
-          )}
-        </div>
+    <div>
+      {/* ── Parte superior: título, buscador, filtros y acciones ─────────── */}
+      <div className="space-y-4 px-6 pb-4 pt-6">
+        <CabeceraPagina
+          titulo={titulo}
+          accion={accionPrincipal && <Link href={accionPrincipal.href} className={BOTON_PRIMARIO}>{accionPrincipal.etiqueta}</Link>}
+        />
 
         {(buscador || filtros.length > 0) && (
           <div className="flex flex-wrap items-end gap-3">
@@ -269,16 +271,14 @@ export default function ListaSeleccionable<T>({
         {panel?.(filaSeleccionada, ctx)}
       </div>
 
-      {/* ── Lista: solo se desplaza el cuerpo ───────────────────────────── */}
-      <div className="px-6 pb-6 min-[820px]:min-h-0 min-[820px]:flex-1 min-[820px]:overflow-auto">
+      {/* ── Lista: se desplaza con la página; el encabezado queda fijo bajo la barra superior ── */}
+      <div className="crm-lista px-6 pb-6">
         <table role="grid" aria-label={titulo} className="w-full table-fixed border-collapse">
-          <colgroup>
-            {columnas.map((c) => <col key={c.clave} style={{ width: c.ancho }} />)}
-          </colgroup>
-          <thead className="sticky top-0 z-10 bg-primary">
+          <thead className="sticky top-14 z-10 bg-primary">
             <tr className="border-b border-border">
+              {/* El ancho va en cada encabezado y no en un <col>: así una columna oculta no deja su hueco. */}
               {columnas.map((c) => (
-                <th key={c.clave} scope="col" className="px-3 py-2.5 text-left font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted">
+                <th key={c.clave} scope="col" style={{ width: c.ancho }} className={`${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}whitespace-nowrap px-3 py-2.5 text-left font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted`}>
                   {c.titulo}
                 </th>
               ))}
@@ -310,15 +310,18 @@ export default function ListaSeleccionable<T>({
                     <td
                       key={c.clave}
                       title={c.texto?.(fila)}
-                      className="overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 font-montserrat text-xs text-text-light"
+                      className={`px-3 py-3 font-montserrat text-xs text-text-light ${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}${c.dosLineas ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${c.noCortar || c.dosLineas ? '' : 'overflow-hidden text-ellipsis'}`}
                     >
-                      {href && c === columnaEnlace ? (
-                        // Sin prefetch: ver un caso reservado queda en la bitácora y no debe registrarse por adelantado.
-                        // El clic no selecciona la fila; Ctrl+clic abre otra pestaña como cualquier enlace.
-                        <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="focus-gold hover:text-gold hover:underline">
-                          {c.render(fila)}
-                        </Link>
-                      ) : c.render(fila)}
+                      {/* El recorte a dos líneas va en un bloque interior: en la celda no tiene efecto. */}
+                      <div className={c.dosLineas ? 'line-clamp-2' : 'contents'}>
+                        {href && c === columnaEnlace ? (
+                          // Sin prefetch: ver un caso reservado queda en la bitácora y no debe registrarse por adelantado.
+                          // El clic no selecciona la fila; Ctrl+clic abre otra pestaña como cualquier enlace.
+                          <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="focus-gold hover:text-gold hover:underline">
+                            {c.render(fila)}
+                          </Link>
+                        ) : c.render(fila)}
+                      </div>
                     </td>
                   ))}
                 </tr>

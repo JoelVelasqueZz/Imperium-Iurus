@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import AgendarCitaForm from '@/components/crm/AgendarCitaForm'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { personalDePagina, puedeGestionarCita, puedeVerCita } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
@@ -31,13 +31,11 @@ export default async function ReagendarCitaPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-6">
-        <Link href={volver} className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← {cita.codigo ?? 'Agenda'}</Link>
-        <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{cita.abogado_id ? 'Reagendar cita' : 'Asignar abogado'}</h1>
-        <p className="mt-2 font-montserrat text-xs text-text-muted">
-          {cita.codigo ? `Caso ${cita.codigo}, ` : ''}{cita.abogado ?? 'Sin abogado'}, {cita.estado_etiqueta}
-        </p>
-      </div>
+      <CabeceraPagina
+        volver={{ href: volver, etiqueta: cita.codigo ?? 'Agenda' }}
+        titulo={cita.abogado_id ? 'Reagendar cita' : 'Asignar abogado'}
+        subtitulo={`${cita.codigo ? `Caso ${cita.codigo}, ` : ''}${cita.abogado ?? 'Sin abogado'}, ${cita.estado_etiqueta}`}
+      />
       {!esActiva(cita.estado) ? (
         <Franja tipo="info">Esta cita ya no está activa. Una cita cancelada o concluida no se reactiva: agenda una nueva desde el caso.</Franja>
       ) : (

@@ -1,6 +1,7 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import CabeceraPagina, { EnlaceVolver } from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { BOTON_SECUNDARIO } from '@/components/crm/estilos'
 import ReportesFiltros from '@/components/crm/ReportesFiltros'
 import { ReportePersona } from '@/components/crm/ReporteEquipo'
 import { ACCIONES, CrmNoDisponibleError, personalDePagina, veReporteEquipo } from '@/lib/crm/permisos'
@@ -67,33 +68,34 @@ export default async function ReportePersonaPage({ params, searchParams }: { par
   const persona = d?.persona
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
-      <Link href={volver} className="focus-gold inline-flex items-center gap-1 font-montserrat text-sm text-[#C3CAD8] hover:text-[#F2F4F8]">
-        <span aria-hidden="true">‹</span> Equipo
-      </Link>
-
-      {persona && (
-        <header className="flex min-w-0 flex-wrap items-center gap-4">
-          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C2963A] font-montserrat text-lg font-semibold text-[#C2963A]">
-            {iniciales(persona.nombres, persona.apellidos)}
-          </span>
-          <div className="min-w-0">
-            <h1 className="break-words font-cinzel text-2xl font-bold text-gold sm:text-3xl">{persona.nombre}</h1>
-            <p className="mt-1 break-words font-montserrat text-sm text-[#C3CAD8]">
+      {persona ? (
+        <CabeceraPagina
+          volver={{ href: volver, etiqueta: 'Equipo' }}
+          adorno={
+            <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C2963A] font-montserrat text-lg font-semibold text-[#C2963A]">
+              {iniciales(persona.nombres, persona.apellidos)}
+            </span>
+          }
+          titulo={persona.nombre}
+          subtitulo={
+            <p className="text-sm text-[#C3CAD8]">
               {ROL_LABEL[persona.rol as Rol] ?? persona.rol}{persona.activo ? '' : ', inactivo'}
               {persona.areas.length > 0 && <span className="text-[#9AA6BC]">{`, ${persona.areas.join(', ')}`}</span>}
             </p>
-          </div>
-          {rango && (
+          }
+          accion={rango ? (
             <a
               href={`/admin/crm/reportes/imprimir?${new URLSearchParams({ tipo: 'persona', id: personalId, ...conservar }).toString()}`}
               target="_blank"
               rel="noopener"
-              className="focus-gold ml-auto inline-flex items-center border border-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary"
+              className={BOTON_SECUNDARIO}
             >
               Ficha en PDF
             </a>
-          )}
-        </header>
+          ) : undefined}
+        />
+      ) : (
+        <div><EnlaceVolver href={volver} etiqueta="Equipo" /></div>
       )}
 
       <ReportesFiltros
