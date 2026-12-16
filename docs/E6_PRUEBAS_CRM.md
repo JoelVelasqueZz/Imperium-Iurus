@@ -280,6 +280,24 @@ Probar con Dirección, Coordinación, Asistencia y un asociado.
    - Reportes, Atención: «Del ingreso al primer contacto» (recibidas, en calificación, contactadas, dos promedios y %) y «Esperaron más del plazo» (código y horas). Todo sobre las recibidas en el período. Si hubo contacto antes de calificar, no entra en el promedio de calificación a contacto.
    - PDF de gestión: las mismas cifras y la lista. Excel de indicadores: las cifras y una segunda hoja «Fuera de plazo».
 
+### Rediseño de «Agendar cita» y «Reagendar»
+
+Probar con un abogado con horario configurado.
+
+1. **Día sin franja.** Un día de la semana sin horario (p. ej. sábado) sale apagado y no se puede elegir.
+2. **Feriado.** Un día de `configuracion.festivos` dice «Feriado», está apagado y su etiqueta accesible dice «feriado, sin atención».
+3. **Ausencia.** Con un bloqueo de todo el día, el día sale apagado. Con uno parcial, las horas tapadas dicen «Ausente».
+4. **Cruce de 60 minutos.** Con citas a las 09:00 y a las 10:00, salen «Ocupado» 08:30, 09:00, 09:30, 10:00 y 10:30. El día dice «2 citas».
+5. **Antelación.** Hoy, las horas pasadas o a menos de 60 minutos dicen «Pasó».
+6. **Volver a verificar.** Tras verificar, cambiar de día o de abogado oculta las horas y desactiva «Agendar cita».
+7. **Tamaño fijo.** Al verificar, cambiar de día o de mes, el recuadro «3. Hora» no cambia de tamaño y nada se mueve. Con un horario de más de 24 horas posibles, la cuadrícula se desplaza por dentro.
+8. **Meses.** «‹» está apagado en el mes actual; hacia adelante no hay límite.
+9. **Choque al guardar (409).** Dos pestañas, la misma hora; guardar en una y luego en la otra: «Esa hora acaba de ocuparse; elige otra», se recargan las horas del día y la nota sigue escrita.
+10. **Reagendar.** La cita que se mueve no cuenta como ocupada; el resumen muestra «Antes: dd/mm/aaaa hh:mm»; no hay campo de nota; sigue «Mantener fecha y hora con este abogado». Una cita web sin abogado se titula «Asignar abogado».
+11. **Tarea de reagendar.** Al agendar «en su lugar» de una cita cancelada, la casilla aparece en «4. Confirmar».
+12. **Contacto reservado.** Quien ve el caso pero no la ficha del contacto lee «Contacto reservado» en el encabezado.
+13. **Vista.** A 1280×800 se ve todo sin desplazar; por debajo de 1024 px se apila: abogado y día, hora, confirmar.
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.

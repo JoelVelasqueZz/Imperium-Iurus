@@ -5,7 +5,7 @@ import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { personalDePagina, puedeGestionarCitasDe, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
-import { datosParaAgendar, tareaDeReagendar } from '@/lib/crm/citas'
+import { datosParaAgendar, encabezadoDeCaso, tareaDeReagendar } from '@/lib/crm/citas'
 import { abogadosActivos } from '@/lib/crm/horarios'
 import { hoyGuayaquil } from '@/lib/crm/fechas'
 import { DURACION_CITA_MIN } from '@/lib/crm/config'
@@ -34,9 +34,11 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
   // B1: al agendar «en su lugar», la tarea de reagendar de la cita cancelada (si es inequívoca y puede completarla).
   const tarea = reemplaza && !cerrado ? await tareaDeReagendar(personal, reemplaza, caso.id).catch(() => null) : null
 
+  const encabezado = await encabezadoDeCaso(personal, caso.id).catch(() => `Caso ${caso.codigo}`)
+
   return (
-    <div className="space-y-8 px-6 pb-16 pt-8">
-      <CabeceraPagina volver={{ href: volver, etiqueta: caso.codigo }} titulo="Agendar cita" subtitulo={`Caso ${caso.codigo}`} />
+    <div className="mx-auto max-w-[1168px] space-y-3 px-6 py-4">
+      <CabeceraPagina enLinea volver={{ href: volver, etiqueta: caso.codigo }} titulo="Agendar cita" subtitulo={encabezado} />
       {cerrado ? (
         <Franja tipo="info">No se agendan citas en un caso cerrado o descartado.</Franja>
       ) : caso.conflicto_revision === 'con_conflicto' ? (

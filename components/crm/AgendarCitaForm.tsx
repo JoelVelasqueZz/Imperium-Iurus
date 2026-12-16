@@ -1,14 +1,18 @@
 'use client'
 
-import Esqueleto from '@/components/crm/Esqueleto'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
-import { BOTON_BARRA, BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import CalendarioMes, { diaCorto, diaLargo, limitesMes } from '@/components/crm/CalendarioMes'
+import HorasDelDia from '@/components/crm/HorasDelDia'
+import {
+  BOTON_CONTORNO, BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, CLASE_ETIQUETA, CLASE_INPUT, TARJETA_COMPACTA,
+} from '@/components/crm/estilos'
+import type { DiaDisponible, Disponibilidad as DisponibilidadBase, Turno } from '@/lib/crm/disponibilidad'
 
-type Dia = { fecha: string; horas: string[]; motivo?: 'feriado' | 'sin_horario' | 'sin_cupo' }
-type Disponibilidad = { configurado: boolean; dias: Dia[]; horario_url?: string | null }
+type Disponibilidad = DisponibilidadBase & { horario_url?: string | null }
+type MesCargado = { clave: string; disp: Disponibilidad; dias: Map<string, DiaDisponible> }
 
 type Props = {
   modo: 'nueva' | 'reagendar'
@@ -27,64 +31,103 @@ type Props = {
   volverHref: string
 }
 
-const VENTANA_DIAS = 14
-const sumar = (f: string, n: number) => {
-  const d = new Date(`${f}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
+/** Sitio que reserva el recuadro de horas mientras no llega el horario del abogado. */
+const RESERVA_INICIAL = 20
+const fmtFechaCorta = (f: string) => f.split('-').reverse().join('/')
+const sumarMinutos = (hora: string, n: number) => {
+  const [h, m] = hora.split(':').map(Number)
+  const t = h * 60 + m + n
+  return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
-const fmtDia = new Intl.DateTimeFormat('es-EC', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short' })
-const etiquetaDia = (f: string) => fmtDia.format(new Date(`${f}T12:00:00Z`))
-const MOTIVO: Record<string, string> = { feriado: 'Feriado', sin_horario: 'Sin disponibilidad', sin_cupo: 'Sin disponibilidad' }
 
 /**
- * Agendar o reagendar: abogado → día → hora. Los días sin cupo aparecen deshabilitados; del día elegido
- * solo se muestran las horas libres. Ante un 409 («Esa hora acaba de ocuparse») se refrescan las horas y
- * no se pierde lo escrito. La duración es fija (no se puede cambiar desde aquí).
+ * Agendar o reagendar: abogado → día (calendario del mes) → «Verificar horarios» → hora. Las horas se piden
+ * en el momento de verificar y se descartan al cambiar de día o de abogado, así nunca se agenda con las de
+ * otro. Ante un 409 se refrescan las horas del día sin perder lo escrito. La duración es fija.
  */
 export default function AgendarCitaForm({
   modo, solicitudId, citaId, reagendadaDe, tareaReagendar, abogados, abogadoInicial, actual, hoy, duracionMin, volverHref,
 }: Props) {
   const router = useRouter()
   const [abogado, setAbogado] = useState(abogadoInicial ?? abogados[0]?.id ?? '')
-  const [desde, setDesde] = useState(hoy)
-  const [disp, setDisp] = useState<Disponibilidad | null>(null)
-  const [cargando, setCargando] = useState(false)
+  const [mes, setMes] = useState(hoy.slice(0, 7))
+  const [cargado, setCargado] = useState<MesCargado | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [dia, setDia] = useState<string | null>(null)
+  const [turnos, setTurnos] = useState<Turno[] | null>(null)
+  const [verificando, setVerificando] = useState(false)
+  const [errorVerificar, setErrorVerificar] = useState<string | null>(null)
   const [hora, setHora] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [completarTarea, setCompletarTarea] = useState(true)
   const [error, setError] = useState<{ texto: string; enlace?: string } | null>(null)
 
-  const hasta = sumar(desde, VENTANA_DIAS - 1)
+  // Cada petición lleva un número: una respuesta atrasada (otro mes, día o abogado) se descarta.
+  const turnoMes = useRef(0)
+  const turnoDia = useRef(0)
+  const clave = `${abogado}|${mes}`
+  const actualizado = cargado?.clave === clave ? cargado : null
 
-  const cargar = useCallback(async () => {
-    if (!abogado) return
-    setCargando(true)
-    setErrorCarga(null)
+  const pedir = useCallback(async (abogadoId: string, desde: string, hasta: string) => {
+    const p = new URLSearchParams({ abogado_id: abogadoId, desde, hasta, duracion: String(duracionMin) })
+    if (citaId) p.set('excluir', citaId)
     try {
-      const p = new URLSearchParams({ abogado_id: abogado, desde, hasta })
-      if (citaId) p.set('excluir', citaId)
       const res = await fetch(`/api/admin/crm/disponibilidad?${p}`, { cache: 'no-store' })
       const cuerpo = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setErrorCarga(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo cargar la disponibilidad.')
-        setDisp(null)
-        return
-      }
-      setDisp(cuerpo as Disponibilidad)
+      if (!res.ok) return { error: typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo cargar la disponibilidad.' }
+      return { disp: cuerpo as Disponibilidad }
     } catch {
-      setErrorCarga('No se pudo conectar. Inténtalo de nuevo.')
-    } finally {
-      setCargando(false)
+      return { error: 'No se pudo conectar. Inténtalo de nuevo.' }
     }
-  }, [abogado, desde, hasta, citaId])
+  }, [citaId, duracionMin])
 
-  useEffect(() => { void cargar() }, [cargar])
+  const cargarMes = useCallback(async () => {
+    if (!abogado) return
+    const n = ++turnoMes.current
+    setErrorCarga(null)
+    const { primero, ultimo } = limitesMes(mes)
+    const r = await pedir(abogado, primero < hoy ? hoy : primero, ultimo)
+    if (n !== turnoMes.current) return
+    if (!r.disp) { setErrorCarga(r.error); return }
+    setCargado({ clave: `${abogado}|${mes}`, disp: r.disp, dias: new Map(r.disp.dias.map((d) => [d.fecha, d])) })
+  }, [abogado, mes, hoy, pedir])
 
-  const diaElegido = disp?.dias.find((d) => d.fecha === dia) ?? null
+  useEffect(() => { void cargarMes() }, [cargarMes])
+
+  /** Oculta las horas: hay que volver a verificar. */
+  const olvidarHoras = useCallback(() => {
+    turnoDia.current++
+    setTurnos(null)
+    setHora(null)
+    setVerificando(false)
+    setErrorVerificar(null)
+  }, [])
+
+  // Si el día elegido no tiene horas libres con este abogado, se deselecciona.
+  useEffect(() => {
+    if (!dia || !actualizado || dia.slice(0, 7) !== mes || turnos) return
+    if (!actualizado.dias.get(dia)?.horas.length) setDia(null)
+  }, [actualizado, dia, mes, turnos])
+
+  /** Refleja en el calendario lo último que se supo de un día. */
+  function anotarDia(d: DiaDisponible) {
+    setCargado((prev) => (prev?.dias.has(d.fecha) ? { ...prev, dias: new Map(prev.dias).set(d.fecha, d) } : prev))
+  }
+
+  async function verificar() {
+    if (!dia) return
+    olvidarHoras()
+    const n = turnoDia.current
+    setVerificando(true)
+    const r = await pedir(abogado, dia, dia)
+    if (n !== turnoDia.current) return
+    setVerificando(false)
+    const nuevo = r.disp?.dias[0]
+    if (!nuevo) { setErrorVerificar(r.error ?? 'Este abogado aún no tiene horario configurado.'); return }
+    anotarDia(nuevo)
+    setTurnos(nuevo.turnos)
+  }
 
   async function guardar(fechaFinal: string, horaFinal: string) {
     setGuardando(true)
@@ -104,11 +147,12 @@ export default function AgendarCitaForm({
       const cuerpo = await res.json().catch(() => ({}))
       if (!res.ok) {
         const texto = typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo guardar la cita.'
-        if (res.status === 409 && cuerpo.datos?.dias) {
-          // Horas actualizadas de ese día, sin perder abogado, día ni mensaje.
-          const nuevo = (cuerpo.datos as Disponibilidad).dias[0]
-          if (nuevo) setDisp((prev) => prev ? { ...prev, dias: prev.dias.map((d) => d.fecha === nuevo.fecha ? nuevo : d) } : prev)
-          setHora(null)
+        if (res.status === 409 && (cuerpo.codigo === 'HORA_OCUPADA' || cuerpo.datos?.dias)) {
+          // Horas actualizadas de ese día, sin perder abogado, día ni nota.
+          const nuevo = (cuerpo.datos as Disponibilidad | null)?.dias[0]
+          olvidarHoras()
+          if (nuevo && nuevo.fecha === dia) { anotarDia(nuevo); setTurnos(nuevo.turnos) }
+          else void cargarMes()
         }
         setError({ texto, enlace: cuerpo.codigo === 'CONTACTO_INCOMPLETO' ? cuerpo.datos?.editar : undefined })
         return
@@ -128,118 +172,91 @@ export default function AgendarCitaForm({
     return <Franja tipo="info">No hay abogados activos para agendar. Marca a una persona como abogado en su ficha del personal.</Franja>
   }
 
+  const elegido = turnos && hora ? hora : null
+  const resumen = !dia ? 'Falta elegir día y hora'
+    : elegido ? `${diaLargo(dia)}, ${elegido} a ${sumarMinutos(elegido, duracionMin)}`
+      : `${diaLargo(dia)}, falta elegir la hora`
+  const sinHorario = actualizado && !actualizado.disp.configurado
+  const aviso = errorCarga ?? errorVerificar ?? (sinHorario ? (
+    <>
+      Este abogado aún no tiene horario configurado.
+      {actualizado.disp.horario_url && <> <Link href={actualizado.disp.horario_url} className="focus-gold text-gold underline underline-offset-2">Configurar su horario</Link></>}
+    </>
+  ) : verificando ? 'Verificando…'
+    : !actualizado ? 'Cargando disponibilidad…'
+      : dia ? `Pulsa «Verificar horarios disponibles» para ver las horas libres del ${diaCorto(dia)}`
+        : 'Elige un día en el calendario y luego verifica los horarios disponibles')
+
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (dia && hora) void guardar(dia, hora) }} className="max-w-4xl space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="ac-abogado" className={CLASE_ETIQUETA}>1. Abogado</label>
-          <select id="ac-abogado" value={abogado} onChange={(e) => { setAbogado(e.target.value); setDia(null); setHora(null) }} className={CLASE_INPUT}>
-            {abogados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-          </select>
+    <form onSubmit={(e) => { e.preventDefault(); if (dia && elegido) void guardar(dia, elegido) }} className="grid items-start gap-4 lg:grid-cols-2">
+      <section aria-label="Abogado y día" className={TARJETA_COMPACTA}>
+        <div className="mb-3 grid grid-cols-3 items-end gap-3 border-b border-[color:var(--crm-borde)] pb-3">
+          <div className="col-span-2 min-w-0">
+            <label htmlFor="ac-abogado" className={CLASE_ETIQUETA}>1. Abogado</label>
+            <select id="ac-abogado" value={abogado} onChange={(e) => { setAbogado(e.target.value); olvidarHoras() }} className={CAMPO}>
+              {abogados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+            </select>
+          </div>
+          <div>
+            <p className={CLASE_ETIQUETA}>Duración</p>
+            <p className="flex h-11 items-center font-montserrat text-sm text-text-light">{duracionMin} minutos</p>
+          </div>
         </div>
-        <div>
-          <p className={CLASE_ETIQUETA}>Duración</p>
-          <p className="py-3 font-montserrat text-sm text-text-light">{duracionMin} minutos</p>
-        </div>
-      </div>
-
-      {actual && (
-        <p className="font-montserrat text-xs text-text-muted">
-          Fecha y hora actuales: <span className="text-text-light">{etiquetaDia(actual.fecha)}, {actual.hora}</span>
-        </p>
-      )}
-
-      <div aria-live="polite">
-        {errorCarga && <Franja tipo="error">{errorCarga}</Franja>}
-        {cargando && !disp && <Esqueleto variante="bloque" cuantos={4} etiqueta="Cargando disponibilidad" />}
-        {disp && !disp.configurado && (
-          <Franja tipo="info">
-            Este abogado aún no tiene horario configurado.
-            {disp.horario_url && <> <Link href={disp.horario_url} className="focus-gold text-gold underline underline-offset-2">Configurar su horario</Link></>}
-          </Franja>
-        )}
-      </div>
-
-      {disp?.configurado && (
-        <>
-          <fieldset>
-            <legend className={CLASE_ETIQUETA}>2. Día</legend>
-            <div className="mb-3 flex gap-2">
-              <button type="button" className={BOTON_BARRA} disabled={desde <= hoy || cargando} onClick={() => { setDesde(sumar(desde, -VENTANA_DIAS) < hoy ? hoy : sumar(desde, -VENTANA_DIAS)); setDia(null); setHora(null) }}>← Anteriores</button>
-              <button type="button" className={BOTON_BARRA} disabled={cargando} onClick={() => { setDesde(sumar(desde, VENTANA_DIAS)); setDia(null); setHora(null) }}>Siguientes →</button>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-              {disp.dias.map((d) => {
-                const sinCupo = d.horas.length === 0
-                const activo = d.fecha === dia
-                return (
-                  <button
-                    key={d.fecha}
-                    type="button"
-                    disabled={sinCupo}
-                    aria-pressed={activo}
-                    onClick={() => { setDia(d.fecha); setHora(null) }}
-                    className={`focus-gold border px-3 py-2 text-left font-montserrat text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${activo ? 'border-gold bg-gold/10 text-gold' : 'border-border text-text-light enabled:hover:border-gold/50'}`}
-                  >
-                    <span className="block capitalize">{etiquetaDia(d.fecha)}</span>
-                    <span className="block text-xs text-text-muted">{sinCupo ? MOTIVO[d.motivo ?? 'sin_cupo'] : `${d.horas.length} horas libres`}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
-
-          {diaElegido && (
-            <fieldset>
-              <legend className={CLASE_ETIQUETA}>3. Hora</legend>
-              {diaElegido.horas.length === 0 ? (
-                <p className="font-montserrat text-xs text-text-muted">Ese día ya no tiene horas libres. Elige otro.</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {diaElegido.horas.map((h) => (
-                    <button key={h} type="button" aria-pressed={h === hora} onClick={() => setHora(h)}
-                      className={`focus-gold border px-4 py-2 font-montserrat text-xs transition-colors ${h === hora ? 'border-gold bg-gold text-primary' : 'border-border text-text-light hover:border-gold/50'}`}>
-                      {h}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </fieldset>
-          )}
-        </>
-      )}
-
-      {modo === 'nueva' && (
-        <div>
-          <label htmlFor="ac-mensaje" className={CLASE_ETIQUETA}>Nota para la cita (opcional)</label>
-          <textarea id="ac-mensaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={3} maxLength={1000} className={CLASE_INPUT} />
-        </div>
-      )}
-
-      {tareaReagendar && (
-        <label className="flex items-start gap-2 font-montserrat text-sm text-text-light">
-          <input type="checkbox" checked={completarTarea} onChange={(e) => setCompletarTarea(e.target.checked)} className="mt-1 accent-gold" />
-          <span>Completar la tarea: «{tareaReagendar}»</span>
-        </label>
-      )}
-
-      {error && (
-        <Franja tipo="error">
-          {error.texto}
-          {error.enlace && <> <Link href={error.enlace} className="focus-gold underline underline-offset-2">Editar la ficha del contacto</Link></>}
-        </Franja>
-      )}
-
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={!dia || !hora || guardando} className={BOTON_PRIMARIO}>
-          {guardando ? 'Guardando…' : modo === 'nueva' ? 'Agendar cita' : 'Guardar nueva fecha'}
+        <CalendarioMes mes={mes} hoy={hoy} dias={actualizado?.dias ?? null} elegido={dia}
+          onElegir={(f) => { if (f !== dia) { setDia(f); olvidarHoras() } }} onMes={setMes} />
+        <button type="button" className={`${BOTON_CONTORNO} mt-3`} disabled={!dia || verificando} onClick={() => void verificar()}>
+          {verificando ? 'Verificando…' : dia ? `Verificar horarios disponibles del ${diaCorto(dia)}` : 'Elige un día para verificar horarios'}
         </button>
-        {modo === 'reagendar' && actual && (
-          <button type="button" disabled={guardando || !abogado} onClick={() => void guardar(actual.fecha, actual.hora)} className={BOTON_SECUNDARIO}>
-            Mantener fecha y hora con este abogado
-          </button>
-        )}
-        <Link href={volverHref} className={BOTON_SECUNDARIO}>Volver</Link>
+        {errorCarga && <button type="button" className={`${BOTON_SECUNDARIO} mt-2 w-full`} onClick={() => void cargarMes()}>Reintentar la carga</button>}
+      </section>
+
+      <div className="min-w-0 space-y-4">
+        <HorasDelDia fecha={dia} turnos={turnos} reserva={cargado?.disp.turnos_max || RESERVA_INICIAL}
+          hora={hora} onElegir={setHora} duracionMin={duracionMin} mensaje={aviso} />
+
+        <section aria-labelledby="ac-confirmar" className={`${TARJETA_COMPACTA} space-y-2`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 id="ac-confirmar" className="font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted">4. Confirmar</h2>
+            <p aria-live="polite" className="font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{resumen}</p>
+          </div>
+          {actual && (
+            <p className="text-right font-montserrat text-xs text-[color:var(--crm-texto-sec)]">Antes: {fmtFechaCorta(actual.fecha)} {actual.hora}</p>
+          )}
+
+          {modo === 'nueva' && (
+            <div>
+              <label htmlFor="ac-mensaje" className="mb-1 block font-montserrat text-xs text-text-muted">Nota para la cita (opcional)</label>
+              <textarea id="ac-mensaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={2} maxLength={1000}
+                placeholder="Qué debe traer el cliente, temas a tratar…" className={`${CLASE_INPUT} block resize-y`} />
+            </div>
+          )}
+
+          {tareaReagendar && (
+            <label className="flex items-start gap-2 font-montserrat text-xs text-text-light">
+              <input type="checkbox" checked={completarTarea} onChange={(e) => setCompletarTarea(e.target.checked)} className="mt-0.5 accent-gold" />
+              <span>Completar la tarea: «{tareaReagendar}»</span>
+            </label>
+          )}
+
+          {error && (
+            <Franja tipo="error">
+              {error.texto}
+              {error.enlace && <> <Link href={error.enlace} className="focus-gold underline underline-offset-2">Editar la ficha del contacto</Link></>}
+            </Franja>
+          )}
+
+          {modo === 'reagendar' && actual && (
+            <button type="button" disabled={guardando || !abogado} onClick={() => void guardar(actual.fecha, actual.hora)} className={`${BOTON_SECUNDARIO} w-full`}>
+              Mantener fecha y hora con este abogado
+            </button>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <Link href={volverHref} className={BOTON_SECUNDARIO}>Volver</Link>
+            <button type="submit" disabled={!dia || !elegido || guardando} className={BOTON_PRIMARIO}>
+              {guardando ? 'Guardando…' : modo === 'nueva' ? 'Agendar cita' : 'Guardar nueva fecha'}
+            </button>
+          </div>
+        </section>
       </div>
     </form>
   )

@@ -4,7 +4,7 @@ import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { personalDePagina, puedeGestionarCita, puedeVerCita } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
-import { enriquecer, esActiva, obtenerCita } from '@/lib/crm/citas'
+import { encabezadoDeCaso, enriquecer, esActiva, obtenerCita } from '@/lib/crm/citas'
 import { abogadosActivos } from '@/lib/crm/horarios'
 import { hoyGuayaquil } from '@/lib/crm/fechas'
 import { DURACION_CITA_MIN } from '@/lib/crm/config'
@@ -29,12 +29,17 @@ export default async function ReagendarCitaPage({ params }: { params: Promise<{ 
   const { cita, abogados } = datos
   const volver = cita.solicitud_id ? `/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas` : '/admin/crm/agenda'
 
+  const encabezado = cita.solicitud_id
+    ? await encabezadoDeCaso(personal, cita.solicitud_id).catch(() => `Caso ${cita.codigo}`)
+    : `${cita.nombre}, sin caso`
+
   return (
-    <div className="space-y-8 px-6 pb-16 pt-8">
+    <div className="mx-auto max-w-[1168px] space-y-3 px-6 py-4">
       <CabeceraPagina
+        enLinea
         volver={{ href: volver, etiqueta: cita.codigo ?? 'Agenda' }}
         titulo={cita.abogado_id ? 'Reagendar cita' : 'Asignar abogado'}
-        subtitulo={`${cita.codigo ? `Caso ${cita.codigo}, ` : ''}${cita.abogado ?? 'Sin abogado'}, ${cita.estado_etiqueta}`}
+        subtitulo={encabezado}
       />
       {!esActiva(cita.estado) ? (
         <Franja tipo="info">Esta cita ya no está activa. Una cita cancelada o concluida no se reactiva: agenda una nueva desde el caso.</Franja>

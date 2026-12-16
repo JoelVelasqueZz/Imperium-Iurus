@@ -11,7 +11,7 @@ import {
   asumeTareaDeCancelacion, categoriaAlcance, CrmNoDisponibleError, esDireccion, esTitularActivo, ORDEN_RESPONSABLE_CANCELACION, puede, puedeGestionarCita,
   puedeConfirmarCita, puedeGestionarCitasDe, puedeMarcarResultadoCita, puedeVerSolicitud, solicitudesReservadas, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
-import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
+import { alcancesDe, cerradasAjenas, contactosVisiblesEntre } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
 import { cambiarEstado, rechazoTransicion, type Estado } from '@/lib/crm/estados'
 import { recalcularEtapa } from '@/lib/crm/etapas'
@@ -22,6 +22,7 @@ import { DURACION_CITA_MIN } from '@/lib/crm/config'
 import { actualizarTarea, tareasCompletables } from '@/lib/crm/actividades'
 import { comprobarHora, ESTADOS_CITA_ACTIVA, horasLibresDelDia } from '@/lib/crm/disponibilidad'
 import { hoyGuayaquil, instanteGuayaquil } from '@/lib/crm/fechas'
+import { obtenerCatalogo } from '@/lib/crm/catalogo'
 
 export const COLUMNAS_CITA =
   'id,nombre,correo,telefono,tipo_consulta,fecha,hora,mensaje,estado,created_at,cliente_id,abogado_id,solicitud_id,' +
@@ -226,9 +227,14 @@ async function abogadoActivo(id: string): Promise<boolean> {
   return !!data
 }
 
+const MENSAJE_HORA_TOMADA = 'Esa hora acaba de ocuparse; elige otra'
+/** Al guardar, un cruce con otra cita significa que se tomó mientras se elegía. */
+const mensajeAlGuardar = (c: { motivo: string; mensaje: string }) => (c.motivo === 'ocupada' ? MENSAJE_HORA_TOMADA : c.mensaje)
+
 /** 409 con las horas libres actualizadas de ese día (el formulario no pierde lo escrito). */
-async function respuestaOcupada(abogadoId: string, fecha: string, excluir: string | null, mensaje = 'Esa hora acaba de ocuparse') {
-  const disponibilidad = await horasLibresDelDia(abogadoId, fecha, excluir)
+async function respuestaOcupada(abogadoId: string, fecha: string, excluir: string | null, duracion: number = DURACION_CITA_MIN) {
+  const disponibilidad = await horasLibresDelDia(abogadoId, fecha, excluir, duracion)
+  const mensaje = MENSAJE_HORA_TOMADA
   return jsonError(409, mensaje, { codigo: 'HORA_OCUPADA', datos: disponibilidad })
 }
 
@@ -284,7 +290,7 @@ export async function agendarCita(personal: Personal, d: {
 
   // 11.1: se repite la comprobación al guardar.
   const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, enRejilla: true })
-  if (!c.ok) return fallo(jsonError(409, c.mensaje, { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
+  if (!c.ok) return fallo(jsonError(409, mensajeAlGuardar(c), { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
 
   const { data: creada, error } = await supabase
     .from('citas')
@@ -430,15 +436,16 @@ export async function reprogramarCita(personal: Personal, cita: CitaFila, d: { f
   const mismaHora = d.fecha === cita.fecha && d.hora === cita.hora.slice(0, 5)
   if (mismaHora && d.abogado_id === cita.abogado_id) return fallo(jsonError(400, 'No hay cambios que guardar'))
 
-  const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, excluirCitaId: cita.id, enRejilla: !mismaHora })
-  if (!c.ok) return fallo(jsonError(409, c.mensaje, { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
+  const duracion = cita.duracion_min ?? DURACION_CITA_MIN
+  const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, duracion, excluirCitaId: cita.id, enRejilla: !mismaHora })
+  if (!c.ok) return fallo(jsonError(409, mensajeAlGuardar(c), { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
 
   const { data, error } = await conVersion(
-    supabase.from('citas').update({ fecha: d.fecha, hora: d.hora, abogado_id: d.abogado_id, duracion_min: cita.duracion_min ?? DURACION_CITA_MIN }).eq('id', cita.id),
+    supabase.from('citas').update({ fecha: d.fecha, hora: d.hora, abogado_id: d.abogado_id, duracion_min: duracion }).eq('id', cita.id),
     cita,
   ).select('id')
   if (error) {
-    if (esCruceCita(error)) return fallo(await respuestaOcupada(d.abogado_id, d.fecha, cita.id))
+    if (esCruceCita(error)) return fallo(await respuestaOcupada(d.abogado_id, d.fecha, cita.id, duracion))
     return fallo(respuestaErrorBD('crm/citas (reprogramar)', error))
   }
   if (!data || data.length === 0) return fallo(jsonError(409, MODIFICADA))
@@ -663,6 +670,24 @@ export async function datosParaAgendar(solicitudId: string) {
   const { data: c } = await supabase.from('crm_contactos').select('correo,telefono').eq('id', s.contacto_id).maybeSingle()
   const contacto = c as { correo: string | null; telefono: string | null } | null
   return { ...s, contacto_completo: !!contacto?.correo && !!contacto?.telefono }
+}
+
+/**
+ * Encabezado de «Agendar» y «Reagendar»: «Caso S26-0009, nombre, servicio». El nombre respeta la reserva del
+ * contacto. El llamador YA comprobó que la persona puede gestionar las citas del caso.
+ */
+export async function encabezadoDeCaso(personal: Personal, solicitudId: string): Promise<string> {
+  const { data } = await supabase.from('crm_solicitudes').select('codigo,contacto_id,servicio_id').eq('id', solicitudId).maybeSingle()
+  const s = data as { codigo: string; contacto_id: string; servicio_id: string | null } | null
+  if (!s) return ''
+  const al = await alcancesDe(personal)
+  let nombre = 'Contacto reservado'
+  if ((await contactosVisiblesEntre([s.contacto_id], al.contactos)).size > 0) {
+    const { data: ficha } = await supabase.from('crm_contactos').select('tipo,nombres,apellidos,razon_social').eq('id', s.contacto_id).maybeSingle()
+    if (ficha) nombre = nombreContacto(ficha as unknown as Parameters<typeof nombreContacto>[0])
+  }
+  const servicio = s.servicio_id ? (await obtenerCatalogo()).servicios.find((x) => x.id === s.servicio_id)?.nombre : null
+  return [`Caso ${s.codigo}`, nombre, servicio].filter(Boolean).join(', ')
 }
 
 /** Nivel de acceso a la solicitud de una cita (null si no tiene caso). */

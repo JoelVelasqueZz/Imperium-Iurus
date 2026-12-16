@@ -30,3 +30,10 @@ export const ERROR_CAMPO = 'mt-1 font-montserrat text-xs text-red-400'
 /** Tarjeta de superficie con borde de 1 px. */
 export const TARJETA_EJECUTIVA = 'min-w-0 rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] p-5 sm:p-6'
 export const TITULO_TARJETA_EJECUTIVA = TITULO_SECCION
+
+// Agendar y reagendar (deben verse sin desplazar).
+/** Tarjeta ejecutiva con menos relleno vertical. */
+export const TARJETA_COMPACTA = 'min-w-0 rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] px-5 py-4'
+/** Botón con borde dorado y sin relleno, a todo lo ancho. */
+export const BOTON_CONTORNO =
+  'focus-gold inline-flex min-h-10 w-full items-center justify-center rounded-md border border-[color:var(--crm-dorado)] px-4 py-1.5 text-center font-montserrat text-sm font-semibold text-[color:var(--crm-dorado)] transition-colors enabled:hover:bg-gold/10 disabled:cursor-not-allowed disabled:border-[color:var(--crm-borde-fuerte)] disabled:text-[color:var(--crm-texto-sec)]'
