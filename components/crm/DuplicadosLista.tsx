@@ -47,8 +47,8 @@ export default function DuplicadosLista() {
       plural="pares"
       filtros={filtros}
       vacio={<>No hay posibles duplicados. Aparecen aquí cuando un teléfono o correo se repite entre dos fichas, o cuando alguien marca un par a mano.</>}
-      barraAcciones={(fila) => (
-        <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/duplicados/${fila.id}`)} className={BOTON_BARRA}>
+      barraAcciones={(fila) => fila && (
+        <button type="button" onClick={() => router.push(`/admin/crm/duplicados/${fila.id}`)} className={BOTON_BARRA}>
           Comparar
         </button>
       )}

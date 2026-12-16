@@ -234,6 +234,17 @@ El aviso flotante (borde de 1 px, icono verde de éxito o coral de error) lo mue
 | ValidacionLista | Validar o descartar | {código}: validada, sale de la bandeja y sigue su curso. / {código}: descartada. |
 | ExportarMenu (Reportes) | Exportar | Exportación lista. Quedó registrada en el Historial. (los errores quedan hasta cerrarlos) |
 
+### Mejoras visuales, tanda 2
+
+Revisar a 1024 px.
+
+1. En cada lista, sin selección solo se lee «Selecciona … para ver sus acciones»; al elegir una fila salen únicamente los botones que aplican y nada se mueve. En Avisos, «Marcar todos como leídos» sigue visible.
+2. En Solicitudes, un caso cerrado no ofrece «Editar». En Personal, tu propia fila no ofrece «Desactivar».
+3. Cabecera de la solicitud: «Cambiar estado» principal, «Editar» secundario y la reserva en «Más acciones».
+4. Ficha del contacto y Resumen: los vacíos se resumen en «Faltan N datos: Completar» (sin «Completar» si no puedes editar). Área y servicio no cuentan mientras el catálogo esté vacío.
+5. Tablero: con una sola materia, una línea sin barras; «Completar» es texto dorado; en «Carga por persona» solo lleva barra quien lleva casos o tiene capacidad.
+6. Agenda: sin leyenda en Semana (sí en Mes), explicación en el icono «i», citas canceladas en una línea (el motivo, al pasar el ratón).
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.

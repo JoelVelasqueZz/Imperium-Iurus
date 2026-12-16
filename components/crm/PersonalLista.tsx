@@ -185,26 +185,21 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
         </div>
       )}
       barraAcciones={(fila) => {
-        const esYo = fila?.id === miId
+        if (!fila) return null
+        const esYo = fila.id === miId
         return (
           <>
-            <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/personal/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
+            <button type="button" onClick={() => router.push(`/admin/crm/personal/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
             {puedeEditar && (
-              <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/personal/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
+              <button type="button" onClick={() => router.push(`/admin/crm/personal/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
             )}
-            {gestionaCuentas && (fila?.activo !== false ? (
-              <button
-                type="button"
-                disabled={!fila || esYo}
-                title={esYo ? 'No puedes desactivar tu propia cuenta' : undefined}
-                onClick={() => { setAfectados(null); setAccion('desactivar') }}
-                className={BOTON_BARRA}
-              >
-                Desactivar
-              </button>
-            ) : (
+            {/* Nadie puede desactivar su propia cuenta: en esa fila no se ofrece. */}
+            {gestionaCuentas && fila.activo && !esYo && (
+              <button type="button" onClick={() => { setAfectados(null); setAccion('desactivar') }} className={BOTON_BARRA}>Desactivar</button>
+            )}
+            {gestionaCuentas && !fila.activo && (
               <button type="button" onClick={() => { setAfectados(null); setAccion('reactivar') }} className={BOTON_BARRA}>Reactivar</button>
-            ))}
+            )}
           </>
         )
       }}

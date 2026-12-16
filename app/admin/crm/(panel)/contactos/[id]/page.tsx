@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
 import CabeceraPagina from '@/components/crm/CabeceraPagina'
+import DatosFaltantes from '@/components/crm/DatosFaltantes'
 import ContactoAcciones from '@/components/crm/ContactoAcciones'
 import Indicador from '@/components/crm/Indicador'
 import { formatoFecha, formatoFechaHora } from '@/components/crm/formato'
@@ -45,6 +46,24 @@ export default async function ContactoPage({
 
   const { contacto: c, vinculados, solicitudes, duplicados, permisos } = detalle
 
+  // Datos que se llenan en el formulario de edición: con valor se muestran; vacíos, se cuentan en una línea.
+  const opcionales: [string, React.ReactNode][] = [
+    ['Identificación', c.identificacion && (
+      <>
+        {c.tipo_identificacion} {c.identificacion}
+        {c.no_validado && <span className="ml-2 text-xs text-text-muted">(no validado)</span>}
+      </>
+    )],
+    ['Ciudad', c.ciudad],
+    ['Dirección', c.direccion],
+    ['Preferencia', c.preferencia_comunicacion],
+    ...(c.tipo === 'persona'
+      ? [['Ocupación', c.ocupacion]] as [string, React.ReactNode][]
+      : [['Nombre comercial', c.nombre_comercial], ['Sector', c.sector]] as [string, React.ReactNode][]),
+    ['Cómo nos conoció', c.como_nos_conocio],
+  ]
+  const faltan = opcionales.filter(([, v]) => !v).length + (c.notas_internas ? 0 : 1)
+
   return (
     <div className="space-y-8 px-6 pb-16 pt-8">
       <CabeceraPagina
@@ -81,28 +100,16 @@ export default async function ContactoPage({
       />
 
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-        <Dato etiqueta="Identificación">
-          {c.identificacion ? (
-            <>
-              {c.tipo_identificacion} {c.identificacion}
-              {c.no_validado && <span className="ml-2 text-xs text-text-muted">(no validado)</span>}
-            </>
-          ) : '—'}
-        </Dato>
         <Dato etiqueta="Teléfono"><Telefono valor={c.telefono} /></Dato>
         <Dato etiqueta="Correo"><Correo valor={c.correo} /></Dato>
-        <Dato etiqueta="Ciudad">{c.ciudad ?? '—'}</Dato>
-        <Dato etiqueta="Dirección">{c.direccion ?? '—'}</Dato>
-        <Dato etiqueta="Preferencia">{c.preferencia_comunicacion ?? '—'}</Dato>
-        {c.tipo === 'persona' && <Dato etiqueta="Ocupación">{c.ocupacion ?? '—'}</Dato>}
-        {c.tipo === 'empresa' && <Dato etiqueta="Nombre comercial">{c.nombre_comercial ?? '—'}</Dato>}
-        {c.tipo === 'empresa' && <Dato etiqueta="Sector">{c.sector ?? '—'}</Dato>}
-        <Dato etiqueta="Primer contacto">{c.canal_primer_contacto ?? '—'}</Dato>
-        <Dato etiqueta="Cómo nos conoció">{c.como_nos_conocio ?? '—'}</Dato>
+        {opcionales.map(([etiqueta, valor]) => valor ? <Dato key={etiqueta} etiqueta={etiqueta}>{valor}</Dato> : null)}
+        {c.canal_primer_contacto && <Dato etiqueta="Primer contacto">{c.canal_primer_contacto}</Dato>}
         <Dato etiqueta="Alta">{formatoFechaHora(c.created_at)}</Dato>
         {c.etapa_relacion === 'no_continua' && <Dato etiqueta="Motivo «no continúa»">{c.motivo_no_continua ?? '—'}</Dato>}
         {c.notas_internas && <div className="sm:col-span-2 xl:col-span-3"><Dato etiqueta="Notas internas"><span className="whitespace-pre-wrap">{c.notas_internas}</span></Dato></div>}
       </dl>
+
+      <DatosFaltantes cuantos={faltan} href={permisos.editar ? `/admin/crm/contactos/${c.id}/editar` : undefined} />
 
       <section aria-labelledby="ct-solicitudes">
         <h2 id="ct-solicitudes" className={TITULO_SECCION}>Solicitudes</h2>

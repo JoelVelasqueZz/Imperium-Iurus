@@ -81,14 +81,14 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
       accionPrincipal={puedeCrear ? { href: '/admin/crm/solicitudes/nueva', etiqueta: 'Nueva solicitud' } : undefined}
       onCambioSeleccion={() => setPanelAbierto(false)}
       vacio={<>Todavía no hay solicitudes. Llegan solas desde el formulario web y las citas, o puedes registrar una con «+ Nueva solicitud».</>}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
-          {puedeEditar && (
-            <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
+          <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
+          {puedeEditar && fila.estado !== 'cerrada' && (
+            <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
           )}
           {puedeCambiarEstado && (
-            <button type="button" disabled={!fila} onClick={() => setPanelAbierto(true)} className={BOTON_BARRA}>Cambiar estado</button>
+            <button type="button" onClick={() => setPanelAbierto(true)} className={BOTON_BARRA}>Cambiar estado</button>
           )}
         </>
       )}

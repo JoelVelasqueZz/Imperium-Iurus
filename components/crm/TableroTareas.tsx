@@ -4,7 +4,6 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import TareaAcciones from '@/components/crm/TareaAcciones'
-import { BOTON_BARRA } from '@/components/crm/estilos'
 import type { TareaFila } from '@/lib/crm/tablero-vista'
 import { useAviso } from '@/components/crm/AvisosProvider'
 
@@ -106,13 +105,13 @@ export default function TableroTareas({ filas, totales, maxFilas }: Props) {
                 </div>
                 {/* Solo si el servidor confirmó que puede completarla (no plazos jurídicos). */}
                 {t.puede_completar && (
-                  <div className="sm:shrink-0">
+                  <div className="self-end sm:shrink-0 sm:self-auto">
                     <button
                       type="button"
                       aria-expanded={completando === t.id}
                       aria-label={`Completar: ${t.descripcion}`}
                       onClick={() => setCompletando(completando === t.id ? null : t.id)}
-                      className={BOTON_BARRA}
+                      className="focus-gold inline-flex min-h-[36px] items-center font-montserrat text-[13px] font-medium text-gold hover:underline"
                     >
                       Completar
                     </button>

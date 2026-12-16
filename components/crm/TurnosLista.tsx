@@ -60,8 +60,8 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
       accionPrincipal={{ href: '/admin/crm/turnos/nuevo', etiqueta: 'Nuevo turno' }}
       onCambioSeleccion={() => { setPanel(false); setError(null) }}
       vacio={<>Todavía no hay turnos. Cuando llega una solicitud crítica se avisa a Dirección y al abogado de turno vigente: crea un turno con «+ Nuevo turno».</>}
-      barraAcciones={(t) => (
-        <button type="button" disabled={!t || t.terminado} onClick={() => setPanel(true)} className={BOTON_BARRA}>Quitar turno</button>
+      barraAcciones={(t) => t && !t.terminado && (
+        <button type="button" onClick={() => setPanel(true)} className={BOTON_BARRA}>Quitar turno</button>
       )}
       panel={(t, ctx) => {
         if (!t || !panel) return null

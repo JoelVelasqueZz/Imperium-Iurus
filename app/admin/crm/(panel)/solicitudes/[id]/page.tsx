@@ -11,6 +11,8 @@ import {
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleSolicitud, type DetalleSolicitud } from '@/lib/crm/detalles'
 import { ETIQUETA_ESTADO, FASE_ESTADO, type Estado } from '@/lib/crm/estados'
+import DatosFaltantes from '@/components/crm/DatosFaltantes'
+import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import EquipoPanel, { type MiembroVista } from '@/components/crm/EquipoPanel'
 import {
   equipoDeSolicitud, ETIQUETA_ESTADO_EQUIPO, ETIQUETA_MOTIVO_REASIGNACION, ETIQUETA_ROL_EQUIPO,
@@ -191,6 +193,17 @@ export default async function SolicitudPage({
     }
   }
 
+  // Campos vacíos del Resumen que se pueden llenar al editar. Área y servicio solo cuentan si el catálogo los ofrece.
+  let faltan = 0
+  if (pestana === 'resumen') {
+    if (completa) faltan += (s.modalidad ? 0 : 1) + (s.objetivo_cliente ? 0 : 1)
+    if (!s.area || !s.servicio) {
+      const catalogo = await obtenerCatalogo()
+      const hayServicios = catalogo.servicios.some((x) => !s.area_principal_id || x.area_id === s.area_principal_id)
+      faltan += (!s.area && catalogo.areas.length > 0 ? 1 : 0) + (!s.servicio && catalogo.areas.length > 0 && hayServicios ? 1 : 0)
+    }
+  }
+
   let miembros: MiembroVista[] = []
   if (pestana === 'equipo') {
     try {
@@ -292,9 +305,9 @@ export default async function SolicitudPage({
             </Dato>
           )}
           {(completa || nivel === 'resumen_cita') && <Dato etiqueta="Canal">{CANAL[s.canal_origen] ?? s.canal_origen}</Dato>}
-          <Dato etiqueta="Área">{s.area ?? '—'}</Dato>
-          <Dato etiqueta="Servicio">{s.servicio ?? '—'}</Dato>
-          {completa && <Dato etiqueta="Modalidad">{s.modalidad ?? '—'}</Dato>}
+          {s.area && <Dato etiqueta="Área">{s.area}</Dato>}
+          {s.servicio && <Dato etiqueta="Servicio">{s.servicio}</Dato>}
+          {completa && s.modalidad && <Dato etiqueta="Modalidad">{s.modalidad}</Dato>}
           {completa && <Dato etiqueta="Recibida">{formatoFechaHora(s.fecha_recepcion)}</Dato>}
           {completa && <Dato etiqueta="Primera respuesta">{s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin responder'}</Dato>}
           {completa && <Dato etiqueta="Revisión de conflictos">{CONFLICTO[s.conflicto_revision] ?? s.conflicto_revision}</Dato>}
@@ -305,6 +318,8 @@ export default async function SolicitudPage({
           {completa && s.objetivo_cliente && <div className="sm:col-span-2 xl:col-span-3"><Dato etiqueta="Qué busca el cliente"><span className="whitespace-pre-wrap">{s.objetivo_cliente}</span></Dato></div>}
         </dl>
       )}
+
+      {pestana === 'resumen' && <DatosFaltantes cuantos={faltan} href={permisos.editar ? `/admin/crm/solicitudes/${s.id}/editar` : undefined} />}
 
       {pestana === 'equipo' && (
         <EquipoPanel

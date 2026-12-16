@@ -161,15 +161,10 @@ export default async function AgendaPage({ searchParams }: {
     <div className="space-y-6 px-6 pb-16 pt-8">
       <CabeceraPagina
         titulo="Agenda"
-        subtitulo="Las citas se agendan desde el detalle de cada solicitud (pestaña «Citas»)."
-        accion={
-          <>
-            {elegido && puedeVerHorario(personal, elegido.id) && (
-              <Link href={`/admin/crm/personal/${elegido.id}/horario`} className={BOTON_SECUNDARIO}>Horario y ausencias</Link>
-            )}
-            <Link href="/admin/crm/solicitudes" className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">Ir a solicitudes</Link>
-          </>
-        }
+        ayuda="Las citas se agendan desde el detalle de cada solicitud (pestaña «Citas»)."
+        accion={elegido && puedeVerHorario(personal, elegido.id) && (
+          <Link href={`/admin/crm/personal/${elegido.id}/horario`} className={BOTON_SECUNDARIO}>Horario y ausencias</Link>
+        )}
       />
 
       {abogados.length === 0 || !elegido ? (

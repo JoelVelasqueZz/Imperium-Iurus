@@ -83,13 +83,16 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       filtros={filtros}
       accionPrincipal={verTodas ? { href: '/admin/crm/tareas/nueva', etiqueta: 'Nueva tarea' } : undefined}
       vacio={<>No hay tareas con estos filtros. Las tareas se crean desde la cronología de cada caso o con «Nueva tarea»; cancelar una cita crea la de reagendar.</>}
-      barraAcciones={(t) => (
-        t?.solicitud_id
-          ? <Link href={`/admin/crm/solicitudes/${t.solicitud_id}?tab=cronologia`} className={BOTON_BARRA}>Ver caso</Link>
-          : <button type="button" disabled className={BOTON_BARRA}>Ver caso</button>
-      )}
-      panel={(t, ctx) => (
-        <TareaAcciones tarea={t} onHecho={(m) => { avisar.exito(m); ctx.limpiarSeleccion(); ctx.recargar() }} />
+      barraPropia={(t, ctx, pista) => (
+        <TareaAcciones
+          tarea={t}
+          onHecho={(m) => { avisar.exito(m); ctx.limpiarSeleccion(); ctx.recargar() }}
+          barra={{
+            seleccion: t ? `${t.codigo ? `${t.codigo}: ` : ''}${t.descripcion}` : null,
+            pista,
+            extra: t?.solicitud_id && <Link href={`/admin/crm/solicitudes/${t.solicitud_id}?tab=cronologia`} className={BOTON_BARRA}>Ver caso</Link>,
+          }}
+        />
       )}
     />
   )

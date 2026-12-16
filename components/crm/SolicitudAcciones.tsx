@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import CambiarEstadoPanel from '@/components/crm/CambiarEstadoPanel'
-import { BOTON_BARRA } from '@/components/crm/estilos'
+import MenuMasAcciones from '@/components/crm/MenuMasAcciones'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
 import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
@@ -58,14 +59,13 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
 
       {hayAcciones && (
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
-          {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_BARRA}>Editar</Link>}
-          {estados.length > 0 && <button type="button" onClick={() => abrir('estado')} className={BOTON_BARRA}>Cambiar estado</button>}
-          {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_BARRA}>Validar envío</button>}
-          {puedeReserva && (
-            <button type="button" onClick={() => abrir('reserva')} className={BOTON_BARRA}>
-              {reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada'}
-            </button>
-          )}
+          {estados.length > 0 && <button type="button" onClick={() => abrir('estado')} className={BOTON_PRIMARIO}>Cambiar estado</button>}
+          {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_SECUNDARIO}>Editar</Link>}
+          {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_SECUNDARIO}>Validar envío</button>}
+          <MenuMasAcciones
+            claseBoton={BOTON_SECUNDARIO}
+            acciones={puedeReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []}
+          />
         </div>
       )}
 

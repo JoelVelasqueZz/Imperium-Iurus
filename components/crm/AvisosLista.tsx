@@ -129,14 +129,18 @@ export default function AvisosLista() {
       vacio={<>No tienes avisos con este filtro. Aquí llegan las asignaciones, citas, tareas y solicitudes críticas que te corresponden.</>}
       barraAcciones={(a, ctx) => (
         <>
-          <button type="button" disabled={!a?.url || ocupado} className={BOTON_BARRA}
-            onClick={async () => { if (a?.url && (await marcar(a))) router.push(a.url) }}>
-            Abrir
-          </button>
-          <button type="button" disabled={!a || !!a.leida_at || ocupado} className={BOTON_BARRA}
-            onClick={async () => { if (a && (await marcar(a))) { ctx.limpiarSeleccion(); ctx.recargar(); void contar() } }}>
-            Marcar como leído
-          </button>
+          {a?.url && (
+            <button type="button" disabled={ocupado} className={BOTON_BARRA}
+              onClick={async () => { if (a.url && (await marcar(a))) router.push(a.url) }}>
+              Abrir
+            </button>
+          )}
+          {a && !a.leida_at && (
+            <button type="button" disabled={ocupado} className={BOTON_BARRA}
+              onClick={async () => { if (await marcar(a)) { ctx.limpiarSeleccion(); ctx.recargar(); void contar() } }}>
+              Marcar como leído
+            </button>
+          )}
           {sinLeer && (
             <button type="button" disabled={ocupado || !!confirmar} className={BOTON_BARRA} onClick={() => void pedirConfirmacion()}>
               Marcar todos como leídos

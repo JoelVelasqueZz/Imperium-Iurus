@@ -11,7 +11,7 @@ export type AccionMenu = { clave: string; etiqueta: string; onElegir: () => void
  * clic, Enter, Espacio o flecha abajo; las flechas, Inicio y Fin recorren las opciones; Escape cierra y devuelve
  * el foco al botón; Tab, clic fuera o elegir también cierran. Sin opciones no se dibuja.
  */
-export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones' }: { acciones: AccionMenu[]; etiqueta?: string }) {
+export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones', claseBoton = BOTON_BARRA }: { acciones: AccionMenu[]; etiqueta?: string; claseBoton?: string }) {
   const [abierto, setAbierto] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
@@ -55,7 +55,7 @@ export default function MenuMasAcciones({ acciones, etiqueta = 'Más acciones' }
         aria-controls={abierto ? `${id}-menu` : undefined}
         onClick={() => setAbierto((v) => !v)}
         onKeyDown={(e) => { if (e.key === 'ArrowDown' && !abierto) { e.preventDefault(); setAbierto(true) } }}
-        className={`${BOTON_BARRA} gap-2`}
+        className={`${claseBoton} gap-2`}
       >
         {etiqueta}
         <ChevronDown size={12} aria-hidden="true" />

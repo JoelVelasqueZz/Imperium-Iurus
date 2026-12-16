@@ -83,11 +83,11 @@ export default function AsignacionesLista() {
       plural="asignaciones"
       onCambioSeleccion={cerrar}
       vacio={<>No tienes asignaciones por confirmar. Cuando Dirección te asigne un caso, aparecerá aquí.</>}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.solicitud_id}`)} className={BOTON_BARRA}>Ver resumen</button>
-          <button type="button" disabled={!fila} onClick={() => setAccion('confirmar')} className={BOTON_BARRA}>Confirmar</button>
-          <button type="button" disabled={!fila} onClick={() => setAccion('rechazar')} className={BOTON_BARRA}>Rechazar</button>
+          <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.solicitud_id}`)} className={BOTON_BARRA}>Ver resumen</button>
+          <button type="button" onClick={() => setAccion('confirmar')} className={BOTON_BARRA}>Confirmar</button>
+          <button type="button" onClick={() => setAccion('rechazar')} className={BOTON_BARRA}>Rechazar</button>
         </>
       )}
       panel={(fila, ctx) => {

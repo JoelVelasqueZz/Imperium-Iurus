@@ -75,13 +75,13 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
       filtros={filtros}
       accionPrincipal={puedeCrear ? { href: '/admin/crm/contactos/nuevo', etiqueta: 'Nuevo contacto' } : undefined}
       vacio={<>Todavía no hay contactos. Se crean solos cuando llega un formulario web o una cita, o puedes crear uno con «+ Nuevo contacto».</>}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/contactos/${fila.id}`)} className={BOTON_BARRA}>
+          <button type="button" onClick={() => router.push(`/admin/crm/contactos/${fila.id}`)} className={BOTON_BARRA}>
             Ver
           </button>
           {puedeEditar && (
-            <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/contactos/${fila.id}/editar`)} className={BOTON_BARRA}>
+            <button type="button" onClick={() => router.push(`/admin/crm/contactos/${fila.id}/editar`)} className={BOTON_BARRA}>
               Editar
             </button>
           )}

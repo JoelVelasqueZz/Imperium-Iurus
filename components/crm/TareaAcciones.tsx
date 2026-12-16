@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import BarraAcciones from '@/components/crm/BarraAcciones'
 import PanelAccion from '@/components/crm/PanelAccion'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
 
@@ -15,12 +16,14 @@ export type TareaAccionable = {
 type Panel = 'completar' | 'cancelar' | 'verificar' | 'reprogramar' | null
 
 /** Acciones cortas sobre una tarea, en un panel dentro de la página. Solo se muestran las permitidas. */
-export default function TareaAcciones({ tarea, onHecho, solo, onCerrar }: {
+export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }: {
   tarea: TareaAccionable | null
   onHecho: (mensaje: string) => void
   /** `completar`: sin botones; muestra directamente el panel de completar (el tablero lo abre desde la fila). */
   solo?: 'completar'
   onCerrar?: () => void
+  /** Barra donde van los botones: etiqueta de la tarea elegida, texto sin selección y acciones previas. */
+  barra?: { seleccion: string | null; pista: string; extra?: React.ReactNode }
 }) {
   const [panelPropio, setPanel] = useState<Panel>(null)
   const panel: Panel = solo ?? panelPropio
@@ -68,14 +71,15 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar }: {
   const a = tarea?.acciones
   return (
     <div className="space-y-3">
-      {!solo && <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={!a?.completar} onClick={() => setPanel('completar')} className={BOTON_BARRA}>Completar</button>
-        {(!tarea || tarea.es_plazo_juridico) && (
-          <button type="button" disabled={!a?.verificar_plazo} onClick={() => setPanel('verificar')} className={BOTON_BARRA}>Verificar plazo</button>
-        )}
-        <button type="button" disabled={!a?.reprogramar} onClick={() => setPanel('reprogramar')} className={BOTON_BARRA}>Cambiar vencimiento</button>
-        <button type="button" disabled={!a?.cancelar} onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar tarea</button>
-      </div>}
+      {!solo && barra && (
+        <BarraAcciones seleccion={barra.seleccion} pista={barra.pista}>
+          {barra.extra}
+          {a?.completar && <button type="button" onClick={() => setPanel('completar')} className={BOTON_BARRA}>Completar</button>}
+          {a?.verificar_plazo && <button type="button" onClick={() => setPanel('verificar')} className={BOTON_BARRA}>Verificar plazo</button>}
+          {a?.reprogramar && <button type="button" onClick={() => setPanel('reprogramar')} className={BOTON_BARRA}>Cambiar vencimiento</button>}
+          {a?.cancelar && <button type="button" onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar tarea</button>}
+        </BarraAcciones>
+      )}
 
       {tarea && panel === 'completar' && (
         <PanelAccion titulo="Completar tarea" etiquetaGuardar="Completar" resumen={tarea.descripcion} guardando={guardando} error={error}

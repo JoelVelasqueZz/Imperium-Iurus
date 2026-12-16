@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
+import BarraAcciones from '@/components/crm/BarraAcciones'
 import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import SelectorBuscable from '@/components/crm/SelectorBuscable'
 import { BOTON_PRIMARIO } from '@/components/crm/estilos'
@@ -60,7 +61,7 @@ type Props<T> = {
   etiquetaSeleccion: (fila: T) => string
   singular: string
   plural: string
-  /** El sustantivo es femenino («Ninguna solicitud seleccionada»). */
+  /** El sustantivo es femenino («Selecciona una solicitud»). */
   femenino?: boolean
   buscador?: { placeholder: string }
   filtros?: FiltroDef[]
@@ -69,6 +70,8 @@ type Props<T> = {
   barraAcciones?: (seleccionada: T | null, ctx: ContextoAcciones) => React.ReactNode
   /** Panel de acción desplegado bajo la barra. */
   panel?: (seleccionada: T | null, ctx: ContextoAcciones) => React.ReactNode
+  /** Sustituye la barra de acciones cuando los botones y sus paneles viven en un mismo componente (Tareas). */
+  barraPropia?: (seleccionada: T | null, ctx: ContextoAcciones, pista: string) => React.ReactNode
   /** Franja de resultado (éxito o error) dentro de la página. */
   mensaje?: React.ReactNode
   vacio: React.ReactNode
@@ -84,7 +87,7 @@ const ESPERA_BUSCADOR_MS = 250
 /** Patrón de listado obligatorio del CRM (sección 9.3). */
 export default function ListaSeleccionable<T>({
   titulo, endpoint, parametrosFijos, columnas, idDe, hrefDe, etiquetaSeleccion, singular, plural, femenino = false, buscador, filtros = [],
-  accionPrincipal, barraAcciones, panel, mensaje, vacio, onCambioSeleccion,
+  accionPrincipal, barraAcciones, barraPropia, panel, mensaje, vacio, onCambioSeleccion,
 }: Props<T>) {
   const params = useSearchParams()
   const router = useRouter()
@@ -187,7 +190,7 @@ export default function ListaSeleccionable<T>({
   const filaSeleccionada = items.find((f) => idDe(f) === seleccion) ?? null
   const hayFiltros = qAplicada !== '' || filtros.some((f) => (valores[f.nombre] ?? '') !== (f.porDefecto ?? ''))
   const columnaEnlace = hrefDe ? (columnas.find((c) => c.principal) ?? columnas[0]) : undefined
-
+  const pista = `Selecciona ${femenino ? 'una' : 'un'} ${singular} para ver sus acciones`
 
   const ctx: ContextoAcciones = {
     recargar: () => setVersion((v) => v + 1),
@@ -258,14 +261,11 @@ export default function ListaSeleccionable<T>({
         )}
 
         {/* Barra de acciones */}
-        <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
-          <p aria-live="polite" className="flex-1 font-montserrat text-xs text-text-muted">
-            {filaSeleccionada
-              ? <>{femenino ? 'Seleccionada' : 'Seleccionado'}: <span className="text-text-light">{etiquetaSeleccion(filaSeleccionada)}</span></>
-              : femenino ? `Ninguna ${singular} seleccionada` : `Ningún ${singular} seleccionado`}
-          </p>
-          {barraAcciones?.(filaSeleccionada, ctx)}
-        </div>
+        {barraPropia ? barraPropia(filaSeleccionada, ctx, pista) : (
+          <BarraAcciones seleccion={filaSeleccionada ? etiquetaSeleccion(filaSeleccionada) : null} pista={pista} femenino={femenino}>
+            {barraAcciones?.(filaSeleccionada, ctx)}
+          </BarraAcciones>
+        )}
 
         {mensaje}
         {panel?.(filaSeleccionada, ctx)}

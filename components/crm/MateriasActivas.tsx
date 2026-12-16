@@ -9,11 +9,17 @@ import { TARJETA_EJECUTIVA, TITULO_TARJETA_EJECUTIVA } from '@/components/crm/es
 const textoPrincipales = (n: number, total: number) => `${n === 1 ? 'Principal' : `${n} principales`}: ${total}`
 
 export function CasosPorMateria({ r }: { r: ResumenMaterias }) {
+  // Con una sola materia no hay nada que comparar: una línea, sin barras.
+  const unica = r.numMaterias === 1 ? (r.principales[0] ?? r.otras[0]) : undefined
   return (
     <section aria-labelledby="titulo-materias" className={TARJETA_EJECUTIVA}>
       <h2 id="titulo-materias" className={TITULO_TARJETA_EJECUTIVA}>Casos activos por materia</h2>
       {r.total === 0 ? (
         <p className="mt-4 font-montserrat text-sm text-[#9AA6BC]">Sin casos activos</p>
+      ) : unica ? (
+        <p className="mt-4 font-montserrat text-sm text-[#F2F4F8]">
+          {r.total} {r.total === 1 ? 'caso activo' : 'casos activos'} en {unica.nombre}
+        </p>
       ) : (
         <>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">

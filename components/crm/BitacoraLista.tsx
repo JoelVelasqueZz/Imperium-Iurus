@@ -68,13 +68,8 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
       filtros={filtros}
       onCambioSeleccion={() => setVerDetalle(false)}
       vacio={<>Aún no hay actividad registrada. Cada acción del CRM aparecerá aquí.</>}
-      barraAcciones={(fila) => (
-        <button
-          type="button"
-          disabled={!fila}
-          onClick={() => setVerDetalle(true)}
-          className={BOTON_BARRA}
-        >
+      barraAcciones={(fila) => fila && (
+        <button type="button" onClick={() => setVerDetalle(true)} className={BOTON_BARRA}>
           Ver detalle
         </button>
       )}

@@ -5,7 +5,7 @@ const ENLACE = 'focus-gold text-gold underline-offset-2 hover:underline'
 
 /** Teléfono: enlace tel: si es válido y, si es un móvil, también WhatsApp. Si no es válido, texto. */
 export function Telefono({ valor }: { valor: string | null }) {
-  if (!valor) return <>—</>
+  if (!valor) return <span className="text-text-muted">Sin teléfono</span>
   const e164 = normalizarTelefono(valor)
   if (!e164) return <>{valor}</>
   const wa = whatsappDe(valor)
@@ -23,6 +23,6 @@ export function Telefono({ valor }: { valor: string | null }) {
 
 /** Correo: enlace mailto: si tiene forma de correo; si no, texto. */
 export function Correo({ valor }: { valor: string | null }) {
-  if (!valor) return <>—</>
+  if (!valor) return <span className="text-text-muted">Sin correo</span>
   return esCorreoEnlazable(valor) ? <a href={`mailto:${valor.trim()}`} className={ENLACE}>{valor}</a> : <>{valor}</>
 }

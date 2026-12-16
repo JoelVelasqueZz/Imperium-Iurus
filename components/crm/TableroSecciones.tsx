@@ -144,6 +144,8 @@ export type FilaCargaVista = {
   tareasVencidas: number
   pct: number
   enLimite: boolean
+  /** Titular, apoyo o con capacidad definida: muestra número de casos y barra. */
+  llevaCasos: boolean
 }
 
 export function CargaPersonas({ titulo, filas }: { titulo: string; filas: FilaCargaVista[] }) {
@@ -166,16 +168,16 @@ export function CargaPersonas({ titulo, filas }: { titulo: string; filas: FilaCa
                   <span className="min-w-0 break-words font-semibold text-text-light">
                     {f.href ? <Link href={f.href} className="focus-gold hover:text-gold hover:underline">{f.nombre}</Link> : f.nombre}
                   </span>
-                  <span className={`shrink-0 tabular-nums ${f.enLimite ? ROJO : 'text-text-light/90'}`}>{casos}</span>
+                  {f.llevaCasos && <span className={`shrink-0 tabular-nums ${f.enLimite ? ROJO : 'text-text-light/90'}`}>{casos}</span>}
                 </p>
                 {avisos.length > 0 && <p className={`mt-0.5 font-montserrat text-xs ${ROJO}`}>{avisos.join(', ')}</p>}
-                <div
+                {f.llevaCasos && <div
                   role="img"
                   aria-label={f.capacidad !== null ? `Carga de ${f.nombre}: ${f.casos} de ${f.capacidad} casos` : `Carga de ${f.nombre}: ${casos}`}
                   className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08]"
                 >
                   <div className={`h-full rounded-full ${f.enLimite ? 'bg-[#FF8A7A]' : 'bg-gold'}`} style={{ width: `${f.pct}%` }} />
-                </div>
+                </div>}
               </li>
             )
           })}

@@ -223,12 +223,11 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
 
 
       {tieneTareas && (
-        <div className="space-y-2">
-          <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
-            {seleccionada ? `Tarea seleccionada: ${seleccionada.descripcion}` : 'Ninguna tarea seleccionada (haz clic en una tarea para ver sus acciones)'}
-          </p>
-          <TareaAcciones tarea={seleccionada} onHecho={(m) => { avisar.exito(m); setSel(null); setVersion((v) => v + 1) }} />
-        </div>
+        <TareaAcciones
+          tarea={seleccionada}
+          onHecho={(m) => { avisar.exito(m); setSel(null); setVersion((v) => v + 1) }}
+          barra={{ seleccion: seleccionada?.descripcion ?? null, pista: 'Selecciona una tarea para ver sus acciones' }}
+        />
       )}
 
       {error && <Franja tipo="error">{error}</Franja>}

@@ -74,11 +74,11 @@ export default function ValidacionLista() {
       buscador={{ placeholder: 'Buscar por código o por datos del contacto' }}
       onCambioSeleccion={cerrar}
       vacio={<>No hay envíos por validar. Aquí llegan los envíos del sitio que el sistema marca como sospechosos (varios enlaces o un teléfono que no se puede normalizar): se atienden normalmente, solo piden una revisión.</>}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
-          <button type="button" disabled={!fila} onClick={() => setAccion('validar')} className={BOTON_BARRA}>Validar</button>
-          <button type="button" disabled={!fila} onClick={() => setAccion('descartar')} className={BOTON_BARRA}>Descartar</button>
+          <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
+          <button type="button" onClick={() => setAccion('validar')} className={BOTON_BARRA}>Validar</button>
+          <button type="button" onClick={() => setAccion('descartar')} className={BOTON_BARRA}>Descartar</button>
         </>
       )}
       panel={(fila, ctx) => {

@@ -122,6 +122,8 @@ function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: 
         <CargaPersonas
           titulo={t.nivel === 'propio' ? 'Mi carga' : 'Carga por persona'}
           filas={t.carga.map((c, i) => ({
+            // La barra es para quien lleva casos; el resto solo sale si tiene tareas vencidas.
+            llevaCasos: c.carga_titular > 0 || c.casos_apoyo > 0 || c.capacidad_maxima !== null,
             id: c.personal_id,
             nombre: c.nombre,
             // La ficha solo existe para asociados y externos (para otros roles daría 404).
@@ -131,7 +133,7 @@ function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: 
             tareasVencidas: c.tareas_vencidas,
             pct: barras[i].pct,
             enLimite: barras[i].enLimite,
-          }))}
+          })).filter((f) => f.llevaCasos || f.tareasVencidas > 0)}
         />
       </div>
     </div>
