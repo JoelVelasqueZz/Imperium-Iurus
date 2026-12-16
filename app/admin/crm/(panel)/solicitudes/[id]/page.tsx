@@ -24,7 +24,7 @@ import ExpedienteForm from '@/components/crm/ExpedienteForm'
 import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
 import { Correo, Telefono } from '@/components/crm/DatosContacto'
 import { BOTON_BARRA, TITULO_SECCION } from '@/components/crm/estilos'
-import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
+import { casosConConflicto, citasParaPantalla, listarCitas } from '@/lib/crm/citas'
 import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
 import { responsablesPosibles } from '@/lib/crm/actividades'
 import { resumenDeCaso, type ResumenCaso } from '@/lib/crm/resumen-caso'
@@ -129,7 +129,9 @@ export default async function SolicitudPage({
   const abierta = !cerrada && estado !== 'descartada'
 
   // ── Entrega 4: citas, cronología y expediente ──────────────────────────────
-  const puedeAgendar = abierta && puedeGestionarCitasDe(personal, nivel)
+  // Se consulta aparte: el resumen que reciben algunos niveles no trae la revisión.
+  const sinAgendarPorConflicto = (await casosConConflicto([s.id])).has(s.id)
+  const puedeAgendar = abierta && puedeGestionarCitasDe(personal, nivel) && !sinAgendarPorConflicto
   let citas: Awaited<ReturnType<typeof citasParaPantalla>> = []
   let expediente: { valores: Record<string, string | null>; updatedAt: string | null; editable: boolean } | null = null
   if (pestana === 'citas') {
@@ -307,7 +309,7 @@ export default async function SolicitudPage({
           {s.servicio && <Dato etiqueta="Servicio">{s.servicio}</Dato>}
           {completa && s.modalidad && <Dato etiqueta="Modalidad">{etiquetaDe(ETIQUETA_MODALIDAD, s.modalidad)}</Dato>}
           {completa && <Dato etiqueta="Recibida">{formatoFechaHora(s.fecha_recepcion)}</Dato>}
-          {completa && <Dato etiqueta="Primera respuesta">{s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin responder'}</Dato>}
+          {completa && <Dato etiqueta="Primer contacto">{s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin contactar'}</Dato>}
           {completa && <Dato etiqueta="Revisión de conflictos">{CONFLICTO[s.conflicto_revision] ?? s.conflicto_revision}</Dato>}
           {completa && s.motivo_estado && <Dato etiqueta="Motivo del último cambio">{s.motivo_estado}</Dato>}
           {completa && s.resultado_cierre && <Dato etiqueta="Resultado del cierre">{s.resultado_cierre}</Dato>}
@@ -350,6 +352,9 @@ export default async function SolicitudPage({
 
       {pestana === 'citas' && (
         <div className="space-y-4">
+          {abierta && sinAgendarPorConflicto && puedeGestionarCitasDe(personal, nivel) && (
+            <p className="font-montserrat text-xs text-gold">La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.</p>
+          )}
           {puedeAgendar && (
             <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_BARRA}>Agendar cita</Link>
           )}

@@ -447,6 +447,13 @@ export function puedeMarcarResultadoCita(
   return cita.solicitud_id ? puedeGestionarCitasDe(personal, nivel) : puedeGestionarCitaSinCaso(personal)
 }
 
+/**
+ * «Confirmar» una cita: quien la gestiona (`gestiona` = `puedeGestionarCita`) y, además, el asociado que es su
+ * abogado, aunque no esté en el equipo del caso. No le permite reagendar ni cancelar.
+ */
+export const puedeConfirmarCita = (personal: Personal, cita: { abogado_id: string | null }, gestiona: boolean) =>
+  gestiona || (personal.rol === 'asociado' && !!cita.abogado_id && cita.abogado_id === personal.id)
+
 /** Cita sin caso vinculado (p. ej. reserva web cuyo ingreso al CRM falló): solo D, C y A. */
 export function puedeGestionarCitaSinCaso(personal: Personal): boolean {
   return personal.rol === 'direccion' || personal.rol === 'coordinacion' || personal.rol === 'asistencia'

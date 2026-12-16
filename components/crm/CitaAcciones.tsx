@@ -19,6 +19,8 @@ export type CitaAccionable = {
   abogado: string | null
   /** El servidor ya decidió si esta persona puede gestionar la cita. */
   gestionable: boolean
+  /** Se ofrece «Confirmar» (lo decide el servidor). Omitido = igual que `gestionable`. */
+  confirmable?: boolean
   /** Quien mira puede abrir el caso; si es false no se ofrece «Ver caso». Omitido = sí. */
   caso_visible?: boolean
   /** Puede marcar el resultado. Omitido = igual que `gestionable`. Con `gestionable` falso solo se ofrece esa acción. */
@@ -164,7 +166,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
 
   // Solo las acciones que se pueden hacer (permiso, estado y, para marcar, que ya haya pasado la hora).
   // Una cita cuya hora ya pasó no se confirma: se marca el resultado (y en el panel «Marcar resultado» va primero).
-  const verConfirmar = !soloMarcar && puede && cita?.estado === 'pendiente' && !cita.ya_paso
+  const verConfirmar = activa && (cita?.confirmable ?? cita?.gestionable) === true && cita?.estado === 'pendiente' && !cita.ya_paso
   const verReagendar = !soloMarcar && puede
   const verMarcar = puedeMarcar && !!cita?.ya_paso
   const verCancelar = !soloMarcar && puede

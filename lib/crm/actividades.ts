@@ -4,7 +4,7 @@
 //   · R-42: en las bandejas, un plazo jurídico verificado va antes que el resto.
 //   · Asistencia no crea ni recibe actividades jurídicas: se filtra EN la consulta (no en pantalla).
 //   · R-51: el contenido de las actividades (y en especial de las notas jurídicas) no va a la bitácora.
-//   · Primera respuesta: una llamada o un mensaje (correo = mensaje con canal correo) la fija, con el helper
+//   · Primer contacto: una llamada, un mensaje (correo = mensaje con canal correo) o una reunión lo fija, con el helper
 //     de la Entrega 2 (`marcarPrimeraRespuesta`).
 import type { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
@@ -16,8 +16,8 @@ import {
 import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
 import { marcarPrimeraRespuesta } from '@/lib/crm/solicitudes'
-import { avisarTareaAsignada } from '@/lib/crm/avisos'
-import { localAIso } from '@/lib/crm/fechas'
+import { avisarConflictoConCitas, avisarTareaAsignada } from '@/lib/crm/avisos'
+import { instanteGuayaquil, localAIso } from '@/lib/crm/fechas'
 import { esRol } from '@/lib/crm/roles'
 import type { ActividadCrear } from '@/lib/crm/schemas'
 
@@ -417,8 +417,8 @@ export async function crearActividad(personal: Personal, d: ActividadCrear): Pro
   const id = (data as { id: string }).id
 
   try {
-    // Contacto con el cliente: llamada o mensaje (correo = mensaje con canal correo).
-    if (d.tipo === 'llamada' || d.tipo === 'mensaje') await marcarPrimeraRespuesta(c.id)
+    // Contacto con el cliente: llamada, mensaje (correo = mensaje con canal correo) o reunión.
+    if (d.tipo === 'llamada' || d.tipo === 'mensaje' || d.tipo === 'reunion') await marcarPrimeraRespuesta(c.id)
     // R-51: sin el contenido de la actividad.
     await registrar({
       userId: personal.user_id,
@@ -583,4 +583,73 @@ export async function contarVencimientos(personal: Personal, modo: 'mias' | 'tod
   if (vencidas.error) lanzar('conteo vencidas', vencidas.error)
   if (proximas.error) lanzar('conteo próximas', proximas.error)
   return { vencidas: vencidas.count ?? 0, proximas_7_dias: proximas.count ?? 0 }
+}
+
+// ─── Conflicto de interés ───────────────────────────────────────────────────
+
+/**
+ * Con la revisión «con conflicto» y citas por venir: deja a Dirección una tarea jurídica (asistencia no la ve
+ * ni la recibe) para decidir sobre ellas, con aviso. Las citas no se cancelan solas. No la duplica y nunca lanza.
+ */
+export async function crearTareaConflicto(personal: Personal, solicitudId: string): Promise<void> {
+  try {
+    const c = await caso(solicitudId)
+    if (!c) return
+    const { data: citas, error } = await supabase
+      .from('citas').select('fecha,hora')
+      .eq('solicitud_id', solicitudId).in('estado', ['pendiente', 'confirmada'])
+      .order('fecha', { ascending: true }).order('hora', { ascending: true }).limit(50)
+    if (error) return console.error('[crm/actividades] conflicto (citas)', error.code)
+    const futuras = ((citas ?? []) as { fecha: string; hora: string }[])
+      .filter((x) => instanteGuayaquil(x.fecha, x.hora).getTime() > Date.now())
+    if (futuras.length === 0) return
+
+    const inicio = `Conflicto de interés en ${c.codigo}:`
+    const { data: previa } = await supabase
+      .from('crm_actividades').select('id')
+      .eq('solicitud_id', solicitudId).eq('tipo', 'tarea').eq('estado_tarea', 'pendiente')
+      .like('descripcion', `${inicio}%`).limit(1)
+    if ((previa ?? []).length > 0) return
+
+    let responsable = personal.rol === 'direccion' ? personal.id : null
+    if (!responsable) {
+      const { data: d } = await supabase
+        .from('crm_personal').select('id').eq('rol', 'direccion').eq('activo', true)
+        .order('created_at', { ascending: true }).limit(1)
+      responsable = (d?.[0] as { id: string } | undefined)?.id ?? null
+    }
+    if (!responsable) return console.error('[crm/actividades] conflicto: sin Dirección activa')
+
+    const fechas = futuras.map((x) => {
+      const [a, m, dia] = x.fecha.split('-')
+      return `${dia}/${m}/${a} ${x.hora.slice(0, 5)}`
+    }).join(', ')
+    const vence = instanteGuayaquil(futuras[0].fecha, futuras[0].hora).toISOString()
+    const { data: creada, error: errIns } = await supabase.from('crm_actividades').insert({
+      contacto_id: c.contacto_id, solicitud_id: c.id, tipo: 'tarea',
+      descripcion: `${inicio} decidir sobre las citas pendientes (${fechas})`,
+      es_juridica: true, responsable_id: responsable, vence_at: vence, estado_tarea: 'pendiente',
+      es_plazo_juridico: false, autor_id: personal.user_id,
+    }).select('id').single()
+    if (errIns) return console.error('[crm/actividades] conflicto (tarea)', errIns.code)
+
+    await registrar({
+      userId: personal.user_id, accion: 'crear', entidad: 'crm_actividades', entidadId: (creada as { id: string }).id,
+      despues: { solicitud_id: c.id, tipo: 'tarea', es_juridica: true, responsable_id: responsable, vence_at: vence },
+    })
+    await avisarConflictoConCitas({ solicitudId: c.id, codigo: c.codigo })
+  } catch (e) {
+    console.error('[crm/actividades] conflicto', e instanceof Error ? e.name : 'error')
+  }
+}
+
+/** A quién se puede reasignar una tarea; lista vacía si no tiene caso o si la persona no puede reasignarla. */
+export async function responsablesDeTarea(personal: Personal, id: string): Promise<{ id: string; nombre: string }[]> {
+  const { data, error } = await supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('id', id).maybeSingle()
+  if (error) lanzar('tarea', error)
+  const a = data as unknown as ActividadFila | null
+  if (!a?.solicitud_id || a.tipo !== 'tarea') return []
+  if (!puedeActuarSobreTarea(personal, 'reprogramar', { esResponsable: false, esTitularActivo: false, esPlazoJuridico: a.es_plazo_juridico })) return []
+  if (!(await puedeVerSolicitud(personal, a.solicitud_id))) return []
+  return (await responsablesPosibles(a.solicitud_id, esActividadJuridica(a))).map(({ id: pid, nombre }) => ({ id: pid, nombre }))
 }

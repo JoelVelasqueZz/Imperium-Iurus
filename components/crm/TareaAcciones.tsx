@@ -30,6 +30,8 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
   const cancelar = () => (solo ? onCerrar?.() : setPanel(null))
   const [resultado, setResultado] = useState('')
   const [vence, setVence] = useState('')
+  const [responsable, setResponsable] = useState('')
+  const [responsables, setResponsables] = useState<{ id: string; nombre: string }[]>([])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
@@ -40,6 +42,18 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
     setPanel(null)
     setError(null)
     setCampos({})
+  }
+
+  async function abrirReprogramar() {
+    if (!tarea) return
+    setPanel('reprogramar'); setVence(''); setResponsable(''); setResponsables([])
+    try {
+      const res = await fetch(`/api/admin/crm/actividades/${tarea.id}`, { cache: 'no-store' })
+      const datos = await res.json().catch(() => ({}))
+      if (res.ok) setResponsables(datos.responsables ?? [])
+    } catch {
+      setError('No se pudo cargar la lista de personas.')
+    }
   }
 
   async function enviar(cuerpo: Record<string, unknown>, mensaje: string) {
@@ -76,7 +90,7 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
           {barra.extra}
           {a?.completar && <button type="button" onClick={() => setPanel('completar')} className={BOTON_BARRA}>Completar</button>}
           {a?.verificar_plazo && <button type="button" onClick={() => setPanel('verificar')} className={BOTON_BARRA}>Verificar plazo</button>}
-          {a?.reprogramar && <button type="button" onClick={() => setPanel('reprogramar')} className={BOTON_BARRA}>Cambiar vencimiento</button>}
+          {a?.reprogramar && <button type="button" onClick={() => void abrirReprogramar()} className={BOTON_BARRA}>Reprogramar o reasignar</button>}
           {a?.cancelar && <button type="button" onClick={() => setPanel('cancelar')} className={BOTON_BARRA}>Cancelar tarea</button>}
         </BarraAcciones>
       )}
@@ -96,14 +110,24 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
           onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'verificar_plazo' }, 'Plazo verificado.')} />
       )}
       {tarea && panel === 'reprogramar' && (
-        <PanelAccion titulo="Cambiar vencimiento" resumen={tarea.descripcion} guardando={guardando} error={error}
-          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'reprogramar', vence_at: vence }, 'Vencimiento actualizado.')}>
+        <PanelAccion titulo="Reprogramar o reasignar" resumen={tarea.descripcion} guardando={guardando} error={error}
+          onCancelar={() => setPanel(null)} onGuardar={() => enviar({ accion: 'reprogramar', vence_at: vence || undefined, responsable_id: responsable || undefined }, 'Tarea actualizada.')}>
           <div>
             <label htmlFor="ta-vence" className={CLASE_ETIQUETA}>Nuevo vencimiento</label>
             <input id="ta-vence" type="datetime-local" value={vence} onChange={(e) => setVence(e.target.value)} className={CLASE_INPUT}
               aria-invalid={campos.vence_at ? true : undefined} aria-describedby={campos.vence_at ? 'ta-vence-error' : undefined} />
             {campos.vence_at && <p id="ta-vence-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.vence_at}</p>}
           </div>
+          {responsables.length > 0 && (
+            <div>
+              <label htmlFor="ta-responsable" className={CLASE_ETIQUETA}>Responsable</label>
+              <select id="ta-responsable" value={responsable} onChange={(e) => setResponsable(e.target.value)} className={CLASE_INPUT}>
+                <option value="">Sin cambio</option>
+                {responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+              </select>
+              {campos.responsable_id && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.responsable_id}</p>}
+            </div>
+          )}
         </PanelAccion>
       )}
       {tarea && panel === 'cancelar' && (

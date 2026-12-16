@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { autorizarApi, puedeGestionarCita, puedeMarcarResultadoCita, puedeVerCita } from '@/lib/crm/permisos'
+import { autorizarApi, puedeConfirmarCita, puedeGestionarCita, puedeMarcarResultadoCita, puedeVerCita } from '@/lib/crm/permisos'
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { citaEditarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { confirmarCita, marcarCita, nivelDeCita, obtenerCita, reprogramarCita, yaPaso } from '@/lib/crm/citas'
@@ -22,12 +22,14 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     const nivel = await nivelDeCita(a.personal, cita)
     const gestiona = await puedeGestionarCita(a.personal, cita)
     const marca = puedeMarcarResultadoCita(a.personal, cita, nivel, yaPaso(cita))
-    if (!gestiona && !marca) return jsonError(403, 'No tienes permiso para esta acción')
+    const confirma = puedeConfirmarCita(a.personal, cita, gestiona)
+    if (!gestiona && !marca && !confirma) return jsonError(403, 'No tienes permiso para esta acción')
 
     const parsed = citaEditarSchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) return respuestaZod(parsed.error)
     const d = parsed.data
-    if (d.accion === 'marcar' ? !marca : !gestiona) return jsonError(403, 'No tienes permiso para esta acción')
+    const permitida = d.accion === 'marcar' ? marca : d.accion === 'confirmar' ? confirma : gestiona
+    if (!permitida) return jsonError(403, 'No tienes permiso para esta acción')
 
     let r
     switch (d.accion) {

@@ -32,6 +32,10 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
   const [conCitas, setConCitas] = useState(false)
+  // Caso con conflicto y citas activas: se cancelan y se descarta en un solo paso.
+  const [conflictoCitas, setConflictoCitas] = useState(false)
+  const [origen, setOrigen] = useState('')
+  const [motivoCitas, setMotivoCitas] = useState('')
 
   useEffect(() => {
     if (estados) return
@@ -63,6 +67,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
           motivo: motivo.trim() || undefined,
           resultado_cierre: elegida.pide_cierre ? resultado : undefined,
           pendientes_cierre: elegida.pide_cierre && pendientes.trim() ? pendientes : undefined,
+          cancelar_citas: conflictoCitas && hacia === 'descartada' ? { origen, motivo: motivoCitas } : undefined,
         }),
       })
       const cuerpo = await res.json().catch(() => ({}))
@@ -71,6 +76,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
         if (!cuerpo.campos || cuerpo.codigo) setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo cambiar el estado.')
         // R-18: con citas futuras activas se ofrece ir a cancelarlas primero.
         setConCitas(cuerpo.codigo === 'R-18')
+        if (cuerpo.codigo === 'R-18' && cuerpo.datos?.conflicto) { setConflictoCitas(true); setError(null) }
         return
       }
       onHecho(`Estado cambiado a «${elegida.etiqueta}».`)
@@ -87,7 +93,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
     <PanelAccion
       titulo="Cambiar estado"
       delicada={OPCIONES_DELICADAS.has(hacia)}
-      etiquetaGuardar="Cambiar estado"
+      etiquetaGuardar={conflictoCitas && hacia === 'descartada' ? 'Cancelar citas y descartar' : 'Cambiar estado'}
       guardando={guardando}
       error={error}
       onGuardar={guardar}
@@ -137,7 +143,27 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
           )}
         </>
       )}
-      {conCitas && (
+      {conflictoCitas && hacia === 'descartada' && (
+        <>
+          <p className="font-montserrat text-xs text-gold">El caso tiene conflicto de interés y citas activas. Indica quién las cancela y por qué: se cancelarán y el caso se descartará.</p>
+          <div>
+            <label htmlFor="est-origen" className={CLASE_ETIQUETA}>Quién cancela las citas</label>
+            <select id="est-origen" value={origen} onChange={(e) => setOrigen(e.target.value)} className={CLASE_INPUT}>
+              <option value="">Elige…</option>
+              <option value="cliente">El cliente</option>
+              <option value="estudio">El estudio</option>
+              <option value="abogado">El abogado</option>
+            </select>
+            {campoError('cancelar_citas.origen')}
+          </div>
+          <div>
+            <label htmlFor="est-motivo-citas" className={CLASE_ETIQUETA}>Motivo de la cancelación (mínimo 5 caracteres)</label>
+            <textarea id="est-motivo-citas" value={motivoCitas} onChange={(e) => setMotivoCitas(e.target.value)} rows={2} maxLength={500} className={CLASE_INPUT} />
+            {campoError('cancelar_citas.motivo')}
+          </div>
+        </>
+      )}
+      {conCitas && !conflictoCitas && (
         <p className="font-montserrat text-xs text-text-muted">
           <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=citas`} className="focus-gold text-gold underline underline-offset-2">Ver las citas del caso para cancelarlas</Link>
         </p>

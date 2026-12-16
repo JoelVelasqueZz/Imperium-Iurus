@@ -17,7 +17,7 @@ import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config
 export const dynamic = 'force-dynamic'
 
 const MAX_FILAS_TAREAS = 20
-const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 18:00, sin feriados. La solicitud crítica se mide en 60 minutos corridos.'
+const NOTA_PLAZO = 'Plazo para el primer contacto: 24 horas desde que llega la solicitud; si es crítica, 60 minutos. Cuentan fines de semana y feriados. Las descartadas sin contacto no cuentan.'
 
 /** Con la vista ejecutiva no va «Casos activos»: el panel de materias ya muestra ese número. */
 /** `conAjenas`: «Tareas y plazos» incluye tareas de otras personas; estas tarjetas cuentan solo las de quien mira. */
@@ -118,7 +118,7 @@ function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: 
         <PrimerContacto
           sinResponder={o.tope ? `${TOPE_OBJETIVOS_TABLERO} o más` : String(o.evaluadas)}
           fueraDePlazo={o.incumplidos}
-          nota={NOTA_HORAS_HABILES}
+          nota={NOTA_PLAZO}
         />
         <CargaPersonas
           titulo={t.nivel === 'propio' ? 'Mi carga' : 'Carga por persona'}

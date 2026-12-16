@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CAPACIDAD_ASOCIADO_DEFECTO } from '@/lib/crm/config'
 import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
@@ -56,6 +57,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
   const [ciudad, setCiudad] = useState(inicial?.ciudad ?? '')
   const [esAbogado, setEsAbogado] = useState(inicial?.es_abogado ?? false)
   const [matricula, setMatricula] = useState(inicial?.matricula ?? '')
+  const [capacidad, setCapacidad] = useState(String(CAPACIDAD_ASOCIADO_DEFECTO))
 
   const [errores, setErrores] = useState<Campos>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
@@ -90,6 +92,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
       if (matricula.trim() !== (inicial.matricula ?? '')) cuerpo.matricula = matricula
     } else {
       cuerpo = { nombres, apellidos, correo, rol, telefono, ciudad, es_abogado: abogado, matricula }
+      if (rol === 'asociado') cuerpo.capacidad_maxima = capacidad.trim()
     }
 
     try {
@@ -194,6 +197,14 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           />
           Es abogado/a{abogadoFijo && <span className="text-text-muted"> ({rol === 'asociado' ? 'siempre para un asociado' : 'nunca para un externo'})</span>}
         </label>
+      )}
+
+      {!editar && rol === 'asociado' && (
+        <Campo id={id('capacidad_maxima')} etiqueta="Capacidad máxima (casos como titular)" error={errores.capacidad_maxima}>
+          <input id={id('capacidad_maxima')} type="number" inputMode="numeric" min={1} step={1} value={capacidad} onChange={(e) => setCapacidad(e.target.value)}
+            placeholder="Sin límite" className={CLASE_INPUT} {...ariaError('capacidad_maxima')} />
+          <p className="mt-1 font-montserrat text-xs text-text-muted">Vacío significa sin límite.</p>
+        </Campo>
       )}
 
       <div className="flex gap-3 pt-2">

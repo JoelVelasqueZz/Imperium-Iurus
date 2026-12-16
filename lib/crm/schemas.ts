@@ -58,6 +58,11 @@ export const usuarioCrearSchema = z.object({
   ciudad: textoOpcional(80),
   matricula: textoOpcional(40),
   es_abogado: z.boolean().optional(),
+  /** Solo se usa al crear un asociado; vacío = sin límite. */
+  capacidad_maxima: z.preprocess(
+    vacioANull,
+    z.coerce.number().int('Número entero').min(1, 'Mínimo 1').max(1000, 'Máximo 1000').nullable().optional(),
+  ),
 })
 export type UsuarioCrear = z.infer<typeof usuarioCrearSchema>
 
@@ -332,6 +337,11 @@ export const estadoCambiarSchema = z.object({
   motivo,
   resultado_cierre: textoOpcional(2000),
   pendientes_cierre: textoOpcional(2000),
+  /** Solo al descartar un caso con conflicto: cancela sus citas en el mismo paso. */
+  cancelar_citas: z.object({
+    origen: z.enum(['cliente', 'estudio', 'abogado'], { errorMap: () => ({ message: 'Indica quién cancela' }) }),
+    motivo: z.string().trim().min(5, 'Mínimo 5 caracteres').max(500, 'Máximo 500 caracteres'),
+  }).optional(),
 })
 
 export const validarSolicitudSchema = z.object({

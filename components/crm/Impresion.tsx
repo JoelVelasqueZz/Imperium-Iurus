@@ -217,7 +217,10 @@ export function PdfGestion({ d, periodo, resaltar }: { d: DatosGestion; periodo:
   ]
   const filasAtencion: { nombre: string; actual: string; anterior: string }[] = [
     { nombre: 'Citas atendidas', actual: num(ia.citas_atendidas), anterior: num(ib.citas_atendidas) },
-    { nombre: 'Tiempo habitual de primera respuesta', actual: duracionHabitual(horasAlMinutoONull(ia.primera_respuesta_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.primera_respuesta_h)) },
+    { nombre: 'Llegaron a calificación', actual: num(ia.en_calificacion), anterior: num(ib.en_calificacion) },
+    { nombre: 'Contactadas', actual: num(ia.contactadas), anterior: num(ib.contactadas) },
+    { nombre: 'Espera promedio hasta calificar', actual: duracionHabitual(horasAlMinutoONull(ia.espera_calificacion_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.espera_calificacion_h)) },
+    { nombre: 'Promedio de calificación a primer contacto', actual: duracionHabitual(horasAlMinutoONull(ia.calificacion_contacto_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.calificacion_contacto_h)) },
     { nombre: 'Tiempo habitual de asignación', actual: duracionHabitual(horasAlMinutoONull(ia.asignacion_h)), anterior: duracionHabitual(horasAlMinutoONull(ib.asignacion_h)) },
     { nombre: 'Tareas vencidas sin completar', actual: num(ia.tareas_vencidas), anterior: num(ib.tareas_vencidas) },
     { nombre: 'Casos cerrados', actual: num(ia.cierres), anterior: num(ib.cierres) },
@@ -229,7 +232,7 @@ export function PdfGestion({ d, periodo, resaltar }: { d: DatosGestion; periodo:
         <Kpi nombre="Solicitudes recibidas" valor={num(a.recibidas)} detalle={compararPdf(a.recibidas, b.recibidas, { ...o, unidad: 'cantidad' })} />
         <Kpi nombre="Contratadas" valor={num(a.contratadas)} detalle={compararPdf(a.contratadas, b.contratadas, { ...o, unidad: 'cantidad' })} />
         <Kpi nombre="Conversión" valor={pct(a.conversion)} detalle={compararPdf(a.conversion, b.conversion, { ...o, unidad: 'puntos' })} />
-        <Kpi nombre="Primer contacto a tiempo" valor={pct(a.a_tiempo)} detalle={compararPdf(a.a_tiempo, b.a_tiempo, { ...o, unidad: 'puntos' })} />
+        <Kpi nombre="Contactadas en 24 h" valor={pct(a.a_tiempo)} detalle={compararPdf(a.a_tiempo, b.a_tiempo, { ...o, unidad: 'puntos' })} />
       </Kpis>
 
       <Seccion titulo="Solicitudes por mes">
@@ -264,7 +267,22 @@ export function PdfGestion({ d, periodo, resaltar }: { d: DatosGestion; periodo:
             ))}
           </tbody>
         </table>
-        <p className="imp-nota">La primera respuesta cuenta solo el horario hábil.</p>
+        <p className="imp-nota">Contacto: llamada, mensaje, reunión o cita atendida. El plazo es de 24 horas seguidas (60 minutos en las críticas). El promedio de calificación a contacto no incluye a quienes se contactó antes de calificar.</p>
+      </Seccion>
+
+      <Seccion titulo="Esperaron más del plazo" partible>
+        {d.atencion.actual.momentos.atrasadas.length === 0 ? (
+          <p className="imp-nota">Ninguna solicitud superó el plazo.</p>
+        ) : (
+          <table className="imp-tabla">
+            <thead><tr><th scope="col">Código</th><th scope="col">Ya contactada</th><th scope="col" className="imp-num">Horas de espera</th></tr></thead>
+            <tbody>
+              {d.atencion.actual.momentos.atrasadas.map((a) => (
+                <tr key={a.id}><td>{a.codigo}</td><td>{a.contactada ? 'Sí' : 'No'}</td><td className="imp-num">{num(Math.round(a.horas))}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Seccion>
     </>
   )

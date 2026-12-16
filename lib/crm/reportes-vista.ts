@@ -312,11 +312,10 @@ export function duracionHabitual(horas: number | null): string {
   return `${dias} ${dias === 1 ? 'día' : 'días'}`
 }
 
-/** Objetivo de primer contacto en palabras: «60 min corridos», «2 h hábiles». */
-export function textoObjetivo(o: { tipo: 'naturales' | 'habiles'; minutos: number } | undefined): string {
-  if (!o) return 'Sin objetivo'
-  const t = o.minutos <= 60 ? `${o.minutos} min` : `${o.minutos / 60} h`
-  return `${t} ${o.tipo === 'naturales' ? 'corridos' : 'hábiles'}`
+/** Plazo de primer contacto en palabras: «60 min», «24 h». */
+export function textoObjetivo(minutos: number | undefined): string {
+  if (!minutos) return 'Sin plazo'
+  return minutos <= 60 ? `${minutos} min` : `${minutos / 60} h`
 }
 
 export type TonoPlazo = 'vencido' | 'pronto' | 'normal'

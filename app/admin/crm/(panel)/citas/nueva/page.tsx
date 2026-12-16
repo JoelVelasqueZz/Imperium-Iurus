@@ -39,6 +39,8 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
       <CabeceraPagina volver={{ href: volver, etiqueta: caso.codigo }} titulo="Agendar cita" subtitulo={`Caso ${caso.codigo}`} />
       {cerrado ? (
         <Franja tipo="info">No se agendan citas en un caso cerrado o descartado.</Franja>
+      ) : caso.conflicto_revision === 'con_conflicto' ? (
+        <Franja tipo="error">La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.</Franja>
       ) : !caso.contacto_completo ? (
         <Franja tipo="error">
           Completa el correo y el teléfono del contacto para agendar.{' '}

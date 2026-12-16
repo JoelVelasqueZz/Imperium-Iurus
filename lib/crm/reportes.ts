@@ -15,8 +15,7 @@ import { esTablaAusente } from '@/lib/crm/errores'
 import { CrmNoDisponibleError, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, aplicarAlcanceEmbebido, contactosBloqueados } from '@/lib/crm/visibilidad'
 import { aplicarFiltroCitas, filtroCitasDe } from '@/lib/crm/citas'
-import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre, sinObjetivo } from '@/lib/crm/objetivos'
+import { contarObjetivos, horasEntre } from '@/lib/crm/objetivos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { titularesDe } from '@/lib/crm/titulares'
 import { TOPE_FILAS_REPORTE } from '@/lib/crm/config'
@@ -198,8 +197,8 @@ export type FilaPrimeraRespuesta = {
   urgencia: string
   recibidas: number
   con_respuesta: number
-  /** Horas hábiles (lunes a viernes 09:00–18:00, sin feriados) hasta la primera respuesta. */
-  horas_habiles: Estadistica
+  /** Horas corridas hasta el primer contacto. */
+  horas: Estadistica
   cumplidas: number
   incumplidas: number
   en_curso: number
@@ -271,23 +270,15 @@ function embebidoDe(c: ContextoReporte) {
 /** Primera respuesta y objetivos (R-43) por urgencia, sobre las solicitudes ya leídas. */
 export function primeraRespuestaPorUrgencia(
   solicitudes: Pick<SolicitudReporte, 'estado' | 'urgencia' | 'fecha_recepcion' | 'primera_respuesta_at'>[],
-  fer: Awaited<ReturnType<typeof feriados>>,
   ahora: Date,
 ): FilaPrimeraRespuesta[] {
   return URGENCIAS_REPORTE.map((u) => {
     const delGrupo = solicitudes.filter((s) => s.urgencia === u)
-    let cumplidas = 0, incumplidas = 0, enCurso = 0
-    const horas: number[] = []
-    for (const s of delGrupo) {
-      const recepcion = Date.parse(s.fecha_recepcion)
-      const respuesta = s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null
-      if (respuesta !== null) horas.push(minutosHabilesEntre(recepcion, respuesta, fer) / 60)
-      const ev = sinObjetivo(s) ? null : evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: u }, ahora, fer)
-      if (ev?.estado === 'cumplido') cumplidas++
-      else if (ev?.estado === 'incumplido') incumplidas++
-      else if (ev?.estado === 'en_curso') enCurso++
-    }
-    return { urgencia: u, recibidas: delGrupo.length, con_respuesta: horas.length, horas_habiles: estadistica(horas), cumplidas, incumplidas, en_curso: enCurso }
+    const horas = delGrupo
+      .filter((s) => s.primera_respuesta_at)
+      .map((s) => horasEntre(Date.parse(s.fecha_recepcion), Date.parse(s.primera_respuesta_at!)))
+    const { cumplidas, incumplidas, enCurso } = contarObjetivos(delGrupo, ahora)
+    return { urgencia: u, recibidas: delGrupo.length, con_respuesta: horas.length, horas: estadistica(horas), cumplidas, incumplidas, en_curso: enCurso }
   })
 }
 
@@ -449,10 +440,10 @@ export const etiquetaArea = (nombres: Map<string, string>, id: string | null) =>
 
 export async function generarReporte(personal: Personal, f: FiltrosReporte): Promise<Reporte> {
   const c = await contextoReporte(personal, f)
-  const [fer, nombreArea] = await Promise.all([feriados(), nombresDeAreas()])
+  const nombreArea = await nombresDeAreas()
 
   const solicitudes = await solicitudesDelPeriodo(personal, f)
-  const primera = primeraRespuestaPorUrgencia(solicitudes, fer, c.ahora)
+  const primera = primeraRespuestaPorUrgencia(solicitudes, c.ahora)
   const contactos = await leerContactosNuevos(c)
   const duplicados = await leerDuplicados(c)
   const citas = await resumenCitasPeriodo(c)

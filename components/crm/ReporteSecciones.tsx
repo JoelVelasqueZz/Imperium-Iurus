@@ -3,6 +3,8 @@ import { OBJETIVOS_PRIMER_CONTACTO } from '@/lib/crm/config'
 import type { Conteo, ConteoTexto } from '@/lib/crm/reportes'
 import type { DatosAtencion, DatosResumen, DatosSeguimiento, DatosSolicitudes } from '@/lib/crm/reportes-pestanas'
 import { comparar, duracionHabitual, porcentaje, textoObjetivo, tonoATiempo } from '@/lib/crm/reportes-vista'
+import Link from 'next/link'
+import InfoAyuda from '@/components/crm/InfoAyuda'
 import {
   AZUL, BarraApilada, DORADO, FilaIndicadores, FilasBarras, GRIS, GraficoMeses, Indicador, Tarjeta, Vacio, VERDE, num,
 } from '@/components/crm/ReporteUI'
@@ -37,8 +39,8 @@ export function ReporteResumen({ d, contra, resaltar }: { d: DatosResumen; contr
           comparacion={comparar(a.contratadas, b.contratadas, { contra, unidad: 'cantidad' })} />
         <Indicador id="kpi-conversion" nombre="Conversión" valor={pctTexto(a.conversion)} ayuda="Contratadas sobre recibidas en el período."
           comparacion={comparar(a.conversion, b.conversion, { contra, unidad: 'puntos' })} />
-        <Indicador id="kpi-a-tiempo" nombre="Respondidas a tiempo" valor={pctTexto(a.a_tiempo)}
-          ayuda="Primera respuesta dentro del objetivo de su urgencia. No cuentan las que siguen sin responder dentro de plazo ni las descartadas sin primera respuesta."
+        <Indicador id="kpi-a-tiempo" nombre="Contactadas en 24 h" valor={pctTexto(a.a_tiempo)}
+          ayuda="De cada 100 solicitudes, a cuántas se contactó dentro del plazo: 24 horas desde que llegaron (60 minutos si son críticas). No cuentan las que aún están a tiempo ni las descartadas sin contacto."
           comparacion={comparar(a.a_tiempo, b.a_tiempo, { contra, unidad: 'puntos' })} />
       </FilaIndicadores>
 
@@ -120,6 +122,51 @@ export function ReporteSolicitudes({ d }: { d: DatosSolicitudes }) {
   )
 }
 
+/** Los tres momentos de las solicitudes recibidas: recibida, inicio de calificación y primer contacto. */
+function MomentosDeContacto({ m }: { m: DatosAtencion['momentos'] }) {
+  const cifras = [
+    { k: 'recibidas', nombre: 'Recibidas', valor: num(m.recibidas), ayuda: 'Solicitudes que llegaron en el período.' },
+    { k: 'calificacion', nombre: 'En calificación', valor: num(m.en_calificacion), ayuda: 'De las recibidas, cuántas ya empezaron a estudiarse.' },
+    { k: 'contactadas', nombre: 'Contactadas', valor: num(m.contactadas), ayuda: 'De las recibidas, cuántas ya tuvieron un contacto con el cliente: llamada, mensaje, reunión o cita atendida.' },
+    { k: 'espera', nombre: 'Espera hasta calificar', valor: duracionHabitual(m.espera_calificacion_h), ayuda: 'Promedio de tiempo desde que llega la solicitud hasta que se empieza a calificar.' },
+    { k: 'contacto', nombre: 'De calificar a contactar', valor: duracionHabitual(m.calificacion_contacto_h), ayuda: 'Promedio de tiempo desde que se empieza a calificar hasta el primer contacto. No incluye a quienes se contactó antes de calificar.' },
+    { k: 'plazo', nombre: 'Contactadas en 24 h', valor: pctTexto(m.a_tiempo), ayuda: 'Contactadas dentro de 24 horas (60 minutos si son críticas). No cuentan las que aún están a tiempo ni las descartadas sin contacto.' },
+  ]
+  return (
+    <>
+      <Tarjeta id="rep-momentos" titulo="Del ingreso al primer contacto">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {cifras.map((x) => (
+            <div key={x.k} className="min-w-0">
+              <dt className="flex items-center gap-2 font-montserrat text-xs text-[color:var(--crm-texto-sec)]">
+                {x.nombre} <InfoAyuda id={`mom-${x.k}`} texto={x.ayuda} />
+              </dt>
+              <dd className="mt-1 font-cinzel text-2xl font-bold tabular-nums text-[color:var(--crm-texto)]">{x.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </Tarjeta>
+      <Tarjeta id="rep-atrasadas" titulo="Esperaron más del plazo"
+        ayuda="Solicitudes que pasaron más de 24 horas sin contacto (60 minutos si son críticas), ya contactadas o todavía no. No incluye las descartadas sin contacto."
+        extra={<span className="font-montserrat text-sm tabular-nums text-[color:var(--crm-texto-sec)]">{num(m.atrasadas.length)}</span>}>
+        {m.atrasadas.length === 0 ? (
+          <Vacio>Ninguna solicitud superó el plazo</Vacio>
+        ) : (
+          <ul className="max-h-72 divide-y divide-[color:var(--crm-borde-tenue)] overflow-y-auto font-montserrat text-sm">
+            {m.atrasadas.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <Link href={`/admin/crm/solicitudes/${a.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{a.codigo}</Link>
+                <span className="text-[color:var(--crm-texto-2)]">{URGENCIA[a.urgencia] ?? a.urgencia}</span>
+                <span className="tabular-nums text-[color:var(--crm-texto)]">{Math.round(a.horas)} h de espera{a.contactada ? '' : ', sin contactar'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
+    </>
+  )
+}
+
 // ─── Atención ───────────────────────────────────────────────────────────────
 
 export function ReporteAtencion({ d }: { d: DatosAtencion }) {
@@ -155,20 +202,22 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
         </Tarjeta>
       </div>
 
-      <Tarjeta id="rep-respuesta" titulo="Primera respuesta por urgencia"
-        ayuda="Horas hábiles supuestas: lunes a viernes, de 09:00 a 18:00, sin feriados. La urgencia crítica se mide en minutos corridos. A tiempo: respondidas dentro del objetivo sobre las que ya tienen resultado; no cuentan las que siguen sin responder dentro de plazo ni las descartadas sin primera respuesta.">
+      <MomentosDeContacto m={d.momentos} />
+
+      <Tarjeta id="rep-respuesta" titulo="Primer contacto por urgencia"
+        ayuda="Contacto es una llamada, un mensaje, una reunión o una cita atendida. El plazo cuenta horas seguidas, incluidos fines de semana y feriados. A tiempo: contactadas dentro del plazo; no cuentan las que aún están a tiempo ni las descartadas sin contacto.">
         {!conRespuesta ? (
           <Vacio>Sin solicitudes en este período</Vacio>
         ) : (
           <div className="-mx-5 overflow-x-auto px-5 [scrollbar-color:var(--crm-borde-fuerte)_transparent] [scrollbar-width:thin] sm:-mx-6 sm:px-6">
             <table className="w-full min-w-[620px] border-collapse font-montserrat text-sm">
-              <caption className="sr-only">Primera respuesta por urgencia</caption>
+              <caption className="sr-only">Primer contacto por urgencia</caption>
               <thead>
                 <tr className="border-b border-[color:var(--crm-borde)] text-left text-xs text-[color:var(--crm-texto-sec)]">
                   <th scope="col" className="py-2 pr-4 font-medium">Urgencia</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Recibidas</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Tiempo habitual</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Objetivo</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Plazo</th>
                   <th scope="col" className="py-2 font-medium">A tiempo</th>
                 </tr>
               </thead>
@@ -180,7 +229,7 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
                     <tr key={f.urgencia} className="border-b border-[color:var(--crm-borde-tenue)] last:border-0">
                       <th scope="row" className="py-3 pr-4 text-left font-medium text-[color:var(--crm-texto)]">{URGENCIA[f.urgencia] ?? f.urgencia}</th>
                       <td className="py-3 pr-4 tabular-nums text-[color:var(--crm-texto-2)]">{num(f.recibidas)}</td>
-                      <td className="py-3 pr-4 text-[color:var(--crm-texto-2)]">{f.horas_habiles.n === 0 ? 'Sin datos' : duracionHabitual(f.horas_habiles.mediana)}</td>
+                      <td className="py-3 pr-4 text-[color:var(--crm-texto-2)]">{f.horas.n === 0 ? 'Sin datos' : duracionHabitual(f.horas.mediana)}</td>
                       <td className="py-3 pr-4 text-[color:var(--crm-texto-2)]">{textoObjetivo(OBJETIVOS_PRIMER_CONTACTO[f.urgencia as keyof typeof OBJETIVOS_PRIMER_CONTACTO])}</td>
                       <td className="py-3">
                         {pct === null ? (

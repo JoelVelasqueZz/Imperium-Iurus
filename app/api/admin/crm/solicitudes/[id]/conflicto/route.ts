@@ -4,6 +4,7 @@ import { autorizarApi, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { conflictoSchema, uuidSchema } from '@/lib/crm/schemas'
 import { registrar } from '@/lib/crm/bitacora'
+import { crearTareaConflicto } from '@/lib/crm/actividades'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       userId: a.user.id, accion: 'revisar_conflicto', entidad: 'crm_solicitudes', entidadId: id,
       antes: { conflicto_revision: sol.conflicto_revision }, despues: { conflicto_revision: d.resultado },
     })
+    if (d.resultado === 'con_conflicto') await crearTareaConflicto(a.personal, id)
     return NextResponse.json({ ok: true, conflicto_revision: d.resultado })
   } catch (e) {
     return respuestaExcepcion('admin/crm/solicitudes/[id]/conflicto POST', e)

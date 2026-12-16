@@ -113,13 +113,13 @@ export function PrimerContacto({ sinResponder, fueraDePlazo, nota }: { sinRespon
           </svg>
           <div>
             <p className="font-montserrat text-base font-semibold text-[color:var(--crm-exito-texto)]">Al día</p>
-            <p className="mt-0.5 font-montserrat text-xs text-text-muted">Ninguna solicitud sin responder ni fuera de plazo.</p>
+            <p className="mt-0.5 font-montserrat text-xs text-text-muted">Ninguna solicitud sin contactar ni fuera de plazo.</p>
           </div>
         </div>
       ) : (
         <dl className="mt-4 grid grid-cols-2 gap-4" title={nota}>
           <div>
-            <dt className="font-montserrat text-xs text-text-muted">Sin responder</dt>
+            <dt className="font-montserrat text-xs text-text-muted">Sin contactar</dt>
             <dd className="mt-1 font-cinzel text-3xl font-bold tabular-nums text-text-light">{sinResponder}</dd>
           </div>
           <div>

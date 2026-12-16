@@ -21,25 +21,20 @@ export const ANTELACION_MINIMA_MIN = 60
 /** Rango máximo de una consulta de disponibilidad. */
 export const MAX_DIAS_DISPONIBILIDAD = 31
 
-/**
- * R-43: horas hábiles para medir los objetivos de atención (supuesto: lunes a viernes 09:00–18:00).
- * No dependen del horario de ningún abogado.
- */
-export const HORARIO_HABIL = { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00' } as const
-
 // ─── Control (Entrega 5) ────────────────────────────────────────────────────
 
 /**
- * R-43: objetivo de primer contacto por urgencia.
- *   · `naturales`: minutos corridos, sin horario hábil ni feriados (la crítica no espera al horario).
- *   · `habiles`: minutos dentro de HORARIO_HABIL, sin contar los feriados de `configuracion.festivos`.
- * Ordinaria = «1 día hábil» = 9 horas hábiles (09:00–18:00).
+ * R-43: plazo desde que se recibe una solicitud hasta el primer contacto con el cliente, en minutos CORRIDOS
+ * (fines de semana y feriados cuentan). Es el único lugar donde se define.
  */
+export const PLAZO_PRIMER_CONTACTO_MIN = 24 * 60
+/** Excepción: las solicitudes de urgencia crítica. */
+export const PLAZO_PRIMER_CONTACTO_CRITICA_MIN = 60
 export const OBJETIVOS_PRIMER_CONTACTO = {
-  critica:   { tipo: 'naturales', minutos: 60 },
-  alta:      { tipo: 'habiles',   minutos: 2 * 60 },
-  media:     { tipo: 'habiles',   minutos: 8 * 60 },
-  ordinaria: { tipo: 'habiles',   minutos: 9 * 60 },
+  critica: PLAZO_PRIMER_CONTACTO_CRITICA_MIN,
+  alta: PLAZO_PRIMER_CONTACTO_MIN,
+  media: PLAZO_PRIMER_CONTACTO_MIN,
+  ordinaria: PLAZO_PRIMER_CONTACTO_MIN,
 } as const
 
 /** Período máximo de un reporte o exportación (días, ambos extremos incluidos). */
@@ -51,3 +46,6 @@ export const TOPE_FILAS_EXPORTAR = 5000
 export const TOPE_OBJETIVOS_TABLERO = 500
 /** Casos activos que lee la vista ejecutiva del tablero; si hay más, no se muestran números. */
 export const TOPE_ACTIVOS_EJECUTIVA = 3000
+
+/** Casos como titular que trae por defecto la ficha de un asociado nuevo (editable; vacío = sin límite). */
+export const CAPACIDAD_ASOCIADO_DEFECTO = 10

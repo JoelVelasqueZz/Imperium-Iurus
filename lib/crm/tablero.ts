@@ -3,7 +3,6 @@ import { esTablaAusente } from '@/lib/crm/errores'
 import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, veVistaEjecutiva, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, type Alcance } from '@/lib/crm/visibilidad'
 import { bandejaTareas, casosCerradosConPendientes, contarVencimientos, excluirCasosCerrados, sinJuridicas } from '@/lib/crm/actividades'
-import { feriados } from '@/lib/crm/disponibilidad'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
 import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 import { ESTADOS_SOLICITUD } from '@/lib/crm/schemas'
@@ -312,13 +311,12 @@ async function objetivosIncumplidos(alcance: Alcance): Promise<TableroCompleto['
   const tope = filas.length > TOPE_OBJETIVOS_TABLERO
   const evaluadas = filas.slice(0, TOPE_OBJETIVOS_TABLERO)
 
-  const fer = await feriados()
   const ahora = Date.now()
   const lista: FilaObjetivo[] = []
   let incumplidos = 0
   let enCurso = 0
   for (const f of evaluadas) {
-    const ev = evaluarObjetivo({ recepcion: Date.parse(f.fecha_recepcion), primeraRespuesta: null, urgencia: f.urgencia }, ahora, fer)
+    const ev = evaluarObjetivo({ recepcion: Date.parse(f.fecha_recepcion), primeraRespuesta: null, urgencia: f.urgencia }, ahora)
     if (!ev) continue
     if (ev.estado === 'incumplido') {
       incumplidos++
