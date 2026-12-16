@@ -40,7 +40,7 @@ export type SolicitudFila = {
 
 /**
  * Fija `primera_respuesta_at` la PRIMERA vez que ocurra cualquiera de estas dos cosas:
- *   · la solicitud sale de «nueva» (la llama `cambiarEstado`), o
+ *   · la solicitud sale de «nueva» sin ser descartada (la llama `cambiarEstado`), o
  *   · alguien registra una actividad de contacto con el cliente: llamada, o mensaje (incluido el
  *     correo, que en la base es `tipo = 'mensaje'` con `canal = 'correo'`). La ruta de actividades
  *     es de la Entrega 4 y llamará a esta función.

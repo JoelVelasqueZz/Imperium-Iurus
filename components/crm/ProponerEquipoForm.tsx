@@ -87,6 +87,8 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
     setError(null); setCampos({})
     if (!personalId) { setError('Elige a la persona que vas a proponer.'); return }
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       const res = await fetch(`/api/admin/crm/solicitudes/${solicitudId}/equipo`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -98,12 +100,13 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
         setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo proponer.')
         return
       }
+      saliendo = true
       router.push(`/admin/crm/solicitudes/${solicitudId}?tab=equipo`)
       router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

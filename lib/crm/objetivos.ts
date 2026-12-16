@@ -90,6 +90,10 @@ export function venceObjetivo(recepcion: Date | number, urgencia: string, feriad
 
 export type EvaluacionObjetivo = { estado: EstadoObjetivo; vence: Date }
 
+/** Descartada sin primera respuesta: no cuenta ni como cumplida ni como incumplida (ni en curso). */
+export const sinObjetivo = (s: { estado: string; primera_respuesta_at: string | null }) =>
+  s.estado === 'descartada' && !s.primera_respuesta_at
+
 /**
  * Cumplido, incumplido o en curso. Una urgencia desconocida (no debería ocurrir: la base la limita) o un
  * plazo no calculable devuelven null y el llamador no la cuenta.

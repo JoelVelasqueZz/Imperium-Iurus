@@ -38,7 +38,7 @@ export function ReporteResumen({ d, contra, resaltar }: { d: DatosResumen; contr
         <Indicador id="kpi-conversion" nombre="Conversión" valor={pctTexto(a.conversion)} ayuda="Contratadas sobre recibidas en el período."
           comparacion={comparar(a.conversion, b.conversion, { contra, unidad: 'puntos' })} />
         <Indicador id="kpi-a-tiempo" nombre="Respondidas a tiempo" valor={pctTexto(a.a_tiempo)}
-          ayuda="Primera respuesta dentro del objetivo de su urgencia. Las que aún están dentro de plazo sin responder no cuentan."
+          ayuda="Primera respuesta dentro del objetivo de su urgencia. No cuentan las que siguen sin responder dentro de plazo ni las descartadas sin primera respuesta."
           comparacion={comparar(a.a_tiempo, b.a_tiempo, { contra, unidad: 'puntos' })} />
       </FilaIndicadores>
 
@@ -156,7 +156,7 @@ export function ReporteAtencion({ d }: { d: DatosAtencion }) {
       </div>
 
       <Tarjeta id="rep-respuesta" titulo="Primera respuesta por urgencia"
-        ayuda="Horas hábiles supuestas: lunes a viernes, de 09:00 a 18:00, sin feriados. La urgencia crítica se mide en minutos corridos. A tiempo: respondidas dentro del objetivo sobre las que ya tienen resultado; las que siguen dentro de plazo sin responder no cuentan.">
+        ayuda="Horas hábiles supuestas: lunes a viernes, de 09:00 a 18:00, sin feriados. La urgencia crítica se mide en minutos corridos. A tiempo: respondidas dentro del objetivo sobre las que ya tienen resultado; no cuentan las que siguen sin responder dentro de plazo ni las descartadas sin primera respuesta.">
         {!conRespuesta ? (
           <Vacio>Sin solicitudes en este período</Vacio>
         ) : (

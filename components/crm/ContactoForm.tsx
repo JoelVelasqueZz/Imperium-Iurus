@@ -102,6 +102,8 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
     setErrores({})
     setErrorGeneral(null)
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       if (editar && inicial) {
         // Solo se envía lo que cambió.
@@ -120,6 +122,7 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
         })
         const datos = await res.json().catch(() => ({}))
         if (!res.ok) return mostrarError(datos)
+        saliendo = true
         router.push(`/admin/crm/contactos/${inicial.id}?aviso=editado`)
         router.refresh()
         return
@@ -150,12 +153,13 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
         onCreado({ id: datos.contacto.id, nombre: datos.contacto.nombre })
         return
       }
+      saliendo = true
       router.push(`/admin/crm/contactos/${datos.contacto.id}?aviso=creado`)
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

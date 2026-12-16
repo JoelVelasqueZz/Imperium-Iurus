@@ -18,11 +18,13 @@ type Props = {
   estados: { valor: string; etiqueta: string; exige_motivo: boolean; pide_cierre: boolean }[]
   permisos: { editar: boolean; marcar_reserva: boolean; quitar_reserva: boolean; validar: boolean }
   soloLectura: boolean
+  /** Si marca la reserva, dejará de ver el caso. */
+  pierdeAccesoAlReservar: boolean
 }
 
 type Panel = 'estado' | 'validar' | 'reserva' | null
 
-export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura }: Props) {
+export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, pierdeAccesoAlReservar }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
@@ -37,6 +39,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
 
   async function llamar(url: string, metodo: string, cuerpo: unknown, texto: string) {
     setGuardando(true); setError(null)
+    let saliendo = false
     try {
       const res = await fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const datos = await res.json().catch(() => ({}))
@@ -45,11 +48,17 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
         if (res.status === 409) router.refresh()
         return
       }
+      if (datos.pierde_acceso) {
+        saliendo = true
+        avisar.exito('Solicitud marcada como reservada')
+        router.push('/admin/crm/solicitudes')
+        return
+      }
       avisar.exito(texto); cerrar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -91,7 +100,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
           delicada etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'} guardando={guardando} error={error}
           resumen={reservada
             ? 'El caso dejará de estar restringido.'
-            : 'Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.'}
+            : <>Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>}</>}
           onGuardar={() => llamar(`/api/admin/crm/solicitudes/${solicitudId}`, 'PATCH', { updated_at: updatedAt, reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />

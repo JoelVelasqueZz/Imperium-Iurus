@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import SolicitudForm from '@/components/crm/SolicitudForm'
-import { personalDePagina } from '@/lib/crm/permisos'
+import { perderiaCasoAlReservar, personalDePagina } from '@/lib/crm/permisos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleSolicitud, type DetalleSolicitud } from '@/lib/crm/detalles'
@@ -35,6 +35,7 @@ export default async function EditarSolicitudPage({ params }: { params: Promise<
       canales={[]}
       puedeMarcarReserva={detalle.permisos.marcar_reserva}
       puedeQuitarReserva={detalle.permisos.quitar_reserva}
+      pierdeAccesoAlReservar={detalle.permisos.marcar_reserva && await perderiaCasoAlReservar(personal, id)}
       inicial={{
         id: s.id, codigo: s.codigo, descripcion: s.descripcion, objetivo_cliente: s.objetivo_cliente, modalidad: s.modalidad,
         urgencia: s.urgencia, area_principal_id: s.area_principal_id, servicio_id: s.servicio_id,

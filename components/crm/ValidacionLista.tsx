@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ETIQUETA_CANAL_ORIGEN, etiquetaDe } from '@/lib/crm/etiquetas'
 import ListaSeleccionable, { type Columna } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
 import { IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
@@ -56,7 +57,7 @@ export default function ValidacionLista() {
     { clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true, render: (f) => f.codigo },
     { clave: 'contacto', titulo: 'Contacto', ancho: 'auto', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
     { clave: 'urgencia', titulo: 'Urgencia', ancho: '14%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
-    { clave: 'canal', titulo: 'Canal', ancho: '16%', render: (f) => f.canal_origen ?? '—' },
+    { clave: 'canal', titulo: 'Canal', ancho: '16%', render: (f) => etiquetaDe(ETIQUETA_CANAL_ORIGEN, f.canal_origen) || '—' },
     { clave: 'recibida', titulo: 'Recibida', ancho: '176px', noCortar: true, render: (f) => formatoFechaHora(f.fecha_recepcion) },
   ]
 

@@ -467,7 +467,7 @@ Convenciones:
 - Entidades de la bitácora = nombre de la tabla (`crm_solicitudes`, `crm_contactos`, `crm_personal`…), igual que las funciones de la base.
 - Un contacto con `reserva_reforzada` solo lo ve Dirección y quien esté ACTIVO en el equipo de algún caso suyo; sus solicitudes nacen reservadas; quien ve la solicitud pero no el contacto ve «Contacto reservado». Búsquedas, listados, conteos y avisos lo respetan.
 - Los formularios web guardan el nombre completo en `nombres` (`apellidos = null`); la ficha muestra «Completar apellidos».
-- `primera_respuesta_at` se fija una sola vez (`marcarPrimeraRespuesta`): al salir de «nueva» o con una actividad de contacto (la ruta de actividades es de la Entrega 4).
+- `primera_respuesta_at` se fija una sola vez (`marcarPrimeraRespuesta`): al salir de «nueva» (descartar no cuenta como primera respuesta) o con una actividad de contacto (la ruta de actividades es de la Entrega 4).
 - Pendiente: push personal (E7), correo de avisos (Entrega 4), invitación por correo de usuarios, catálogo E5 en DEV.
 
 ### Entrega 4 — Agenda y seguimiento

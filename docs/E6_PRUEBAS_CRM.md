@@ -254,6 +254,17 @@ Revisar a 1024 px y 1280 px.
 3. Ningún texto baja de 12 px, salvo el logotipo del menú. Mirar encabezados de tabla, etiquetas, horario semanal, gráficos de Reportes y la dona (el centro cabe en el anillo).
 4. Un solo dorado (`#C9A646`, hover `#E0C36E`). Los colores del CRM son variables `--crm-…` en `app/admin/crm/crm.css`. `Impresion.tsx` queda fuera.
 
+### Correcciones tras la prueba «Estudio en marcha»
+
+1. **Reserva reforzada.** Como Coordinación, en un caso o contacto sin reservar: marcar la reserva (Editar solicitud, «Más acciones» del caso, «Más acciones» del contacto y al registrar una solicitud). Antes de guardar avisa «dejarás de ver…»; al guardar vuelve a la lista con el aviso y sin 404. Como Dirección no avisa y se queda en la ficha.
+2. **Tablero.** Con una asignación por confirmar, el Tablero muestra «Tienes N asignaciones por confirmar» con enlace; sin ninguna, no aparece.
+3. **Primera respuesta.** Descartar una solicitud «Nueva» (también desde «Validar envío»): sigue «Sin responder». Pasarla a «En calificación» o registrar una llamada o mensaje sí la marca. S26-0026 conserva su marca.
+4. **Duplicados.** La ficha preseleccionada es la más completa (datos, identificación validada, solicitudes; en empate, la más antigua) y se puede cambiar.
+5. **Duplicados.** «Fusionar» y «No son la misma persona» vuelven a la lista con el aviso flotante.
+6. **Etiquetas.** «Cédula», «Judicial», canal y preferencia con etiqueta en la comparación, la ficha del contacto, el Resumen del caso, Validación y el Historial.
+7. **Guardar.** Tras guardar, el botón queda en «Guardando…» hasta cambiar de página. El primer clic que no responde sigue pendiente: verificar con la app compilada (`npm run build` y `npm start`).
+8. **Descartadas y «a tiempo».** Anotar «Respondidas a tiempo» (Reportes) y «Primera respuesta por urgencia»; descartar una solicitud «Nueva» ya vencida: cuenta en «recibidas», pero no como cumplida, incumplida ni en curso, y en el Excel su columna de objetivo queda vacía. Una descartada que sí tuvo primera respuesta cuenta como antes.
+
 ### En todas las entregas
 
 - [ ] **Ningún formulario flotante.** Recorrer todas las pantallas: ni modales, ni `window.confirm`, ni popovers con formularios. Las acciones cortas usan `PanelAccion`.

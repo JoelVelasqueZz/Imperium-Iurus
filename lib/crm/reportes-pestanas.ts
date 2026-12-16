@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { type Personal } from '@/lib/crm/permisos'
 import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
+import { evaluarObjetivo, minutosHabilesEntre, sinObjetivo } from '@/lib/crm/objetivos'
 import {
   agruparTexto, contarPor, contextoReporte, estadistica, etiquetaArea, leerCierres, leerContactosNuevos, leerDuplicados, leerTransiciones,
   nombresDeAreas, primeraRespuestaPorUrgencia, rangoIso, resumenCitasPeriodo, resumenTareasVencidas, solicitudesDelPeriodo,
@@ -64,7 +64,7 @@ async function hitosDe(ids: string[], estados: string[]): Promise<Map<string, Se
   return res
 }
 
-type SolicitudResumen = Pick<SolicitudReporte, 'id' | 'canal_origen' | 'urgencia' | 'area_principal_id' | 'fecha_recepcion' | 'primera_respuesta_at'>
+type SolicitudResumen = Pick<SolicitudReporte, 'id' | 'estado' | 'canal_origen' | 'urgencia' | 'area_principal_id' | 'fecha_recepcion' | 'primera_respuesta_at'>
 
 /**
  * Resumen por COHORTE: de las solicitudes recibidas en el período, cuántas ya llegaron a «propuesta enviada» y
@@ -75,7 +75,7 @@ export async function datosResumen(personal: Personal, f: FiltrosReporte, period
   const inicio = [ventana[0].desde, periodo.anterior.desde, f.desde].sort()[0]
   const [solicitudes, fer, nombres] = await Promise.all([
     solicitudesDelPeriodo<SolicitudReporte>(personal, { ...f, desde: inicio }, {
-      columnas: 'id,canal_origen,urgencia,area_principal_id,fecha_recepcion,primera_respuesta_at',
+      columnas: 'id,estado,canal_origen,urgencia,area_principal_id,fecha_recepcion,primera_respuesta_at',
     }) as Promise<SolicitudResumen[]>,
     feriados(),
     nombresDeAreas(),
@@ -95,7 +95,7 @@ export async function datosResumen(personal: Personal, f: FiltrosReporte, period
     let cumplidas = 0
     let incumplidas = 0
     for (const s of lista) {
-      const ev = evaluarObjetivo({
+      const ev = sinObjetivo(s) ? null : evaluarObjetivo({
         recepcion: Date.parse(s.fecha_recepcion),
         primeraRespuesta: s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null,
         urgencia: s.urgencia,
@@ -175,7 +175,7 @@ export async function datosAtencion(personal: Personal, f: FiltrosReporte): Prom
   const [citas, transiciones, solicitudes, fer] = await Promise.all([
     resumenCitasPeriodo(c),
     leerTransiciones(c, ['en_curso']),
-    solicitudesDelPeriodo(personal, f, { columnas: 'id,urgencia,fecha_recepcion,primera_respuesta_at' }),
+    solicitudesDelPeriodo(personal, f, { columnas: 'id,estado,urgencia,fecha_recepcion,primera_respuesta_at' }),
     feriados(),
   ])
   const horas = solicitudes

@@ -38,6 +38,8 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
 
   async function guardar() {
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     setError(null)
     setCampos({})
     try {
@@ -56,12 +58,13 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
         return
       }
       if (onCreada) { onCreada(); return }
+      saliendo = true
       router.push(`${volverHref}${volverHref.includes('?') ? '&' : '?'}aviso=tarea_creada`)
       router.refresh()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

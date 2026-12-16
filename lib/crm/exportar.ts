@@ -15,7 +15,7 @@ import { datosAtencion, datosResumen, datosSeguimiento, type DatosAtencion, type
 import { datosEquipo, type FilaEquipo } from '@/lib/crm/reportes-equipo'
 import { nombresPersonal, titularesDe } from '@/lib/crm/titulares'
 import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
+import { evaluarObjetivo, minutosHabilesEntre, sinObjetivo } from '@/lib/crm/objetivos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { ETIQUETA_ESTADO, type Estado } from '@/lib/crm/estados'
 import { ROL_LABEL, type Rol } from '@/lib/crm/roles'
@@ -85,7 +85,7 @@ export async function generarExcelSolicitudes(personal: Personal, f: FiltrosRepo
   const filas: ValorCelda[][] = solicitudes.map((s) => {
     const recepcion = Date.parse(s.fecha_recepcion)
     const respuesta = s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null
-    const ev = evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: s.urgencia }, ahora, fer)
+    const ev = sinObjetivo(s) ? null : evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: s.urgencia }, ahora, fer)
     const contacto = Array.isArray(s.crm_contactos) ? (s.crm_contactos[0] ?? null) : s.crm_contactos
     const tipoVisible = contacto && contactoVisibleEn(al.contactos, { id: s.contacto_id, reserva_reforzada: contacto.reserva_reforzada })
     const titular = titulares.get(s.id)

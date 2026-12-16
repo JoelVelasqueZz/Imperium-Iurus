@@ -7,6 +7,7 @@ import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
 import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
 import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, veReporteEquipo, type Personal } from '@/lib/crm/permisos'
 import { tareasCompletables } from '@/lib/crm/actividades'
+import { contarAsignacionesPendientes } from '@/lib/crm/asignacion'
 import { obtenerTablero, obtenerTableroCompleto, type Tablero, type TableroCompleto } from '@/lib/crm/tablero'
 import {
   barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, unirTareas, type TareaEntrada,
@@ -162,6 +163,7 @@ export default async function TableroPage() {
   }
 
   const ahora = new Date()
+  const porConfirmar = await contarAsignacionesPendientes(personal)
 
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
@@ -170,6 +172,13 @@ export default async function TableroPage() {
         subtitulo={basico ? `Hola, ${personal.nombres}.` : undefined}
         accion={puedeCrearSolicitudes(personal.rol) ? <Link href="/admin/crm/solicitudes/nueva" className={BOTON_PRIMARIO}>Nueva solicitud</Link> : undefined}
       />
+
+      {porConfirmar > 0 && (
+        <Franja tipo="exito">
+          Tienes {porConfirmar === 1 ? '1 asignación' : `${porConfirmar} asignaciones`} por confirmar.{' '}
+          <Link href="/admin/crm/asignaciones" className="focus-gold underline underline-offset-2">Ir a Mis asignaciones</Link>
+        </Franja>
+      )}
 
       {noDisponible && (
         <Franja tipo="info">

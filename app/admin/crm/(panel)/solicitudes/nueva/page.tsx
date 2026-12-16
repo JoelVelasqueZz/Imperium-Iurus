@@ -1,5 +1,5 @@
 import SolicitudForm from '@/components/crm/SolicitudForm'
-import { personalDePagina, puedeMarcarReserva, puedeQuitarReserva } from '@/lib/crm/permisos'
+import { perderiaCasoAlReservar, personalDePagina, puedeMarcarReserva, puedeQuitarReserva } from '@/lib/crm/permisos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { alcancesDe, contactosVisiblesEntre } from '@/lib/crm/visibilidad'
 import { supabase } from '@/lib/supabase'
@@ -43,6 +43,7 @@ export default async function NuevaSolicitudPage({ searchParams }: { searchParam
       canales={CANALES}
       puedeMarcarReserva={puedeMarcarReserva(personal.rol)}
       puedeQuitarReserva={puedeQuitarReserva(personal.rol)}
+      pierdeAccesoAlReservar={await perderiaCasoAlReservar(personal, null)}
       contactoInicial={contactoInicial}
     />
   )

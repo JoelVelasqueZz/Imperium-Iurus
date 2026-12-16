@@ -70,6 +70,8 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
     setErrores({})
     setErrorGeneral(null)
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
 
     let url = '/api/admin/crm/usuarios'
     let metodo = 'POST'
@@ -107,12 +109,13 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
         }
         return
       }
+      saliendo = true
       router.push(editar && inicial ? `/admin/crm/personal/${inicial.id}?tab=acceso&aviso=editado` : '/admin/crm/personal?aviso=creado')
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

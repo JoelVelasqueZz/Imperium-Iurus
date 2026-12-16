@@ -16,7 +16,7 @@ import { CrmNoDisponibleError, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, aplicarAlcanceEmbebido, contactosBloqueados } from '@/lib/crm/visibilidad'
 import { aplicarFiltroCitas, filtroCitasDe } from '@/lib/crm/citas'
 import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
+import { evaluarObjetivo, minutosHabilesEntre, sinObjetivo } from '@/lib/crm/objetivos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { titularesDe } from '@/lib/crm/titulares'
 import { TOPE_FILAS_REPORTE } from '@/lib/crm/config'
@@ -270,7 +270,7 @@ function embebidoDe(c: ContextoReporte) {
 
 /** Primera respuesta y objetivos (R-43) por urgencia, sobre las solicitudes ya leídas. */
 export function primeraRespuestaPorUrgencia(
-  solicitudes: Pick<SolicitudReporte, 'urgencia' | 'fecha_recepcion' | 'primera_respuesta_at'>[],
+  solicitudes: Pick<SolicitudReporte, 'estado' | 'urgencia' | 'fecha_recepcion' | 'primera_respuesta_at'>[],
   fer: Awaited<ReturnType<typeof feriados>>,
   ahora: Date,
 ): FilaPrimeraRespuesta[] {
@@ -282,7 +282,7 @@ export function primeraRespuestaPorUrgencia(
       const recepcion = Date.parse(s.fecha_recepcion)
       const respuesta = s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null
       if (respuesta !== null) horas.push(minutosHabilesEntre(recepcion, respuesta, fer) / 60)
-      const ev = evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: u }, ahora, fer)
+      const ev = sinObjetivo(s) ? null : evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: u }, ahora, fer)
       if (ev?.estado === 'cumplido') cumplidas++
       else if (ev?.estado === 'incumplido') incumplidas++
       else if (ev?.estado === 'en_curso') enCurso++

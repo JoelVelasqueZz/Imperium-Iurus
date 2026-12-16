@@ -88,6 +88,8 @@ export default function AgendarCitaForm({
 
   async function guardar(fechaFinal: string, horaFinal: string) {
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     setError(null)
     try {
       const res = modo === 'nueva'
@@ -112,12 +114,13 @@ export default function AgendarCitaForm({
         return
       }
       const sinCompletar = cuerpo.tarea_completada === false ? '&tarea=no_completada' : ''
+      saliendo = true
       router.push(`${volverHref}${volverHref.includes('?') ? '&' : '?'}aviso=${modo === 'nueva' ? 'cita_agendada' : 'cita_reagendada'}${sinCompletar}`)
       router.refresh()
     } catch {
       setError({ texto: 'No se pudo conectar. Inténtalo de nuevo.' })
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

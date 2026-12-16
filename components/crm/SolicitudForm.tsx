@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { ETIQUETA_MODALIDAD } from '@/lib/crm/etiquetas'
+import { useAviso } from '@/components/crm/AvisosProvider'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
 import ContactoForm from '@/components/crm/ContactoForm'
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
@@ -34,13 +36,15 @@ type Props = {
   canales: { valor: string; etiqueta: string }[]
   puedeMarcarReserva: boolean
   puedeQuitarReserva: boolean
+  /** Si marca la reserva, dejará de ver el caso: se avisa antes de guardar. */
+  pierdeAccesoAlReservar: boolean
   contactoInicial?: { id: string; nombre: string } | null
   inicial?: SolicitudInicial
 }
 
 type Errores = Record<string, string>
 
-const MODALIDADES = [['judicial', 'Judicial'], ['administrativa', 'Administrativa'], ['extrajudicial', 'Extrajudicial'], ['notarial', 'Notarial']] as const
+const MODALIDADES = Object.entries(ETIQUETA_MODALIDAD)
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: React.ReactNode }) {
   return (
@@ -53,10 +57,11 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
 }
 
 export default function SolicitudForm({
-  modo, catalogo, urgencias, canales, puedeMarcarReserva, puedeQuitarReserva, contactoInicial, inicial,
+  modo, catalogo, urgencias, canales, puedeMarcarReserva, puedeQuitarReserva, pierdeAccesoAlReservar, contactoInicial, inicial,
 }: Props) {
   const router = useRouter()
   const editar = modo === 'editar'
+  const avisar = useAviso()
 
   // Paso 1 (solo «nueva»): buscar el contacto o crearlo en la misma página.
   const [contacto, setContacto] = useState<{ id: string; nombre: string } | null>(contactoInicial ?? null)
@@ -92,6 +97,8 @@ export default function SolicitudForm({
     setErrores({}); setErrorGeneral(null)
     if (!editar && !contacto) { setErrorGeneral('Elige primero el contacto.'); return }
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       let url = '/api/admin/crm/solicitudes'
       let metodo = 'POST'
@@ -127,13 +134,20 @@ export default function SolicitudForm({
         }
         return
       }
+      saliendo = true
+      if (datos.pierde_acceso) {
+        // Ya no puede abrir la ficha: vuelve a la lista.
+        avisar.exito(editar ? 'Solicitud marcada como reservada' : 'Solicitud registrada como reservada')
+        router.push('/admin/crm/solicitudes')
+        return
+      }
       const destino = editar && inicial ? inicial.id : datos.solicitud.id
       router.push(`/admin/crm/solicitudes/${destino}?aviso=${editar ? 'editada' : 'creada'}`)
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -261,6 +275,9 @@ export default function SolicitudForm({
               <span>
                 Reserva reforzada
                 <span className="block text-text-muted">Solo la verán Dirección y quienes estén activos en el equipo del caso.</span>
+                {pierdeAccesoAlReservar && reservada && !inicial?.reserva_reforzada && (
+                  <span role="alert" className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>
+                )}
               </span>
             </label>
           )}

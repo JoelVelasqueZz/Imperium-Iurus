@@ -25,11 +25,13 @@ type Props = {
     crear_solicitud: boolean
   }
   vinculados: { id: string; nombre: string; cargo: string | null; es_representante_legal: boolean; como: 'persona' | 'empresa' }[]
+  /** Si marca la reserva, dejará de ver la ficha. */
+  pierdeAccesoAlReservar: boolean
 }
 
 type Panel = 'reserva' | 'no_continua' | 'reanudar' | 'duplicado' | 'vincular' | null
 
-export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados }: Props) {
+export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados, pierdeAccesoAlReservar }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
@@ -50,6 +52,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
   async function llamar(url: string, metodo: string, cuerpo: unknown, textoExito: string) {
     setGuardando(true); setError(null); setErrorCampo(null)
+    let saliendo = false
     try {
       const res = await fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const datos = await res.json().catch(() => ({}))
@@ -60,6 +63,12 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
         if (res.status === 409) router.refresh()
         return false
       }
+      if (datos.pierde_acceso) {
+        saliendo = true
+        avisar.exito('Contacto marcado como reservado')
+        router.push('/admin/crm/contactos')
+        return true
+      }
       avisar.exito(textoExito)
       cerrar()
       router.refresh()
@@ -68,7 +77,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
       setError('No se pudo conectar con el servidor.')
       return false
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -104,7 +113,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'}
           resumen={reservada
             ? 'La ficha dejará de estar restringida: la verán quienes ven los contactos normales.'
-            : 'Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.'}
+            : <>Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este contacto.</span>}</>}
           onGuardar={() => patch({ reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />

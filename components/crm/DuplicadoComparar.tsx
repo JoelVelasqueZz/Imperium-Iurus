@@ -8,6 +8,7 @@ import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { ETIQUETA_IDENTIFICACION, etiquetaDe } from '@/lib/crm/etiquetas'
 import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FichaComparar = {
@@ -33,11 +34,13 @@ type Props = {
   a: FichaComparar
   b: FichaComparar
   etapas: Record<string, string>
+  /** Ficha que se propone conservar. */
+  preferida: string
 }
 
 const FILAS: { etiqueta: string; valor: (f: FichaComparar, etapas: Record<string, string>) => string }[] = [
   { etiqueta: 'Tipo', valor: (f) => (f.tipo === 'empresa' ? 'Empresa' : 'Persona') },
-  { etiqueta: 'Identificación', valor: (f) => (f.identificacion ? `${f.tipo_identificacion ?? ''} ${f.identificacion}` : '—') },
+  { etiqueta: 'Identificación', valor: (f) => (f.identificacion ? `${etiquetaDe(ETIQUETA_IDENTIFICACION, f.tipo_identificacion)} ${f.identificacion}`.trim() : '—') },
   { etiqueta: 'Teléfono', valor: (f) => f.telefono ?? '—' },
   { etiqueta: 'Correo', valor: (f) => f.correo ?? '—' },
   { etiqueta: 'Ciudad', valor: (f) => f.ciudad ?? '—' },
@@ -48,16 +51,15 @@ const FILAS: { etiqueta: string; valor: (f: FichaComparar, etapas: Record<string
 
 type Accion = 'fusionar' | 'descartar' | null
 
-export default function DuplicadoComparar({ parId, estado, coincidencia, puedeResolver, a, b, etapas }: Props) {
+export default function DuplicadoComparar({ parId, estado, coincidencia, puedeResolver, a, b, etapas, preferida }: Props) {
   const router = useRouter()
-  const [conserva, setConserva] = useState<string>(a.id)
+  const [conserva, setConserva] = useState<string>(preferida)
   const [accion, setAccion] = useState<Accion>(null)
   const [motivo, setMotivo] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
   const avisar = useAviso()
-  const [resultado, setResultado] = useState<string | null>(null)
 
   const fichaConservada = conserva === a.id ? a : b
   const fichaFusionada = conserva === a.id ? b : a
@@ -67,6 +69,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
   async function ejecutar() {
     if (!accion) return
     setGuardando(true); setError(null); setErrorMotivo(null)
+    let saliendo = false
     try {
       const url = `/api/admin/crm/duplicados/${parId}/${accion === 'fusionar' ? 'fusionar' : 'descartar'}`
       const res = await fetch(url, {
@@ -80,19 +83,17 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
         if (res.status === 409) router.refresh()
         return
       }
-      const texto = accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.'
-      setResultado(texto)
-      avisar.exito(texto)
-      setAccion(null)
-      router.refresh() // recarga los datos desde la base
+      saliendo = true
+      avisar.exito(accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.')
+      router.push('/admin/crm/duplicados')
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
-  const resuelto = estado !== 'pendiente' || resultado !== null
+  const resuelto = estado !== 'pendiente'
 
   return (
     <div className="space-y-6 px-6 pb-16 pt-8">
@@ -102,7 +103,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
         subtitulo={`Coincidencia: ${coincidencia === 'correo' ? 'mismo correo' : coincidencia === 'telefono' ? 'mismo teléfono' : 'mismo nombre'}`}
       />
 
-      {!resultado && estado !== 'pendiente' && <Franja tipo="info">Este par ya fue resuelto ({estado}).</Franja>}
+      {estado !== 'pendiente' && <Franja tipo="info">Este par ya fue resuelto ({estado}).</Franja>}
 
       <fieldset disabled={resuelto || !puedeResolver} className="min-w-0 border-0 p-0">
         <legend className="sr-only">Elige la ficha que se conserva</legend>

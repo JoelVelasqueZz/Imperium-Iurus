@@ -5,12 +5,13 @@ import SolicitudAcciones from '@/components/crm/SolicitudAcciones'
 import { IndicadorEstado, IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFechaHora } from '@/components/crm/formato'
 import {
-  esTitularActivo, personalDePagina, puedeAprobarAsignacion, puedeCrearActividad, puedeEditarExpediente, puedeGestionarCitasDe,
+  esTitularActivo, perderiaCasoAlReservar, personalDePagina, puedeAprobarAsignacion, puedeCrearActividad, puedeEditarExpediente, puedeGestionarCitasDe,
   puedeGestionarEquipo, puedeReasignarTitular, puedeVerExpediente, recibeJuridicas, soloRegistraNotas,
 } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleSolicitud, type DetalleSolicitud } from '@/lib/crm/detalles'
 import { ETIQUETA_ESTADO, FASE_ESTADO, type Estado } from '@/lib/crm/estados'
+import { ETIQUETA_CANAL_ORIGEN, ETIQUETA_MODALIDAD, etiquetaDe } from '@/lib/crm/etiquetas'
 import DatosFaltantes from '@/components/crm/DatosFaltantes'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import EquipoPanel, { type MiembroVista } from '@/components/crm/EquipoPanel'
@@ -36,10 +37,6 @@ const AVISO_E4: Record<string, string> = {
 
 export const dynamic = 'force-dynamic'
 
-const CANAL: Record<string, string> = {
-  web: 'Formulario web', cita: 'Reserva de cita', chat: 'Chat', correo: 'Correo', whatsapp: 'WhatsApp',
-  llamada: 'Llamada', presencial: 'Presencial', referido: 'Referido',
-}
 const CONFLICTO: Record<string, string> = { pendiente: 'Pendiente de revisar', sin_conflicto: 'Sin conflicto', con_conflicto: 'Con conflicto' }
 const ACCION: Record<string, string> = {
   crear: 'Creación', actualizar: 'Actualización', cambiar_estado: 'Cambio de estado', cerrar: 'Cierre', reabrir: 'Reapertura',
@@ -242,6 +239,7 @@ export default async function SolicitudPage({
         estados={estados_permitidos}
         permisos={permisos}
         soloLectura={cerrada}
+        pierdeAccesoAlReservar={permisos.marcar_reserva && !s.reserva_reforzada && await perderiaCasoAlReservar(personal, s.id)}
       />
 
       {nivel === 'resumen_cita' && (
@@ -304,10 +302,10 @@ export default async function SolicitudPage({
               {'reservado' in empresa ? <span className="text-text-muted">Contacto reservado</span> : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{empresa.nombre}</Link>}
             </Dato>
           )}
-          {(completa || nivel === 'resumen_cita') && <Dato etiqueta="Canal">{CANAL[s.canal_origen] ?? s.canal_origen}</Dato>}
+          {(completa || nivel === 'resumen_cita') && <Dato etiqueta="Canal">{etiquetaDe(ETIQUETA_CANAL_ORIGEN, s.canal_origen)}</Dato>}
           {s.area && <Dato etiqueta="Área">{s.area}</Dato>}
           {s.servicio && <Dato etiqueta="Servicio">{s.servicio}</Dato>}
-          {completa && s.modalidad && <Dato etiqueta="Modalidad">{s.modalidad}</Dato>}
+          {completa && s.modalidad && <Dato etiqueta="Modalidad">{etiquetaDe(ETIQUETA_MODALIDAD, s.modalidad)}</Dato>}
           {completa && <Dato etiqueta="Recibida">{formatoFechaHora(s.fecha_recepcion)}</Dato>}
           {completa && <Dato etiqueta="Primera respuesta">{s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin responder'}</Dato>}
           {completa && <Dato etiqueta="Revisión de conflictos">{CONFLICTO[s.conflicto_revision] ?? s.conflicto_revision}</Dato>}

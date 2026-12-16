@@ -6,7 +6,9 @@ import DatosFaltantes from '@/components/crm/DatosFaltantes'
 import ContactoAcciones from '@/components/crm/ContactoAcciones'
 import Indicador from '@/components/crm/Indicador'
 import { formatoFecha, formatoFechaHora } from '@/components/crm/formato'
-import { personalDePagina } from '@/lib/crm/permisos'
+import { perderiaContactoAlReservar, personalDePagina } from '@/lib/crm/permisos'
+import { alcancesDe } from '@/lib/crm/visibilidad'
+import { ETIQUETA_CANAL_ORIGEN, ETIQUETA_IDENTIFICACION, ETIQUETA_PREFERENCIA, etiquetaDe } from '@/lib/crm/etiquetas'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleContacto, type DetalleContacto } from '@/lib/crm/detalles'
 import { ETIQUETA_ETAPA } from '@/lib/crm/contactos'
@@ -50,13 +52,13 @@ export default async function ContactoPage({
   const opcionales: [string, React.ReactNode][] = [
     ['Identificación', c.identificacion && (
       <>
-        {c.tipo_identificacion} {c.identificacion}
+        {etiquetaDe(ETIQUETA_IDENTIFICACION, c.tipo_identificacion)} {c.identificacion}
         {c.no_validado && <span className="ml-2 text-xs text-text-muted">(no validado)</span>}
       </>
     )],
     ['Ciudad', c.ciudad],
     ['Dirección', c.direccion],
-    ['Preferencia', c.preferencia_comunicacion],
+    ['Preferencia', etiquetaDe(ETIQUETA_PREFERENCIA, c.preferencia_comunicacion)],
     ...(c.tipo === 'persona'
       ? [['Ocupación', c.ocupacion]] as [string, React.ReactNode][]
       : [['Nombre comercial', c.nombre_comercial], ['Sector', c.sector]] as [string, React.ReactNode][]),
@@ -97,13 +99,14 @@ export default async function ContactoPage({
         noContinua={c.etapa_relacion === 'no_continua'}
         permisos={permisos}
         vinculados={vinculados}
+        pierdeAccesoAlReservar={permisos.marcar_reserva && !c.reserva_reforzada && perderiaContactoAlReservar(personal.rol, c.id, (await alcancesDe(personal)).contactosActivos)}
       />
 
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         <Dato etiqueta="Teléfono"><Telefono valor={c.telefono} /></Dato>
         <Dato etiqueta="Correo"><Correo valor={c.correo} /></Dato>
         {opcionales.map(([etiqueta, valor]) => valor ? <Dato key={etiqueta} etiqueta={etiqueta}>{valor}</Dato> : null)}
-        {c.canal_primer_contacto && <Dato etiqueta="Primer contacto">{c.canal_primer_contacto}</Dato>}
+        {c.canal_primer_contacto && <Dato etiqueta="Primer contacto">{etiquetaDe(ETIQUETA_CANAL_ORIGEN, c.canal_primer_contacto)}</Dato>}
         <Dato etiqueta="Alta">{formatoFechaHora(c.created_at)}</Dato>
         {c.etapa_relacion === 'no_continua' && <Dato etiqueta="Motivo «no continúa»">{c.motivo_no_continua ?? '—'}</Dato>}
         {c.notas_internas && <div className="sm:col-span-2 xl:col-span-3"><Dato etiqueta="Notas internas"><span className="whitespace-pre-wrap">{c.notas_internas}</span></Dato></div>}

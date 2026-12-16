@@ -727,6 +727,19 @@ export const puedeMarcarReserva = (rol: Rol) => rol === 'direccion' || rol === '
 export const puedeQuitarReserva = (rol: Rol) => rol === 'direccion'
 
 /**
+ * ¿Dejará de ver el caso quien lo marca como reservado? Sí, si no es Dirección ni está ACTIVO en su equipo.
+ * `solicitudId` null = solicitud que se está creando (aún sin equipo). Solo sirve para avisar y redirigir.
+ */
+export async function perderiaCasoAlReservar(personal: Personal, solicitudId: string | null): Promise<boolean> {
+  if (personal.rol === 'direccion') return false
+  return !solicitudId || !(await esMiembroActivo(personal.id, solicitudId))
+}
+
+/** Igual para una ficha; `contactosActivos` = contactos de los casos donde está activo (`alcancesDe`). */
+export const perderiaContactoAlReservar = (rol: Rol, contactoId: string, contactosActivos: readonly string[]) =>
+  rol !== 'direccion' && !contactosActivos.includes(contactoId)
+
+/**
  * Marcar reserva reforzada en un caso existente: D, C y el asociado en sus casos. Sin `nivel` (la ruta ya
  * comprobó el acceso al caso) basta el rol; con `nivel`, el asociado necesita acceso completo.
  */

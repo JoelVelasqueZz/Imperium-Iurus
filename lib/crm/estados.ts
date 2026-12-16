@@ -147,7 +147,7 @@ const fallo = (respuesta: NextResponse): ResultadoCambio => ({ ok: false, respue
 /**
  * Cambia el estado de una solicitud. El llamador YA comprobó que la persona puede ver el caso.
  * Después del cambio (best-effort, nunca lo deshace): tareas pendientes → canceladas si se descarta
- * (R-19), `primera_respuesta_at` si sale de «nueva», etapa del contacto y bitácora.
+ * (R-19), `primera_respuesta_at` si sale de «nueva» (salvo al descartar), etapa del contacto y bitácora.
  */
 export async function cambiarEstado(c: CambioEstado): Promise<ResultadoCambio> {
   const { personal, solicitudId, hacia } = c
@@ -254,7 +254,8 @@ export async function cambiarEstado(c: CambioEstado): Promise<ResultadoCambio> {
         .eq('estado_tarea', 'pendiente')
       if (errTareas) console.error('[crm/estados] cancelar tareas', errTareas.code)
     }
-    if (desde === 'nueva') await marcarPrimeraRespuesta(solicitudId)
+    // Descartar no es responder al cliente.
+    if (desde === 'nueva' && hacia !== 'descartada') await marcarPrimeraRespuesta(solicitudId)
 
     await recalcularEtapa(sol.contacto_id)
     if (sol.empresa_id) await recalcularEtapa(sol.empresa_id)

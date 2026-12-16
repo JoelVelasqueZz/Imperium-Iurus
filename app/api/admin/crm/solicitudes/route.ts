@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi, puedeFiltrarPorTitular, puedeMarcarReserva, tieneVistaReducida } from '@/lib/crm/permisos'
+import { autorizarApi, perderiaCasoAlReservar, puedeFiltrarPorTitular, puedeMarcarReserva, tieneVistaReducida } from '@/lib/crm/permisos'
 import { idsDeUltimoTitular, TOPE_IDS_FILTRO_TITULAR } from '@/lib/crm/titulares'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { queryComoObjeto, solicitudCrearSchema, solicitudesQuerySchema } from '@/lib/crm/schemas'
@@ -190,7 +190,9 @@ export async function POST(request: NextRequest) {
     // R-16: urgencia crítica → aviso inmediato, sin esperar la calificación.
     if (sol.urgencia === 'critica') await avisarSolicitudCritica({ id: sol.id, codigo: sol.codigo, reservada: sol.reserva_reforzada })
 
-    return NextResponse.json({ solicitud: sol }, { status: 201 })
+    const pierdeAcceso = sol.reserva_reforzada && await perderiaCasoAlReservar(a.personal, null)
+
+    return NextResponse.json({ solicitud: sol, pierde_acceso: pierdeAcceso }, { status: 201 })
   } catch (e) {
     return respuestaExcepcion('admin/crm/solicitudes POST', e)
   }
