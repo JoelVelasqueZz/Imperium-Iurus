@@ -407,3 +407,20 @@ Nunca salen: descripción, objetivo del cliente, notas, notas jurídicas, expedi
 - [ ] Expediente: vacío, lectura y edición; guardar muestra la lectura con «Actualizado el … por …»; sin corrimiento horizontal al editar.
 - [ ] Quien no edita el expediente no ve botones.
 - [ ] Equipo, Citas e Historial: tarjetas, acción principal arriba a la derecha y las mismas acciones de antes por rol.
+
+## Rediseño del Tablero
+
+- [ ] 1280×800 como Dirección: cabecera, franja y toda la fila principal (tareas con su pie, Primer contacto y Carga por persona) se ven sin desplazar.
+- [ ] Cambiar entre Todas, Vencidas y Asignadas a mí no mueve nada (alto fijo de 5 filas de 72 px) y las dos columnas terminan a la misma altura.
+- [ ] Vencidas mayor que 0: cifra roja con punto rojo; con 0, cifra normal. Cada columna de la franja es un enlace con foco visible.
+- [ ] «Ver las N tareas» y «Ir a Tareas» abren la lista con las mismas tareas que el filtro activo (las vencidas están dentro de «Pendientes»).
+- [ ] «Completar» abre su panel dentro de la lista y, al completar, la lista se actualiza.
+- [ ] «Ver todo el personal» solo aparece para Dirección y Coordinación; el abogado ve «Mi carga» sin ese enlace.
+- [ ] Vista ejecutiva: materias con nombre completo, «Otras materias» se abren con los códigos de caso; dona de 160 px con cantidad y porcentaje.
+- [ ] 1024 px sin desbordes; bajo 1024 px todo pasa a una columna.
+- [ ] Asistencia y externo ven solo la franja y las tareas; el abogado ve además Primer contacto, Mi carga y Casos por fase.
+
+- [ ] Entre 768 y 1199 px: Tareas y plazos a todo el ancho, y debajo Primer contacto y Carga por persona lado a lado con la misma altura; la lista conserva sus 5 filas de 72 px.
+- [ ] La etiqueta «Plazo jurídico» o «Plazo jurídico verificado» va bajo la fecha del plazo, sin cortarse; la línea del caso muestra código y «a cargo de» completos.
+- [ ] Bajo 768 px todo en una columna, sin desborde.
+- [ ] Filtro sin tareas (p. ej. Vencidas en 0): estado vacío centrado con ícono verde, título y texto según la vista, mismo alto de tarjeta que con 5 tareas; el pie muestra «Mostrando 0 de 0» e «Ir a Tareas →». Con 1 a 4 tareas siguen las filas y «No hay más tareas en esta vista.».
