@@ -5,13 +5,15 @@ function esc(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-// Copiada de app/api/appointments/route.ts (líneas 90 a 96)
+// La columna `hora` de citas es de tipo time: Supabase la devuelve como "10:30:00".
+// Se muestran solo horas y minutos, venga como "10:30" o como "10:30:00".
+// El día de la semana se calcula en UTC para que no dependa de la zona horaria del servidor.
 function fmtFecha(fecha: string, hora: string): string {
-  const [y, mo, d] = fecha.split('-')
-  const date = new Date(`${fecha}T${hora}:00`)
+  const [y, mo, d] = fecha.split('-').map(Number)
   const diasSemana = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
   const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
-  return `${diasSemana[date.getDay()]}, ${d} de ${meses[Number(mo) - 1]} de ${y} a las ${hora}`
+  const diaSemana = diasSemana[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]
+  return `${diaSemana}, ${d} de ${meses[mo - 1]} de ${y} a las ${hora.slice(0, 5)}`
 }
 
 export function asuntoRecordatorio(): string {
