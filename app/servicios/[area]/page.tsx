@@ -14,7 +14,7 @@ type Props = { params: Promise<{ area: string }> }
 function descripcionDeArea(area: AreaConServicios) {
   const base = `${area.nombre}.`
   const cierre = ' Asesoría y defensa jurídica en Ecuador con Imperium Iuris.'
-  const nombres = area.servicios.map((s) => s.nombre.toLowerCase())
+  const nombres = area.servicios.map((s) => s.nombre.charAt(0).toLowerCase() + s.nombre.slice(1))
 
   // Se agregan servicios mientras quepa en ~155 caracteres
   let texto = base
