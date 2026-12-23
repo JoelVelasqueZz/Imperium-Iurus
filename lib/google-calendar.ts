@@ -1,6 +1,16 @@
 // Conexión con Google Calendar usando OAuth (T08).
 // Las claves salen de .env.local; nunca se escriben en el código.
 
+/** Sin ID configurado se falla: no se usa el calendario principal de la cuenta por defecto. */
+function calendarioId(): string {
+  const id = process.env.GOOGLE_CALENDAR_ID?.trim()
+  if (!id) {
+    console.error('[google-calendar] Falta GOOGLE_CALENDAR_ID en .env.local')
+    throw new Error('Google Calendar no está configurado')
+  }
+  return id
+}
+
 let tokenGuardado: { valor: string; venceEn: number } | null = null
 
 /** Devuelve un access token válido (dura 1 hora). Lo usan la T09 y la T10. */
@@ -35,8 +45,8 @@ type EventoGoogle = { id: string; summary?: string; start: { dateTime?: string; 
 
 /** Lista los próximos eventos del calendario de pruebas (criterio de la T08). */
 export async function listarProximosEventos(cantidad = 5) {
+  const calendarId = encodeURIComponent(calendarioId())
   const token = await obtenerTokenGoogle()
-  const calendarId = encodeURIComponent(process.env.GOOGLE_CALENDAR_ID ?? 'primary')
   const params = new URLSearchParams({
     maxResults: String(cantidad),
     singleEvents: 'true',

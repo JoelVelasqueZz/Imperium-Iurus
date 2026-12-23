@@ -236,6 +236,7 @@ Para el calendario real se necesitará otra configuración (cuenta del abogado y
 | `redirect_uri_mismatch` | La URI del cliente no es exactamente la del Playground | Corregir en el Paso 5 |
 | `access_denied` / "la app no está disponible" | La cuenta no está en Usuarios de prueba | Paso 4, punto 5 |
 | 403 "insufficient permissions" / "API has not been used" | API no habilitada o faltan scopes | Pasos 3 y 4; luego repetir el Paso 6 |
+| "Google Calendar no está configurado" | Falta `GOOGLE_CALENDAR_ID` o está vacía | Agregarla en `.env.local` (Paso 2) y reiniciar `npm run dev` |
 | 404 al listar | `GOOGLE_CALENDAR_ID` incorrecto o calendario de otra cuenta | Revisar el ID del Paso 2 |
 | La ruta responde 404 en `npm run dev` | Falta el archivo `app/api/dev/google-eventos/route.ts` o está mal ubicado | Revisar el nombre y la ruta de carpetas |
 | Nada cambia tras editar `.env.local` | El servidor no se reinició | Reiniciar `npm run dev` |
