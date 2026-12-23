@@ -70,7 +70,7 @@ Se creó una cuenta de Google nueva, usada solo para esta configuración. Convie
 
 1. Entrar a `console.cloud.google.com` con la cuenta de pruebas y aceptar los términos. No se necesita tarjeta de crédito: la Calendar API es gratuita.
 
-![Términos de Google Cloud](attachments/t08-06-cloud-terminos-1.png)
+![Términos de Google Cloud (correo tapado)](attachments/t08-06-cloud-terminos-1.png)
 ![Consola de Google Cloud](attachments/t08-07-cloud-terminos-2.png)
 
 2. Selector de proyectos (arriba, junto al logo) → **Proyecto nuevo**. Nombre: `imperium-iuris-dev` → **Crear**. Comprobar que quede seleccionado en el mismo selector.
@@ -95,18 +95,18 @@ Es la pantalla que ve una persona cuando una aplicación le pide permiso. Google
 
 2. **Información de la app:** nombre `Imperium Iuris DEV`; correo de asistencia: la cuenta de pruebas → **Siguiente**.
 
-![Información de la app](attachments/t08-15-app-info.png)
+![Información de la app (correo tapado)](attachments/t08-15-app-info.png)
 
 3. **Público:** **Externo** → **Siguiente**.
 4. **Información de contacto:** la cuenta de pruebas → **Siguiente**. Aceptar la política → **Crear**.
 
-![Público externo](attachments/t08-16-publico-externo.png)
-![Contacto y creación](attachments/t08-17-contacto-crear.png)
+![Información de contacto (correo tapado)](attachments/t08-16-publico-externo.png)
+![Aceptar la política y crear](attachments/t08-17-contacto-crear.png)
 
 5. Menú izquierdo → **Público → Usuarios de prueba → Agregar usuarios** → la cuenta de pruebas → **Guardar**. Si la cuenta no está en esta lista, Google no la deja autorizar la app. En esa misma página el estado de publicación debe quedar en **Prueba (Testing)**; no se pulsa **Publicar app**.
 
 ![Agregar usuario de prueba](attachments/t08-18-usuarios-prueba-1.png)
-![Usuario de prueba agregado y estado Testing](attachments/t08-19-usuarios-prueba-2.png)
+![Escribir la cuenta de pruebas y guardar (correo tapado)](attachments/t08-19-usuarios-prueba-2.png)
 
 6. **Acceso a los datos → Agregar o quitar permisos**. En **Agregar permisos manualmente**, pegar los dos scopes (uno por línea) → **Agregar a la tabla → Actualizar → Guardar**.
 
@@ -115,8 +115,8 @@ https://www.googleapis.com/auth/calendar.events
 https://www.googleapis.com/auth/calendar.events.freebusy
 ```
 
-![Agregar scopes manualmente](attachments/t08-20-scopes-1.png)
-![Scopes guardados](attachments/t08-21-scopes-2.png)
+![Botón Agregar o quitar permisos](attachments/t08-20-scopes-1.png)
+![Pegar los dos scopes antes de agregarlos a la tabla](attachments/t08-21-scopes-2.png)
 
 ## Paso 5: cliente OAuth
 
