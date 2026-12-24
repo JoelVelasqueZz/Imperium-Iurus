@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { FileSpreadsheet, FileText } from 'lucide-react'
-import AvisoFlotante, { type Aviso } from '@/components/crm/AvisoFlotante'
+import { ChevronDown, FileSpreadsheet, FileText } from 'lucide-react'
+import { useAviso } from '@/components/crm/AvisosProvider'
+import { BOTON_SECUNDARIO } from '@/components/crm/estilos'
 
 export type OpcionExportar = {
   clave: string
@@ -14,7 +15,7 @@ export type OpcionExportar = {
 }
 
 const CLASE_OPCION =
-  'flex h-10 w-full items-center gap-3 rounded-md px-[14px] text-left text-[#E6EAF2] outline-none transition-colors hover:bg-[#16233D] focus-visible:bg-[#16233D] focus-visible:ring-2 focus-visible:ring-[#D4B25F]'
+  'flex h-10 w-full items-center gap-3 rounded-md px-[14px] text-left text-[color:var(--crm-texto-menu)] outline-none transition-colors hover:bg-[var(--crm-activo)] focus-visible:bg-[var(--crm-activo)] focus-visible:ring-2 focus-visible:ring-gold'
 
 // Mismos iconos de lucide-react que el menú lateral (CrmNav). Toman el color del texto de la opción
 // (currentColor), así que si el texto cambia en hover o foco, el icono cambia igual.
@@ -35,8 +36,7 @@ const FORMATO = {
 export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] }) {
   const [abierto, setAbierto] = useState(false)
   const [descargando, setDescargando] = useState(false)
-  const [aviso, setAviso] = useState<Aviso | null>(null)
-  const avisar = (tipo: Aviso['tipo'], texto: string) => setAviso({ id: Date.now(), tipo, texto })
+  const avisar = useAviso()
   const raiz = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -69,7 +69,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
       const res = await fetch(o.href, { cache: 'no-store' })
       if (!res.ok) {
         const cuerpo = await res.json().catch(() => ({}))
-        avisar('error', typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo exportar. Inténtalo de nuevo.')
+        avisar.error(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo exportar. Inténtalo de nuevo.')
         return
       }
       const nombre = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'exportacion.xlsx'
@@ -81,9 +81,9 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
       enlace.click()
       enlace.remove()
       URL.revokeObjectURL(url)
-      avisar('exito', 'Exportación lista. Quedó registrada en el Historial.')
+      avisar.exito('Exportación lista. Quedó registrada en el Historial.')
     } catch {
-      avisar('error', 'No se pudo conectar. Inténtalo de nuevo.')
+      avisar.error('No se pudo conectar. Inténtalo de nuevo.')
     } finally {
       setDescargando(false)
       boton.current?.focus()
@@ -96,7 +96,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
       <>
         <Icono size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         <span aria-hidden="true" className="min-w-0 flex-1 truncate font-montserrat text-[14px]">{o.titulo}</span>
-        <span aria-hidden="true" className="shrink-0 font-montserrat text-[12px] text-[#9AA6BC]">{texto}</span>
+        <span aria-hidden="true" className="shrink-0 font-montserrat text-[12px] text-[color:var(--crm-texto-sec)]">{texto}</span>
       </>
     )
   }
@@ -114,10 +114,10 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
           disabled={descargando}
           onClick={() => setAbierto((v) => !v)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown' && !abierto) { e.preventDefault(); setAbierto(true) } }}
-          className="focus-gold inline-flex items-center gap-2 border border-gold px-5 py-2 font-montserrat text-[10px] font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary disabled:opacity-60"
+          className={BOTON_SECUNDARIO}
         >
           {descargando ? 'Exportando…' : 'Exportar'}
-          <span aria-hidden="true" className="text-[9px]">▼</span>
+          <ChevronDown size={14} aria-hidden="true" />
         </button>
         {abierto && (
           <div
@@ -127,7 +127,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
             aria-label="Exportar"
             aria-describedby={`${id}-pie`}
             onKeyDown={teclas}
-            className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[#33425F] bg-[#111C31] p-1.5 shadow-xl"
+            className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie)] p-1.5 shadow-xl"
           >
             {opciones.map((o) =>
               o.formato === 'pdf' ? (
@@ -140,15 +140,14 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
                 </button>
               ),
             )}
-            <div role="separator" className="-mx-1.5 mt-1.5 border-t border-[#1B2740]" />
+            <div role="separator" className="-mx-1.5 mt-1.5 border-t border-[color:var(--crm-borde)]" />
             {/* Nota: se lee como descripción del menú (aria-describedby), no como opción. */}
-            <p id={`${id}-pie`} aria-hidden="true" className="select-none px-[14px] pb-1 pt-2 font-montserrat text-[12px] text-[#9AA6BC]">
+            <p id={`${id}-pie`} aria-hidden="true" className="select-none px-[14px] pb-1 pt-2 font-montserrat text-[12px] text-[color:var(--crm-texto-sec)]">
               Con el período y filtros actuales
             </p>
           </div>
         )}
       </div>
-      <AvisoFlotante aviso={aviso} onCerrar={() => setAviso(null)} />
     </>
   )
 }

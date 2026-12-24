@@ -1,39 +1,43 @@
 import Link from 'next/link'
 import type { ClaveFase, ResumenFase } from '@/lib/crm/tablero-vista'
+import { TITULO_SECCION } from '@/components/crm/estilos'
 
 // Piezas de presentación del tablero (/admin/crm). Reciben datos ya calculados; no consultan nada.
 
-export const TARJETA = 'rounded-[14px] bg-white/[0.04]'
-export const TITULO_SECCION = 'font-cinzel text-lg font-semibold text-gold'
-const ROJO = 'text-[#FF8A7A]'
+/** Tarjeta de superficie con borde de 1 px. El relleno lo pone cada sección (18 a 24 px). */
+export const TARJETA = 'rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]'
+export { TITULO_SECCION }
+const ROJO = 'text-[color:var(--crm-peligro)]'
+const SECUNDARIO = 'text-[color:var(--crm-texto-sec)]'
 
-// ─── Indicadores ────────────────────────────────────────────────────────────
+// ─── Franja de cifras ───────────────────────────────────────────────────────
 
-export type DatoIndicador = { clave: string; nombre: string; valor: number; href?: string; alerta?: boolean }
+export type DatoIndicador = { clave: string; nombre: string; valor: number; href?: string; alerta?: boolean; destino?: string }
 
-// Columnas fijas por ancho para que nunca quede una tarjeta sola: 5 tarjetas → 2 / 3 + 2 / 5; 4 → 2 + 2 / 4.
-const COLUMNAS_INDICADORES: Record<number, string> = {
-  5: 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5',
-  4: 'grid-cols-2 xl:grid-cols-4',
-}
-
-/** `columnas` sustituye la cuadrícula por defecto (la vista ejecutiva usa 2x2 bajo 768 px y 4 en fila desde ahí). */
-export function Indicadores({ datos, columnas }: { datos: DatoIndicador[]; columnas?: string }) {
+/** Una sola tarjeta con una columna por cifra; cada columna es el enlace de siempre. Con menos cifras, se reparten el ancho. */
+export function Indicadores({ datos }: { datos: DatoIndicador[] }) {
   return (
-    <section aria-label="Indicadores" className={`grid gap-3 ${columnas ?? COLUMNAS_INDICADORES[datos.length] ?? 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5'}`}>
+    <section
+      aria-label="Indicadores"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-borde)] md:auto-cols-fr md:grid-flow-col md:grid-cols-none"
+    >
       {datos.map((d, i) => {
-        const alerta = d.alerta && d.valor > 0
+        const alerta = !!d.alerta && d.valor > 0
         const contenido = (
           <>
-            <span className={`block break-words font-montserrat text-xs ${alerta ? ROJO : 'text-text-muted'}`}>{d.nombre}</span>
-            <span className={`mt-2 block font-cinzel text-4xl font-bold tabular-nums ${alerta ? ROJO : 'text-text-light'}`}>{d.valor}</span>
+            <span className="flex items-center gap-2 font-montserrat text-[13px] text-[color:var(--crm-texto-2)]">
+              {alerta && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--crm-peligro)]" />}
+              <span className="min-w-0 break-words">{d.nombre}</span>
+            </span>
+            <span className={`mt-1 block font-montserrat text-[28px] font-semibold leading-tight tabular-nums ${alerta ? ROJO : 'text-[color:var(--crm-texto)]'}`}>{d.valor}</span>
+            {d.destino && <span className={`mt-0.5 block font-montserrat text-xs ${SECUNDARIO}`}>{d.destino} →</span>}
           </>
         )
-        // Con un número impar de tarjetas, la última ocupa las dos columnas del móvil (no queda sola).
+        // Con un número impar de cifras, la última ocupa las dos columnas del móvil.
         const ancha = datos.length % 2 === 1 && i === datos.length - 1 ? 'col-span-2 md:col-span-1' : ''
-        const clase = `block min-w-0 rounded-[14px] px-4 py-4 sm:px-5 ${ancha} ${alerta ? 'bg-[#2A1518]' : 'bg-white/[0.04]'}`
+        const clase = `block min-w-0 bg-[var(--crm-superficie)] px-5 py-3 ${ancha}`
         return d.href ? (
-          <Link key={d.clave} href={d.href} className={`${clase} focus-gold transition-colors hover:bg-white/[0.07]`}>{contenido}</Link>
+          <Link key={d.clave} href={d.href} className={`${clase} focus-gold transition-colors hover:bg-[var(--crm-activo)] focus-visible:ring-inset focus-visible:ring-offset-0`}>{contenido}</Link>
         ) : (
           <div key={d.clave} className={clase}>{contenido}</div>
         )
@@ -45,9 +49,9 @@ export function Indicadores({ datos, columnas }: { datos: DatoIndicador[]; colum
 // ─── Casos por fase ─────────────────────────────────────────────────────────
 
 const COLOR_FASE: Record<ClaveFase, string> = {
-  captacion: 'bg-[#5B8DEF]',
+  captacion: 'bg-[var(--crm-info)]',
   negociacion: 'bg-gold',
-  ejecucion: 'bg-[#3FB68B]',
+  ejecucion: 'bg-[var(--crm-exito)]',
   terminados: 'bg-text-muted/60',
 }
 
@@ -58,12 +62,12 @@ export function CasosPorFase({ total, totalTexto, fases, etiquetaBarra }: {
     <section aria-labelledby="titulo-fases" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="titulo-fases" className={TITULO_SECCION}>Casos por fase</h2>
-        <p className="font-montserrat text-sm text-text-muted">{totalTexto}</p>
+        <p className={`font-montserrat text-sm ${SECUNDARIO}`}>{totalTexto}</p>
       </div>
 
       <div role="img" aria-label={etiquetaBarra} className="mt-4 flex h-2.5 gap-1">
         {total === 0
-          ? <div className="h-full w-full rounded-full bg-white/[0.08]" />
+          ? <div className="h-full w-full rounded-full bg-[var(--crm-borde)]" />
           : fases.filter((f) => f.total > 0).map((f) => (
             <div key={f.clave} className={`h-full rounded-full ${COLOR_FASE[f.clave]}`} style={{ flexGrow: f.total, flexBasis: 0 }} />
           ))}
@@ -72,7 +76,7 @@ export function CasosPorFase({ total, totalTexto, fases, etiquetaBarra }: {
       <div className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {fases.map((f) => (
           <div key={f.clave} className="min-w-0">
-            <p className="flex items-baseline justify-between gap-2 font-montserrat text-sm font-semibold text-text-light">
+            <p className="flex items-baseline justify-between gap-2 font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">
               <span className="flex min-w-0 items-center gap-2 break-words">
                 <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm ${COLOR_FASE[f.clave]}`} />
                 {f.nombre}
@@ -82,13 +86,13 @@ export function CasosPorFase({ total, totalTexto, fases, etiquetaBarra }: {
             <ul className="mt-2 space-y-1">
               {f.conCasos.map((e) => (
                 <li key={e.estado}>
-                  <Link href={`/admin/crm/solicitudes?estado=${e.estado}`} className="focus-gold flex items-baseline justify-between gap-2 py-1 font-montserrat text-xs text-text-light/90 hover:text-gold">
+                  <Link href={`/admin/crm/solicitudes?estado=${e.estado}`} className="focus-gold flex items-baseline justify-between gap-2 py-1 font-montserrat text-xs text-[color:var(--crm-texto-2)] hover:text-gold">
                     <span className="min-w-0 break-words">{e.nombre}</span>
                     <span className="tabular-nums">{e.total}</span>
                   </Link>
                 </li>
               ))}
-              {f.enCero && <li className="break-words py-1 font-montserrat text-xs text-text-muted">{f.enCero}</li>}
+              {f.enCero && <li className={`break-words py-1 font-montserrat text-xs ${SECUNDARIO}`}>{f.enCero}</li>}
             </ul>
           </div>
         ))}
@@ -101,32 +105,21 @@ export function CasosPorFase({ total, totalTexto, fases, etiquetaBarra }: {
 
 export function PrimerContacto({ sinResponder, fueraDePlazo, nota }: { sinResponder: string; fueraDePlazo: number; nota: string }) {
   const alDia = sinResponder === '0' && fueraDePlazo === 0
+  const caja = 'rounded-[10px] bg-[var(--crm-superficie-hundida)] px-4 py-3'
   return (
-    <section aria-labelledby="titulo-contacto" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
+    <section aria-labelledby="titulo-contacto" className={`${TARJETA} min-w-0 px-5 py-4`}>
       <h2 id="titulo-contacto" className={TITULO_SECCION} title={nota}>Primer contacto</h2>
-      {alDia ? (
-        <div className="mt-4 flex items-center gap-4">
-          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-            <circle cx="24" cy="24" r="22" fill="#3FB68B" fillOpacity="0.18" stroke="#3FB68B" strokeWidth="2" />
-            <path d="M15 24.5l6 6 12-13" fill="none" stroke="#8FDDBE" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <div>
-            <p className="font-montserrat text-base font-semibold text-[#8FDDBE]">Al día</p>
-            <p className="mt-0.5 font-montserrat text-xs text-text-muted">Ninguna solicitud sin responder ni fuera de plazo.</p>
-          </div>
+      <dl className="mt-3 grid grid-cols-2 gap-3" title={nota}>
+        <div className={caja}>
+          <dt className={`font-montserrat text-[13px] ${SECUNDARIO}`}>Sin contactar</dt>
+          <dd className="mt-1 font-montserrat text-[28px] font-semibold leading-tight tabular-nums text-[color:var(--crm-texto)]">{sinResponder}</dd>
         </div>
-      ) : (
-        <dl className="mt-4 grid grid-cols-2 gap-4" title={nota}>
-          <div>
-            <dt className="font-montserrat text-xs text-text-muted">Sin responder</dt>
-            <dd className="mt-1 font-cinzel text-3xl font-bold tabular-nums text-text-light">{sinResponder}</dd>
-          </div>
-          <div>
-            <dt className={`font-montserrat text-xs ${fueraDePlazo > 0 ? ROJO : 'text-text-muted'}`}>Fuera de plazo</dt>
-            <dd className={`mt-1 font-cinzel text-3xl font-bold tabular-nums ${fueraDePlazo > 0 ? ROJO : 'text-text-light'}`}>{fueraDePlazo}</dd>
-          </div>
-        </dl>
-      )}
+        <div className={caja}>
+          <dt className={`font-montserrat text-[13px] ${fueraDePlazo > 0 ? ROJO : SECUNDARIO}`}>Fuera de plazo</dt>
+          <dd className={`mt-1 font-montserrat text-[28px] font-semibold leading-tight tabular-nums ${fueraDePlazo > 0 ? ROJO : 'text-[color:var(--crm-texto)]'}`}>{fueraDePlazo}</dd>
+        </div>
+      </dl>
+      {alDia && <p className="mt-2.5 font-montserrat text-[13px] font-semibold text-[color:var(--crm-exito-texto)]">Al día: ninguna solicitud sin contactar ni fuera de plazo.</p>}
     </section>
   )
 }
@@ -136,45 +129,58 @@ export function PrimerContacto({ sinResponder, fueraDePlazo, nota }: { sinRespon
 export type FilaCargaVista = {
   id: string
   nombre: string
+  /** Enlace a su ficha de rendimiento (solo Dirección); sin él, texto. */
+  href?: string
   casos: number
   capacidad: number | null
   tareasVencidas: number
   pct: number
   enLimite: boolean
+  /** Titular, apoyo o con capacidad definida: muestra número de casos y barra. */
+  llevaCasos: boolean
 }
 
-export function CargaPersonas({ titulo, filas }: { titulo: string; filas: FilaCargaVista[] }) {
+const MAX_PERSONAS = 5
+
+/** Hasta 5 personas; el resto está en la página de Personal (`hrefTodo`, solo si el rol puede abrirla). */
+export function CargaPersonas({ titulo, filas, hrefTodo }: { titulo: string; filas: FilaCargaVista[]; hrefTodo?: string }) {
   return (
-    <section aria-labelledby="titulo-carga" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
+    <section aria-labelledby="titulo-carga" className={`${TARJETA} flex min-w-0 flex-1 flex-col px-5 py-4`}>
       <h2 id="titulo-carga" className={TITULO_SECCION}>{titulo}</h2>
       {filas.length === 0 ? (
-        <p className="mt-4 font-montserrat text-sm text-text-muted">Todavía no hay casos asignados como titular.</p>
+        <p className={`mt-3 font-montserrat text-sm ${SECUNDARIO}`}>Todavía no hay casos asignados como titular.</p>
       ) : (
-        <ul className="mt-4 space-y-4">
-          {filas.map((f) => {
-            const avisos = [
-              ...(f.enLimite ? ['En su límite'] : []),
-              ...(f.tareasVencidas > 0 ? [`${f.tareasVencidas} ${f.tareasVencidas === 1 ? 'tarea vencida' : 'tareas vencidas'}`] : []),
-            ]
+        <ul className="mt-3 space-y-3">
+          {filas.slice(0, MAX_PERSONAS).map((f) => {
             const casos = `${f.casos} ${f.casos === 1 ? 'caso' : 'casos'}`
             return (
               <li key={f.id}>
-                <p className="flex items-baseline justify-between gap-3 font-montserrat text-sm">
-                  <span className="min-w-0 break-words font-semibold text-text-light">{f.nombre}</span>
-                  <span className={`shrink-0 tabular-nums ${f.enLimite ? ROJO : 'text-text-light/90'}`}>{casos}</span>
+                <p className="flex items-baseline gap-2 font-montserrat text-sm">
+                  <span className="min-w-0 truncate font-semibold text-[color:var(--crm-texto)]" title={f.nombre}>
+                    {f.href ? <Link href={f.href} className="focus-gold hover:text-gold hover:underline">{f.nombre}</Link> : f.nombre}
+                  </span>
+                  {f.tareasVencidas > 0 && (
+                    <span className={`shrink-0 text-xs ${ROJO}`}>• {f.tareasVencidas} {f.tareasVencidas === 1 ? 'vencida' : 'vencidas'}</span>
+                  )}
+                  {f.enLimite && <span className={`shrink-0 text-xs ${ROJO}`}>En su límite</span>}
+                  {f.llevaCasos && <span className={`ml-auto shrink-0 text-[13px] tabular-nums ${f.enLimite ? ROJO : 'text-[color:var(--crm-texto-2)]'}`}>{casos}</span>}
                 </p>
-                {avisos.length > 0 && <p className={`mt-0.5 font-montserrat text-xs ${ROJO}`}>{avisos.join(', ')}</p>}
-                <div
+                {f.llevaCasos && <div
                   role="img"
                   aria-label={f.capacidad !== null ? `Carga de ${f.nombre}: ${f.casos} de ${f.capacidad} casos` : `Carga de ${f.nombre}: ${casos}`}
-                  className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08]"
+                  className="mt-1.5 h-1 w-full rounded-full bg-[var(--crm-borde)]"
                 >
-                  <div className={`h-full rounded-full ${f.enLimite ? 'bg-[#FF8A7A]' : 'bg-gold'}`} style={{ width: `${f.pct}%` }} />
-                </div>
+                  <div className={`h-full rounded-full ${f.enLimite ? 'bg-[var(--crm-peligro)]' : 'bg-gold'}`} style={{ width: `${f.pct}%` }} />
+                </div>}
               </li>
             )
           })}
         </ul>
+      )}
+      {hrefTodo && (
+        <p className="mt-auto border-t border-[color:var(--crm-borde)] pt-3">
+          <Link href={hrefTodo} className="focus-gold font-montserrat text-[13px] font-semibold text-gold hover:underline">Ver todo el personal →</Link>
+        </p>
       )}
     </section>
   )

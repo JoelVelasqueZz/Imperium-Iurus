@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
-import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_BARRA, BOTON_CABECERA, BOTON_CABECERA_PRINCIPAL, CLASE_ETIQUETA, CLASE_INPUT, TARJETA_EJECUTIVA, TITULO_SECCION } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type MiembroVista = {
   id: string
@@ -59,7 +60,7 @@ export default function EquipoPanel(p: Props) {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   // Campos de los paneles
   const [resultado, setResultado] = useState('sin_conflicto')
@@ -77,7 +78,7 @@ export default function EquipoPanel(p: Props) {
     // R-26: si la pantalla ya sabe que la persona está en su límite, el motivo se pide desde el principio.
     const enSuLimite = nuevo?.tipo === 'aprobar' && nuevo.miembro.capacidad !== null && nuevo.miembro.carga !== null
       && nuevo.miembro.carga >= nuevo.miembro.capacidad
-    setMensaje(null); setError(null); setCampos({}); setPideCapacidad(enSuLimite); setMotivoCapacidad('')
+    setError(null); setCampos({}); setPideCapacidad(enSuLimite); setMotivoCapacidad('')
     setMotivo(''); setDetalle(''); setNuevoId(nuevo?.tipo === 'reasignar' ? (nuevo.nuevo?.personal_id ?? '') : '')
     setMotivoReasignacion(''); setEntrega(false)
     setPanel(nuevo)
@@ -117,7 +118,7 @@ export default function EquipoPanel(p: Props) {
         if (res.status === 409) router.refresh()
         return
       }
-      setMensaje(texto); cerrar(); router.refresh()
+      avisar.exito(texto); cerrar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
@@ -138,72 +139,39 @@ export default function EquipoPanel(p: Props) {
   )
   const extraCapacidad = pideCapacidad ? { supera_capacidad: true, motivo_capacidad: motivoCapacidad } : {}
 
+  // Los tres pasos solo se explican mientras el caso no tiene titular confirmado.
+  const conflictoPendiente = p.conflicto.valor !== 'sin_conflicto' && p.conflicto.valor !== 'con_conflicto'
+  const conTitularActivo = p.miembros.some((m) => m.rol === 'titular' && m.estado === 'activo')
   const hayRetiro = (m: MiembroVista) => p.puedeFinalizar && !p.soloLectura && ESTADOS_ABIERTOS.has(m.estado) && (m.rol !== 'titular' || m.estado === 'propuesto')
 
   return (
     <div className="space-y-5">
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
       {p.soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
 
-      {/* Pasos de la asignación */}
-      <section aria-labelledby="eq-pasos" className="border border-border bg-card-bg px-5 py-4">
-        <h2 id="eq-pasos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Asignación en tres pasos</h2>
-        <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
-          <li><span className="text-gold">1.</span> Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
-          <li><span className="text-gold">2.</span> Dirección acepta el encargo y aprueba al equipo propuesto.</li>
-          <li><span className="text-gold">3.</span> La persona asignada confirma desde «Mis asignaciones»; el titular lleva el caso a «En curso».</li>
-        </ol>
-        {!p.soloLectura && (
-          <div className="mt-4 flex flex-wrap gap-3">
-            {p.puedeConflicto && <button type="button" onClick={() => abrir({ tipo: 'conflicto' })} className={BOTON_BARRA}>Registrar revisión de conflictos</button>}
-            {p.puedeProponer && p.admiteEquipo && (
-              <Link href={`/admin/crm/solicitudes/${p.solicitudId}/equipo/proponer`} className={BOTON_BARRA}>Proponer equipo</Link>
-            )}
-            {p.puedeReasignar && p.admiteReasignar && <button type="button" onClick={() => abrir({ tipo: 'reasignar' })} className={BOTON_BARRA}>Reasignar titular</button>}
-          </div>
-        )}
-        {p.puedeProponer && !p.admiteEquipo && !p.soloLectura && (
-          <p className="mt-3 font-montserrat text-[11px] text-text-muted">El equipo se propone cuando Dirección acepta el encargo.</p>
-        )}
-      </section>
-
-      {panel?.tipo === 'conflicto' && (
-        <PanelAccion
-          titulo="Revisión de conflictos de interés" delicada guardando={guardando} error={error}
-          resumen="Con «Con conflicto» el caso solo podrá descartarse. Con «Sin conflicto» podrá aceptarse y asignarse."
-          onGuardar={() => enviar(`/api/admin/crm/solicitudes/${p.solicitudId}/conflicto`, { resultado, detalle }, 'Revisión de conflictos registrada.')}
-          onCancelar={cerrar}
-        >
-          <div>
-            <label htmlFor="eq-resultado" className={CLASE_ETIQUETA}>Resultado</label>
-            <select id="eq-resultado" value={resultado} onChange={(e) => setResultado(e.target.value)} className={CLASE_INPUT}>
-              <option value="sin_conflicto">Sin conflicto</option>
-              <option value="con_conflicto">Con conflicto</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="eq-detalle" className={CLASE_ETIQUETA}>Detalle de la revisión</label>
-            <textarea id="eq-detalle" rows={3} maxLength={2000} value={detalle} onChange={(e) => setDetalle(e.target.value)} className={CLASE_INPUT}
-              aria-invalid={campos.detalle ? true : undefined} />
-            {campos.detalle && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.detalle}</p>}
-          </div>
-        </PanelAccion>
-      )}
-
-      {/* Equipo */}
-      <section aria-labelledby="eq-equipo">
-        <h2 id="eq-equipo" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Equipo del caso</h2>
+      <section aria-labelledby="eq-equipo" className={TARJETA_EJECUTIVA}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="eq-equipo" className={TITULO_SECCION}>Equipo del caso</h2>
+          {!p.soloLectura && (
+            <div className="flex flex-wrap justify-end gap-2.5">
+              {p.puedeReasignar && p.admiteReasignar && <button type="button" onClick={() => abrir({ tipo: 'reasignar' })} className={BOTON_CABECERA}>Reasignar titular</button>}
+              {p.puedeConflicto && <button type="button" onClick={() => abrir({ tipo: 'conflicto' })} className={conflictoPendiente ? BOTON_CABECERA_PRINCIPAL : BOTON_CABECERA}>Registrar revisión de conflictos</button>}
+              {p.puedeProponer && p.admiteEquipo && (
+                <Link href={`/admin/crm/solicitudes/${p.solicitudId}/equipo/proponer`} className={p.puedeConflicto && conflictoPendiente ? BOTON_CABECERA : BOTON_CABECERA_PRINCIPAL}>Proponer equipo</Link>
+              )}
+            </div>
+          )}
+        </div>
         {p.miembros.length === 0 ? (
-          <p className="mt-3 font-montserrat text-xs text-text-muted">
+          <p className="mt-3 font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">
             Todavía no hay nadie propuesto. {p.puedeProponer ? 'Cuando el encargo esté aceptado, usa «Proponer equipo».' : 'Coordinación o Dirección proponen el equipo.'}
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+          <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
             {p.miembros.map((m) => {
               const enLimite = m.capacidad !== null && m.carga !== null && m.carga >= m.capacidad
               const abierto = ESTADOS_ABIERTOS.has(m.estado)
               return (
-                <li key={m.id} className={`px-5 py-3 font-montserrat text-xs ${abierto ? '' : 'opacity-60'}`}>
+                <li key={m.id} className={`py-3 font-montserrat text-xs ${abierto ? '' : 'opacity-60'}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm text-text-light">{m.nombre} <span className="text-text-muted">({m.rol_etiqueta})</span></p>
@@ -232,6 +200,48 @@ export default function EquipoPanel(p: Props) {
           </ul>
         )}
       </section>
+
+      {/* Pasos de la asignación */}
+      <section aria-labelledby="eq-pasos" className={TARJETA_EJECUTIVA}>
+        {conTitularActivo ? (
+          <h2 id="eq-pasos" className="font-montserrat text-xs font-normal text-text-muted">
+            Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>
+          </h2>
+        ) : (
+          <h2 id="eq-pasos" className={TITULO_SECCION}>Asignación en tres pasos</h2>
+        )}
+        {!conTitularActivo && <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
+          <li><span className="text-gold">1.</span> Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
+          <li><span className="text-gold">2.</span> Dirección acepta el encargo y aprueba al equipo propuesto.</li>
+          <li><span className="text-gold">3.</span> La persona asignada confirma desde «Mis asignaciones»; el titular lleva el caso a «En curso».</li>
+        </ol>}
+        {p.puedeProponer && !p.admiteEquipo && !p.soloLectura && (
+          <p className="mt-3 font-montserrat text-xs text-text-muted">El equipo se propone cuando Dirección acepta el encargo.</p>
+        )}
+      </section>
+
+      {panel?.tipo === 'conflicto' && (
+        <PanelAccion
+          titulo="Revisión de conflictos de interés" delicada guardando={guardando} error={error}
+          resumen="Con «Con conflicto» el caso solo podrá descartarse. Con «Sin conflicto» podrá aceptarse y asignarse."
+          onGuardar={() => enviar(`/api/admin/crm/solicitudes/${p.solicitudId}/conflicto`, { resultado, detalle }, 'Revisión de conflictos registrada.')}
+          onCancelar={cerrar}
+        >
+          <div>
+            <label htmlFor="eq-resultado" className={CLASE_ETIQUETA}>Resultado</label>
+            <select id="eq-resultado" value={resultado} onChange={(e) => setResultado(e.target.value)} className={CLASE_INPUT}>
+              <option value="sin_conflicto">Sin conflicto</option>
+              <option value="con_conflicto">Con conflicto</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="eq-detalle" className={CLASE_ETIQUETA}>Detalle de la revisión</label>
+            <textarea id="eq-detalle" rows={3} maxLength={2000} value={detalle} onChange={(e) => setDetalle(e.target.value)} className={CLASE_INPUT}
+              aria-invalid={campos.detalle ? true : undefined} />
+            {campos.detalle && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.detalle}</p>}
+          </div>
+        </PanelAccion>
+      )}
 
       {panel?.tipo === 'aprobar' && (
         <PanelAccion

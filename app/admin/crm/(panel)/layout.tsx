@@ -6,13 +6,15 @@ import { ROL_LABEL } from '@/lib/crm/roles'
 import { contadoresMenu } from '@/lib/crm/contadores'
 import { contarAsignacionesPendientes } from '@/lib/crm/asignacion'
 
+import '../crm.css'
+
 export const dynamic = 'force-dynamic'
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-primary px-6">
       <div className="max-w-md border border-border bg-card-bg p-8 text-center">
-        <h1 className="font-cinzel text-lg uppercase tracking-widest text-gold">{titulo}</h1>
+        <h1 className="font-cinzel text-lg text-gold">{titulo}</h1>
         <p className="mt-3 font-montserrat text-xs leading-relaxed text-text-muted">{texto}</p>
         <div className="mt-6 flex justify-center"><BotonSalir /></div>
       </div>

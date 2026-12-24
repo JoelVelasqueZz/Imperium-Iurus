@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
 import { AYUDA, BOTON_BARRA, BOTON_PRIMARIO, CAMPO, CLASE_ETIQUETA, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Vinculo = { area_id: string; rol_referencia: string; competencia_acreditada: boolean }
 
@@ -38,7 +39,7 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [exito, setExito] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const nombreArea = (id: string) => catalogo.find((a) => a.id === id)?.nombre ?? 'Área sin nombre en el catálogo'
   const ordenada = [...lista].sort((a, b) => nombreArea(a.area_id).localeCompare(nombreArea(b.area_id), 'es'))
@@ -46,7 +47,7 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
   const sePuedeEditar = editable && puedeVincularse && catalogoDisponible
 
   async function guardar(nueva: { area_id: string; rol_referencia: string; competencia_acreditada?: boolean }[], textoExito: string) {
-    setGuardando(true); setError(null); setExito(null)
+    setGuardando(true); setError(null)
     try {
       const res = await fetch(`/api/admin/crm/personal/${personalId}/areas`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ areas: nueva }),
@@ -60,7 +61,7 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
         return false
       }
       setLista((datos.areas ?? []) as Vinculo[])
-      setExito(textoExito)
+      avisar.exito(textoExito)
       router.refresh()
       return true
     } catch {
@@ -98,7 +99,6 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
       ) : (
         <>
           {error && <Franja tipo="error">{error}</Franja>}
-          {exito && <Franja tipo="exito">{exito}</Franja>}
 
           {ordenada.length === 0 ? (
             <p className="font-montserrat text-sm text-text-muted">Sin áreas de referencia.</p>
@@ -117,7 +117,7 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
                         </p>
                       </div>
                       {sePuedeEditar && !enConfirmacion && (
-                        <button type="button" onClick={() => { setConfirmando(v.area_id); setError(null); setExito(null) }}
+                        <button type="button" onClick={() => { setConfirmando(v.area_id); setError(null) }}
                           disabled={guardando} aria-label={`Quitar ${nombre}`} className={`${BOTON_BARRA} shrink-0`}>
                           Quitar
                         </button>

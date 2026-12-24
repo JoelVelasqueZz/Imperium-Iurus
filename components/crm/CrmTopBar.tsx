@@ -73,12 +73,13 @@ export default function CrmTopBar({ nombre, rolEtiqueta, nombreUbicacion, menuAb
         >
           <Menu size={22} aria-hidden="true" />
         </button>
-        <p className="truncate font-cinzel text-xs uppercase tracking-[0.25em] text-gold/70">{ubicacion(pathname, nombreUbicacion)}</p>
+        {/* En escritorio la sección ya la dice el título de la página y el enlace de volver; aquí solo en móvil. */}
+        <p className="truncate font-cinzel text-sm text-gold/80 lg:hidden">{ubicacion(pathname, nombreUbicacion)}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-4">
+      <div className="ml-auto flex shrink-0 items-center gap-4">
         <p className="hidden text-right font-montserrat leading-tight sm:block">
           <span className="block text-xs text-text-light">{nombre}</span>
-          <span className="block text-[10px] uppercase tracking-widest text-text-muted">{rolEtiqueta}</span>
+          <span className="block text-xs uppercase tracking-wide text-text-muted">{rolEtiqueta}</span>
         </p>
         <BotonSalir />
       </div>

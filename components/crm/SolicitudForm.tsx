@@ -2,10 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { ETIQUETA_MODALIDAD } from '@/lib/crm/etiquetas'
+import { useAviso } from '@/components/crm/AvisosProvider'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
 import ContactoForm from '@/components/crm/ContactoForm'
-import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
 
 export type CatalogoForm = {
   areas: { id: string; nombre: string }[]
@@ -33,13 +36,15 @@ type Props = {
   canales: { valor: string; etiqueta: string }[]
   puedeMarcarReserva: boolean
   puedeQuitarReserva: boolean
+  /** Si marca la reserva, dejará de ver el caso: se avisa antes de guardar. */
+  pierdeAccesoAlReservar: boolean
   contactoInicial?: { id: string; nombre: string } | null
   inicial?: SolicitudInicial
 }
 
 type Errores = Record<string, string>
 
-const MODALIDADES = [['judicial', 'Judicial'], ['administrativa', 'Administrativa'], ['extrajudicial', 'Extrajudicial'], ['notarial', 'Notarial']] as const
+const MODALIDADES = Object.entries(ETIQUETA_MODALIDAD)
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: React.ReactNode }) {
   return (
@@ -52,10 +57,11 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
 }
 
 export default function SolicitudForm({
-  modo, catalogo, urgencias, canales, puedeMarcarReserva, puedeQuitarReserva, contactoInicial, inicial,
+  modo, catalogo, urgencias, canales, puedeMarcarReserva, puedeQuitarReserva, pierdeAccesoAlReservar, contactoInicial, inicial,
 }: Props) {
   const router = useRouter()
   const editar = modo === 'editar'
+  const avisar = useAviso()
 
   // Paso 1 (solo «nueva»): buscar el contacto o crearlo en la misma página.
   const [contacto, setContacto] = useState<{ id: string; nombre: string } | null>(contactoInicial ?? null)
@@ -91,6 +97,8 @@ export default function SolicitudForm({
     setErrores({}); setErrorGeneral(null)
     if (!editar && !contacto) { setErrorGeneral('Elige primero el contacto.'); return }
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       let url = '/api/admin/crm/solicitudes'
       let metodo = 'POST'
@@ -126,24 +134,29 @@ export default function SolicitudForm({
         }
         return
       }
+      saliendo = true
+      if (datos.pierde_acceso) {
+        // Ya no puede abrir la ficha: vuelve a la lista.
+        avisar.exito(editar ? 'Solicitud marcada como reservada' : 'Solicitud registrada como reservada')
+        router.push('/admin/crm/solicitudes')
+        return
+      }
       const destino = editar && inicial ? inicial.id : datos.solicitud.id
       router.push(`/admin/crm/solicitudes/${destino}?aviso=${editar ? 'editada' : 'creada'}`)
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-          {editar ? `Editar ${inicial?.codigo ?? 'solicitud'}` : 'Nueva solicitud'}
-        </h1>
-        {!editar && <p className="mt-2 font-montserrat text-xs text-text-muted">Paso {paso} de 2: {paso === 1 ? 'Contacto' : 'Datos del pedido'}</p>}
-      </div>
+      <CabeceraPagina
+        titulo={editar ? `Editar ${inicial?.codigo ?? 'solicitud'}` : 'Nueva solicitud'}
+        subtitulo={!editar ? `Paso ${paso} de 2: ${paso === 1 ? 'Contacto' : 'Datos del pedido'}` : undefined}
+      />
 
       {/* ── Paso 1: contacto ─────────────────────────────────────────────── */}
       {!editar && paso === 1 && (
@@ -160,7 +173,7 @@ export default function SolicitudForm({
             </>
           ) : (
             <div className="space-y-4 border border-border bg-card-bg p-5">
-              <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Contacto nuevo</p>
+              <p className={TITULO_SECCION}>Contacto nuevo</p>
               <ContactoForm
                 modo="nuevo"
                 onCreado={(c) => { setContacto(c); setCreandoContacto(false); setPaso(2) }}
@@ -237,7 +250,7 @@ export default function SolicitudForm({
             </Campo>
           </div>
           {!hayCatalogo && (
-            <p className="font-montserrat text-[11px] leading-relaxed text-text-muted">
+            <p className="font-montserrat text-xs leading-relaxed text-text-muted">
               El catálogo de áreas y servicios aún no está disponible en este entorno. Podrás calificar el área más adelante.
             </p>
           )}
@@ -258,10 +271,13 @@ export default function SolicitudForm({
 
           {puedeReservar && (
             <label className="flex items-start gap-3 font-montserrat text-xs leading-relaxed text-text-light">
-              <input type="checkbox" checked={reservada} onChange={(e) => setReservada(e.target.checked)} className="focus-gold mt-0.5 h-4 w-4 accent-[#C9A646]" />
+              <input type="checkbox" checked={reservada} onChange={(e) => setReservada(e.target.checked)} className="focus-gold mt-0.5 h-4 w-4 accent-gold" />
               <span>
                 Reserva reforzada
                 <span className="block text-text-muted">Solo la verán Dirección y quienes estén activos en el equipo del caso.</span>
+                {pierdeAccesoAlReservar && reservada && !inicial?.reserva_reforzada && (
+                  <span role="alert" className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>
+                )}
               </span>
             </label>
           )}

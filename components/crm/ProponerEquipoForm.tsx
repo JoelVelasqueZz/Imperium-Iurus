@@ -1,8 +1,10 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
 
@@ -85,6 +87,8 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
     setError(null); setCampos({})
     if (!personalId) { setError('Elige a la persona que vas a proponer.'); return }
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       const res = await fetch(`/api/admin/crm/solicitudes/${solicitudId}/equipo`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -96,24 +100,23 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
         setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo proponer.')
         return
       }
+      saliendo = true
       router.push(`/admin/crm/solicitudes/${solicitudId}?tab=equipo`)
       router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
   return (
     <form onSubmit={proponer} noValidate className="mx-auto max-w-3xl space-y-5 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=equipo`} className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← {codigo}</Link>
-        <h1 className="mt-2 font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">Asignar equipo</h1>
-        <p className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">
-          Esto solo propone. Dirección aprueba y la persona asignada confirma después.
-        </p>
-      </div>
+      <CabeceraPagina
+        volver={{ href: `/admin/crm/solicitudes/${solicitudId}?tab=equipo`, etiqueta: codigo }}
+        titulo="Asignar equipo"
+        subtitulo="Esto solo propone. Dirección aprueba y la persona asignada confirma después."
+      />
 
       {!admiteEquipo && <Franja tipo="info">El equipo se propone cuando Dirección acepta el encargo.</Franja>}
       {admiteEquipo && !conflictoOk && <Franja tipo="error">Falta la revisión de conflictos con resultado «Sin conflicto».</Franja>}
@@ -124,7 +127,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
         <legend className={CLASE_ETIQUETA}>Sugerencias</legend>
         {datos?.sin_area && <Franja tipo="info">El caso aún no tiene área principal: se muestran todos los abogados habilitados.</Franja>}
         {datos?.sin_referencias && <Franja tipo="info">El área no tiene personal vinculado (o el catálogo no está disponible): se muestran todos los abogados habilitados.</Franja>}
-        {!datos && !errorCarga && <p className="font-montserrat text-xs text-text-muted">Cargando sugerencias…</p>}
+        {!datos && !errorCarga && <Esqueleto variante="bloque" etiqueta="Cargando sugerencias" />}
         {datos && datos.items.length === 0 && (
           <p className="font-montserrat text-xs text-text-muted">No hay abogados habilitados disponibles. Verifica la habilitación en «Personal» o elige a otra persona.</p>
         )}
@@ -151,7 +154,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
       </fieldset>
 
       <div>
-        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-montserrat text-[11px] text-gold underline underline-offset-2">
+        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">
           {verOtras ? 'Ocultar otras personas' : 'Elegir a otra persona (apoyo, perito…)'}
         </button>
         {verOtras && (

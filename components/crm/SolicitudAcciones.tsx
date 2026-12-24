@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import CambiarEstadoPanel from '@/components/crm/CambiarEstadoPanel'
-import { BOTON_BARRA } from '@/components/crm/estilos'
+import MenuMasAcciones from '@/components/crm/MenuMasAcciones'
+import { BOTON_CABECERA, BOTON_CABECERA_ICONO, BOTON_CABECERA_PRINCIPAL } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
   solicitudId: string
@@ -16,28 +18,32 @@ type Props = {
   estados: { valor: string; etiqueta: string; exige_motivo: boolean; pide_cierre: boolean }[]
   permisos: { editar: boolean; marcar_reserva: boolean; quitar_reserva: boolean; validar: boolean }
   soloLectura: boolean
-  aviso?: 'creada' | 'editada'
+  /** Si marca la reserva, dejará de ver el caso. */
+  pierdeAccesoAlReservar: boolean
+  /** Lado izquierdo de la cabecera (código, cliente y pastillas), ya pintado en el servidor. */
+  encabezado: React.ReactNode
+  /** «Cambiar estado» es el botón dorado solo en las pestañas sin acción principal propia. */
+  estadoPrincipal: boolean
 }
 
 type Panel = 'estado' | 'validar' | 'reserva' | null
 
-const AVISOS = { creada: 'Solicitud registrada.', editada: 'Cambios guardados.' } as const
-
-export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, aviso }: Props) {
+export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, reservada, estados, permisos, soloLectura, pierdeAccesoAlReservar, encabezado, estadoPrincipal }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(aviso ? AVISOS[aviso] : null)
+  const avisar = useAviso()
 
   const puedeReserva = reservada ? permisos.quitar_reserva : permisos.marcar_reserva
   const hayAcciones = permisos.editar || estados.length > 0 || permisos.validar || puedeReserva
 
-  function abrir(p: Panel) { setMensaje(null); setError(null); setPanel(p) }
+  function abrir(p: Panel) { setError(null); setPanel(p) }
   function cerrar() { setPanel(null); setError(null) }
 
   async function llamar(url: string, metodo: string, cuerpo: unknown, texto: string) {
     setGuardando(true); setError(null)
+    let saliendo = false
     try {
       const res = await fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const datos = await res.json().catch(() => ({}))
@@ -46,36 +52,48 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
         if (res.status === 409) router.refresh()
         return
       }
-      setMensaje(texto); cerrar(); router.refresh()
+      if (datos.pierde_acceso) {
+        saliendo = true
+        avisar.exito('Solicitud marcada como reservada')
+        router.push('/admin/crm/solicitudes')
+        return
+      }
+      avisar.exito(texto); cerrar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
   return (
     <div className="space-y-4">
-      {soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        {encabezado}
+        {hayAcciones && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_CABECERA}>Editar</Link>}
+            {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_CABECERA}>Validar envío</button>}
+            <MenuMasAcciones
+              claseBoton={BOTON_CABECERA_ICONO}
+              soloIcono
+              alinear="derecha"
+              acciones={puedeReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []}
+            />
+            {estados.length > 0 && (
+              // Con un panel abierto, el único dorado es su botón de guardar.
+              <button type="button" onClick={() => abrir('estado')} className={estadoPrincipal && panel === null ? BOTON_CABECERA_PRINCIPAL : BOTON_CABECERA}>Cambiar estado</button>
+            )}
+          </div>
+        )}
+      </header>
 
-      {hayAcciones && (
-        <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
-          {permisos.editar && <Link href={`/admin/crm/solicitudes/${solicitudId}/editar`} className={BOTON_BARRA}>Editar</Link>}
-          {estados.length > 0 && <button type="button" onClick={() => abrir('estado')} className={BOTON_BARRA}>Cambiar estado</button>}
-          {permisos.validar && <button type="button" onClick={() => abrir('validar')} className={BOTON_BARRA}>Validar envío</button>}
-          {puedeReserva && (
-            <button type="button" onClick={() => abrir('reserva')} className={BOTON_BARRA}>
-              {reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada'}
-            </button>
-          )}
-        </div>
-      )}
+      {soloLectura && <Franja tipo="info">Caso cerrado — solo lectura.</Franja>}
 
       {panel === 'estado' && (
         <CambiarEstadoPanel
           solicitudId={solicitudId} estados={estados} onCancelar={cerrar}
-          onHecho={(texto) => { setMensaje(`${codigo}: ${texto}`); cerrar(); router.refresh() }}
+          onHecho={(texto) => { avisar.exito(`${codigo}: ${texto}`); cerrar(); router.refresh() }}
         />
       )}
 
@@ -94,7 +112,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
           delicada etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'} guardando={guardando} error={error}
           resumen={reservada
             ? 'El caso dejará de estar restringido.'
-            : 'Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.'}
+            : <>Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>}</>}
           onGuardar={() => llamar(`/api/admin/crm/solicitudes/${solicitudId}`, 'PATCH', { updated_at: updatedAt, reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />

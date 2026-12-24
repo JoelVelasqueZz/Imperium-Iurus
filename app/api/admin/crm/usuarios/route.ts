@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
+import { CAPACIDAD_ASOCIADO_DEFECTO } from '@/lib/crm/config'
 import { autorizarApi } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaZod } from '@/lib/crm/errores'
 import { queryComoObjeto, usuarioCrearSchema, usuariosQuerySchema } from '@/lib/crm/schemas'
@@ -117,6 +118,9 @@ export async function POST(request: NextRequest) {
       ciudad: d.ciudad ?? null,
       es_abogado: esAbogado,
       matricula: esAbogado ? (d.matricula ?? null) : null,
+      capacidad_maxima: d.rol === 'asociado'
+        ? (d.capacidad_maxima === undefined ? CAPACIDAD_ASOCIADO_DEFECTO : d.capacidad_maxima)
+        : null,
       created_by: a.user.id,
     })
     .select(COLUMNAS_USUARIO)

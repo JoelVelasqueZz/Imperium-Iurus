@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ListaSeleccionable, { type Columna, type FiltroDef } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FilaPersonal = {
   id: string
@@ -63,11 +64,12 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
   const [guardando, setGuardando] = useState(false)
   const [errorPanel, setErrorPanel] = useState<string | null>(null)
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string; afectados?: Afectados } | null>(
-    aviso === 'creado'
-      ? { tipo: 'exito', texto: 'Miembro creado. La invitación por correo aún no está disponible: la persona todavía no tiene cuenta de acceso.' }
-      : null,
-  )
+  const avisar = useAviso()
+  // El éxito va al aviso flotante; aquí queda solo el trabajo pendiente de la persona desactivada.
+  const [afectados, setAfectados] = useState<Afectados | null>(null)
+  useEffect(() => {
+    if (aviso === 'creado') avisar.exito('Miembro creado. La invitación por correo aún no está disponible: la persona todavía no tiene cuenta de acceso.')
+  }, [aviso, avisar])
 
   const filtros: FiltroDef[] = [
     { nombre: 'rol', etiqueta: 'Rol', tipo: 'select', opciones: roles },
@@ -85,7 +87,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (
         <span className="block min-w-0">
           <span className="block break-words">{f.nombres} {f.apellidos}</span>
-          {f.correo && <span className="block break-words text-[11px] text-text-muted">{f.correo}</span>}
+          {f.correo && <span className="block break-words text-xs text-text-muted">{f.correo}</span>}
         </span>
       ),
       texto: (f) => `${f.nombres} ${f.apellidos}${f.correo ? `, ${f.correo}` : ''}`,
@@ -101,7 +103,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (f.es_abogado ? (
         <span className="block">
           <span className="block">{f.matricula ?? 'Sin matrícula'}</span>
-          <span className="block text-[11px] text-text-muted">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
+          <span className="block text-xs text-text-muted">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
         </span>
       ) : ''),
       texto: (f) => (f.es_abogado ? `${f.matricula ?? 'Sin matrícula'}, ${f.habilitacion_verificada ? 'habilitación verificada' : 'habilitación sin verificar'}` : ''),
@@ -135,13 +137,12 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
         return
       }
       const nombre = `${fila.nombres} ${fila.apellidos}`
-      setMensaje({
-        tipo: 'exito',
-        texto: accion === 'desactivar'
+      avisar.exito(
+        accion === 'desactivar'
           ? `${nombre} fue desactivado/a y perderá el acceso en su siguiente petición.`
           : `${nombre} fue reactivado/a.`,
-        afectados: cuerpo.afectados,
-      })
+      )
+      setAfectados(cuerpo.afectados ?? null)
       cerrarPanel()
       recargar()
       router.refresh()
@@ -158,6 +159,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       endpoint="/api/admin/crm/personal"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/personal/${f.id}`}
       etiquetaSeleccion={(f) => `${f.nombres} ${f.apellidos}, ${etiquetaRol(f.rol)}`}
       singular="persona"
       femenino
@@ -167,43 +169,37 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       accionPrincipal={gestionaCuentas ? { href: '/admin/crm/personal/nuevo', etiqueta: 'Nuevo miembro' } : undefined}
       onCambioSeleccion={cerrarPanel}
       vacio={<>No hay personal con esos criterios.</>}
-      mensaje={mensaje && (
+      mensaje={afectados && (afectados.casos.length > 0 || afectados.citas.length > 0 || afectados.incompleto) && (
         <div className="space-y-2">
-          <Franja tipo={mensaje.tipo}>{mensaje.texto}</Franja>
-          {mensaje.afectados && (mensaje.afectados.casos.length > 0 || mensaje.afectados.citas.length > 0) && (
+          {(afectados.casos.length > 0 || afectados.citas.length > 0) && (
             <Franja tipo="info">
               Esta persona tiene trabajo pendiente que debe reasignarse o reagendarse a mano:
-              {' '}{mensaje.afectados.casos.length} caso(s) activo(s)
-              {mensaje.afectados.casos.length > 0 && ` (${mensaje.afectados.casos.map((c) => c.codigo ?? '—').join(', ')})`}
-              {' '}y {mensaje.afectados.citas.length} cita(s) futura(s).
+              {' '}{afectados.casos.length} caso(s) activo(s)
+              {afectados.casos.length > 0 && ` (${afectados.casos.map((c) => c.codigo ?? '—').join(', ')})`}
+              {' '}y {afectados.citas.length} cita(s) futura(s).
             </Franja>
           )}
-          {mensaje.afectados?.incompleto && (
+          {afectados.incompleto && (
             <Franja tipo="info">No se pudo comprobar todo el trabajo pendiente de esta persona (módulo de casos o citas aún no disponible).</Franja>
           )}
         </div>
       )}
       barraAcciones={(fila) => {
-        const esYo = fila?.id === miId
+        if (!fila) return null
+        const esYo = fila.id === miId
         return (
           <>
-            <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/personal/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
+            <button type="button" onClick={() => router.push(`/admin/crm/personal/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
             {puedeEditar && (
-              <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/personal/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
+              <button type="button" onClick={() => router.push(`/admin/crm/personal/${fila.id}/editar`)} className={BOTON_BARRA}>Editar</button>
             )}
-            {gestionaCuentas && (fila?.activo !== false ? (
-              <button
-                type="button"
-                disabled={!fila || esYo}
-                title={esYo ? 'No puedes desactivar tu propia cuenta' : undefined}
-                onClick={() => { setMensaje(null); setAccion('desactivar') }}
-                className={BOTON_BARRA}
-              >
-                Desactivar
-              </button>
-            ) : (
-              <button type="button" onClick={() => { setMensaje(null); setAccion('reactivar') }} className={BOTON_BARRA}>Reactivar</button>
-            ))}
+            {/* Nadie puede desactivar su propia cuenta: en esa fila no se ofrece. */}
+            {gestionaCuentas && fila.activo && !esYo && (
+              <button type="button" onClick={() => { setAfectados(null); setAccion('desactivar') }} className={BOTON_BARRA}>Desactivar</button>
+            )}
+            {gestionaCuentas && !fila.activo && (
+              <button type="button" onClick={() => { setAfectados(null); setAccion('reactivar') }} className={BOTON_BARRA}>Reactivar</button>
+            )}
           </>
         )
       }}
@@ -225,7 +221,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
               : 'La persona recupera el acceso al CRM con su rol actual.'}
           >
             <div>
-              <label htmlFor="crm-motivo" className="mb-1 block font-montserrat text-[10px] uppercase tracking-widest text-text-muted">
+              <label htmlFor="crm-motivo" className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">
                 Motivo{desactivando ? ' (obligatorio)' : ' (opcional)'}
               </label>
               <textarea

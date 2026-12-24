@@ -3,10 +3,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { ETIQUETA_IDENTIFICACION, etiquetaDe } from '@/lib/crm/etiquetas'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FichaComparar = {
   id: string
@@ -31,11 +34,13 @@ type Props = {
   a: FichaComparar
   b: FichaComparar
   etapas: Record<string, string>
+  /** Ficha que se propone conservar. */
+  preferida: string
 }
 
 const FILAS: { etiqueta: string; valor: (f: FichaComparar, etapas: Record<string, string>) => string }[] = [
   { etiqueta: 'Tipo', valor: (f) => (f.tipo === 'empresa' ? 'Empresa' : 'Persona') },
-  { etiqueta: 'Identificación', valor: (f) => (f.identificacion ? `${f.tipo_identificacion ?? ''} ${f.identificacion}` : '—') },
+  { etiqueta: 'Identificación', valor: (f) => (f.identificacion ? `${etiquetaDe(ETIQUETA_IDENTIFICACION, f.tipo_identificacion)} ${f.identificacion}`.trim() : '—') },
   { etiqueta: 'Teléfono', valor: (f) => f.telefono ?? '—' },
   { etiqueta: 'Correo', valor: (f) => f.correo ?? '—' },
   { etiqueta: 'Ciudad', valor: (f) => f.ciudad ?? '—' },
@@ -46,15 +51,15 @@ const FILAS: { etiqueta: string; valor: (f: FichaComparar, etapas: Record<string
 
 type Accion = 'fusionar' | 'descartar' | null
 
-export default function DuplicadoComparar({ parId, estado, coincidencia, puedeResolver, a, b, etapas }: Props) {
+export default function DuplicadoComparar({ parId, estado, coincidencia, puedeResolver, a, b, etapas, preferida }: Props) {
   const router = useRouter()
-  const [conserva, setConserva] = useState<string>(a.id)
+  const [conserva, setConserva] = useState<string>(preferida)
   const [accion, setAccion] = useState<Accion>(null)
   const [motivo, setMotivo] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
-  const [resultado, setResultado] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const fichaConservada = conserva === a.id ? a : b
   const fichaFusionada = conserva === a.id ? b : a
@@ -64,6 +69,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
   async function ejecutar() {
     if (!accion) return
     setGuardando(true); setError(null); setErrorMotivo(null)
+    let saliendo = false
     try {
       const url = `/api/admin/crm/duplicados/${parId}/${accion === 'fusionar' ? 'fusionar' : 'descartar'}`
       const res = await fetch(url, {
@@ -77,28 +83,27 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
         if (res.status === 409) router.refresh()
         return
       }
-      setResultado(accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.')
-      setAccion(null)
-      router.refresh() // recarga los datos desde la base
+      saliendo = true
+      avisar.exito(accion === 'fusionar' ? 'Fichas fusionadas.' : 'Par descartado: son personas distintas.')
+      router.push('/admin/crm/duplicados')
     } catch {
       setError('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
-  const resuelto = estado !== 'pendiente' || resultado !== null
+  const resuelto = estado !== 'pendiente'
 
   return (
     <div className="space-y-6 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <Link href="/admin/crm/duplicados" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Duplicados</Link>
-        <h1 className="mt-2 font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">Comparar fichas</h1>
-        <p className="mt-1 font-montserrat text-xs text-text-muted">Coincidencia: {coincidencia === 'correo' ? 'mismo correo' : coincidencia === 'telefono' ? 'mismo teléfono' : 'mismo nombre'}</p>
-      </div>
+      <CabeceraPagina
+        volver={{ href: '/admin/crm/duplicados', etiqueta: 'Duplicados' }}
+        titulo="Comparar fichas"
+        subtitulo={`Coincidencia: ${coincidencia === 'correo' ? 'mismo correo' : coincidencia === 'telefono' ? 'mismo teléfono' : 'mismo nombre'}`}
+      />
 
-      {resultado && <Franja tipo="exito">{resultado}</Franja>}
-      {!resultado && estado !== 'pendiente' && <Franja tipo="info">Este par ya fue resuelto ({estado}).</Franja>}
+      {estado !== 'pendiente' && <Franja tipo="info">Este par ya fue resuelto ({estado}).</Franja>}
 
       <fieldset disabled={resuelto || !puedeResolver} className="min-w-0 border-0 p-0">
         <legend className="sr-only">Elige la ficha que se conserva</legend>
@@ -108,20 +113,20 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
               <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
                 <input
                   type="radio" name="conserva" value={f.id} checked={conserva === f.id}
-                  onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-[#C9A646]"
+                  onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-gold"
                 />
-                <span className="font-cinzel text-sm uppercase tracking-wider text-gold">{f.nombre}</span>
+                <span className="font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{f.nombre}</span>
                 <span className="text-text-muted">{resuelto ? (f.fusionado_en ? '(fusionada)' : '') : conserva === f.id ? '(se conserva)' : '(se fusiona)'}</span>
               </label>
               <dl className="mt-4 space-y-2 font-montserrat text-xs">
                 {FILAS.map((fila) => (
                   <div key={fila.etiqueta} className="grid grid-cols-[110px_1fr] gap-3">
-                    <dt className="text-[10px] uppercase tracking-widest text-text-muted">{fila.etiqueta}</dt>
+                    <dt className="text-xs uppercase tracking-wide text-text-muted">{fila.etiqueta}</dt>
                     <dd className="min-w-0 truncate text-text-light" title={fila.valor(f, etapas)}>{fila.valor(f, etapas)}</dd>
                   </div>
                 ))}
               </dl>
-              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-4 inline-block font-montserrat text-[10px] uppercase tracking-widest text-gold hover:underline">Ver ficha</Link>
+              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-4 inline-block font-montserrat text-xs text-gold hover:underline">Ver ficha</Link>
             </div>
           ))}
         </div>

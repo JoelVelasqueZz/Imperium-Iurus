@@ -2,16 +2,28 @@
 // Lo que se guarda en crm_bitacora no cambia; esto solo prepara el texto que se muestra en pantalla.
 import { supabase } from '@/lib/supabase'
 import { ETIQUETA_ESTADO } from '@/lib/crm/estados'
+import { ETIQUETA_CANAL_ORIGEN, ETIQUETA_IDENTIFICACION, ETIQUETA_MODALIDAD, ETIQUETA_PREFERENCIA } from '@/lib/crm/etiquetas'
 import { ETIQUETA_ESTADO_CITA, ETIQUETA_ORIGEN_CANCELACION } from '@/lib/crm/citas'
 import { fechaDmy, lineaExportacion } from '@/lib/crm/exportar-vista'
 
 type Valores = Record<string, unknown> | null | undefined
+
+/** Campos cuyo valor guardado es una clave: en el historial se muestra su etiqueta. */
+const ETIQUETAS_DE_CAMPO: Record<string, Record<string, string>> = {
+  urgencia: { critica: 'Crítica', alta: 'Alta', media: 'Media', ordinaria: 'Ordinaria' },
+  modalidad: ETIQUETA_MODALIDAD,
+  canal_origen: ETIQUETA_CANAL_ORIGEN,
+  canal_primer_contacto: ETIQUETA_CANAL_ORIGEN,
+  tipo_identificacion: ETIQUETA_IDENTIFICACION,
+  preferencia_comunicacion: ETIQUETA_PREFERENCIA,
+}
 
 const ETIQUETA_ENTIDAD: Record<string, string> = {
   crm_personal: 'Personal',
   crm_solicitudes: 'Solicitud',
   crm_contactos: 'Contacto',
   citas: 'Cita',
+  crm_notificaciones: 'Avisos',
 }
 
 const cap = (t: string) => t.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
@@ -50,7 +62,8 @@ export const etiquetaAccion = (accion: string) => ETIQUETA_ACCION[accion] ?? cap
 export const etiquetaEntidad = (entidad: string) => ETIQUETA_ENTIDAD[entidad] ?? cap(entidad.replace(/^crm_/, ''))
 
 /** «Actualizar» sobre una cita que pasa a confirmada se muestra como «Confirmar cita» (solo en pantalla). */
-export function etiquetaAccionVista(accion: string, entidad: string, despues: Valores): string {
+export function etiquetaAccionVista(accion: string, entidad: string, despues: Valores, detalle?: Valores): string {
+  if (entidad === 'crm_notificaciones' && typeof detalle?.marcadas_leidas === 'number') return `Avisos marcados como leídos: ${detalle.marcadas_leidas}`
   if (entidad === 'citas' && accion === 'actualizar' && despues?.estado === 'confirmada') return 'Confirmar cita'
   return etiquetaAccion(accion)
 }
@@ -116,7 +129,8 @@ export function lineasCambio(entidad: string, antes: Valores, despues: Valores, 
   const tratados = new Set(['fecha', 'hora', 'estado', 'abogado_id', 'duracion_min', 'solicitud_id', 'reagendada_de'])
   for (const k of new Set([...Object.keys(antes ?? {}), ...Object.keys(despues ?? {})])) {
     if (tratados.has(k)) continue
-    par(cap(k), antes && k in antes ? escalar(antes[k]) : null, despues && k in despues ? escalar(despues[k]) : null)
+    const texto = (v: unknown) => (typeof v === 'string' && ETIQUETAS_DE_CAMPO[k]?.[v]) || escalar(v)
+    par(cap(k), antes && k in antes ? texto(antes[k]) : null, despues && k in despues ? texto(despues[k]) : null)
   }
   return salida
 }
@@ -131,6 +145,13 @@ export function lineasDetalle(detalle: Valores, nombres: Map<string, string>): s
     if (f && typeof f.desde === 'string' && typeof f.hasta === 'string') salida.push(`Período: ${fechaDmy(f.desde)} a ${fechaDmy(f.hasta)}`)
     return salida
   }
+  // Tarea completada al agendar «en su lugar»: `reagendada_para` viene en ISO con la hora de Ecuador.
+  if (typeof detalle.reagendada_para === 'string') {
+    const [fecha, hora = ''] = detalle.reagendada_para.split('T')
+    return [`Tarea completada al reagendar: cita del ${fechaCorta(fecha)} ${hora.slice(0, 5)}`]
+  }
+  // «Marcar todos como leídos»: la cantidad ya va en la etiqueta de la acción.
+  if (typeof detalle.marcadas_leidas === 'number') return []
   const salida: string[] = []
   if (typeof detalle.origen === 'string') salida.push(`Cancelada por: ${ETIQUETA_ORIGEN_CANCELACION[detalle.origen] ?? detalle.origen}`)
   const fh = fechaHora(detalle)

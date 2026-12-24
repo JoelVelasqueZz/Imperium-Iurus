@@ -93,7 +93,7 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
         role={abierto ? 'dialog' : undefined}
         aria-modal={abierto ? true : undefined}
         aria-label={abierto ? 'Menú del CRM' : undefined}
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-[#060b12] transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-[var(--crm-fondo-menu)] transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
           abierto ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
@@ -123,14 +123,14 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
               href={href}
               onClick={alElegir}
               aria-current={activo ? 'page' : undefined}
-              className={`focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest transition-colors ${
+              className={`focus-gold flex items-center gap-3 rounded px-3 py-[9px] font-montserrat text-sm font-medium transition-colors ${
                 activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:bg-white/5 hover:text-gold/80'
               }`}
             >
               <Icono size={15} className="shrink-0" aria-hidden="true" />
               <span className="flex-1">{label}</span>
               {pendientes > 0 && (
-                <span className="font-montserrat text-[10px] tabular-nums text-gold">{pendientes}</span>
+                <span className="font-montserrat text-xs tabular-nums text-gold">{pendientes}</span>
               )}
             </Link>
           )
@@ -142,10 +142,10 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
           <Link
             href="/admin/agenda"
             onClick={alElegir}
-            className="focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
+            className="focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-sm font-medium text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
           >
             <LayoutPanelLeft size={15} className="shrink-0" aria-hidden="true" />
-            Panel Admin
+            Panel admin
           </Link>
         </div>
       )}

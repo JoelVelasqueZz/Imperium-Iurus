@@ -3,7 +3,8 @@
 //   2. Inicios cada PASO_DISPONIBILIDAD_MIN cuyo intervalo [inicio, inicio + duración) quepa entero en una franja.
 //   3. Se descartan los que se cruzan con un bloqueo o con una cita activa de ese abogado.
 //   4. Se descartan los que empiezan antes de ahora + ANTELACION_MINIMA_MIN.
-//   5. Por día: { fecha, horas }. Un día con horas vacías se muestra deshabilitado.
+//   5. Por día: { fecha, horas, turnos, citas }. `horas` son las libres; `turnos`, todas las de la rejilla con su
+//      estado (para pintar las tachadas); `citas`, las citas activas del abogado ese día.
 //   6. Sin ninguna franja → `configurado: false` (la pantalla lo explica; no muestra un calendario vacío).
 // Además (decisión del responsable): los feriados de `configuracion.festivos` se leen —sin modificarla—
 // y el día aparece deshabilitado como «Feriado».
@@ -18,11 +19,15 @@ import {
 } from '@/lib/crm/fechas'
 
 export type MotivoDia = 'feriado' | 'sin_horario' | 'sin_cupo'
-export type DiaDisponible = { fecha: string; horas: string[]; motivo?: MotivoDia }
-export type Disponibilidad = { configurado: boolean; dias: DiaDisponible[] }
+export type EstadoTurno = 'libre' | 'ocupado' | 'paso' | 'ausente'
+export type Turno = { hora: string; estado: EstadoTurno }
+export type DiaDisponible = { fecha: string; horas: string[]; turnos: Turno[]; citas: number; motivo?: MotivoDia }
+/** `turnos_max`: cuántas horas tiene el día más largo del horario (la pantalla reserva ese sitio). */
+export type Disponibilidad = { configurado: boolean; dias: DiaDisponible[]; turnos_max: number }
 
 type Franja = { dia_semana: number; hora_inicio: string; hora_fin: string }
-type Intervalo = { inicio: number; fin: number } // milisegundos
+/** `fecha` solo la llevan las citas; sin ella es un bloqueo (ausencia). Tiempos en milisegundos. */
+type Intervalo = { inicio: number; fin: number; fecha?: string }
 
 export const ESTADOS_CITA_ACTIVA = ['pendiente', 'confirmada'] as const
 
@@ -93,15 +98,17 @@ async function ocupado(abogadoId: string, desde: string, hasta: string, excluir?
   }
   for (const c of (citas.data ?? []) as { fecha: string; hora: string; duracion_min: number | null }[]) {
     const inicio = instanteGuayaquil(c.fecha, c.hora).getTime()
-    salida.push({ inicio, fin: inicio + (c.duracion_min ?? DURACION_CITA_MIN) * 60_000 })
+    salida.push({ inicio, fin: inicio + (c.duracion_min ?? DURACION_CITA_MIN) * 60_000, fecha: c.fecha })
   }
   return salida
 }
 
 type Contexto = { franjas: Franja[]; ocupado: Intervalo[]; feriados: Set<string>; limite: number; duracion: number }
 
+type Evaluacion = 'ok' | 'feriado' | 'fuera_de_horario' | 'ocupada' | 'ausente' | 'antelacion'
+
 /** ¿El intervalo [fecha hora, + duración) es libre? (no exige que la hora caiga en la rejilla de 30 min). */
-function evaluar(ctx: Contexto, fecha: string, hora: string): 'ok' | 'feriado' | 'fuera_de_horario' | 'ocupada' | 'antelacion' {
+function evaluar(ctx: Contexto, fecha: string, hora: string): Evaluacion {
   if (ctx.feriados.has(fecha)) return 'feriado'
   const ini = minutosDe(hora)
   const fin = ini + ctx.duracion
@@ -111,26 +118,36 @@ function evaluar(ctx: Contexto, fecha: string, hora: string): 'ok' | 'feriado' |
   const inicio = instanteGuayaquil(fecha, horaDeMinutos(ini)).getTime()
   if (inicio < ctx.limite) return 'antelacion'
   const final = inicio + ctx.duracion * 60_000
-  if (ctx.ocupado.some((o) => inicio < o.fin && final > o.inicio)) return 'ocupada'
-  return 'ok'
+  const cruces = ctx.ocupado.filter((o) => inicio < o.fin && final > o.inicio)
+  if (cruces.some((o) => o.fecha)) return 'ocupada'
+  return cruces.length > 0 ? 'ausente' : 'ok'
+}
+
+const ESTADO_TURNO: Partial<Record<Evaluacion, EstadoTurno>> = { ok: 'libre', ocupada: 'ocupado', antelacion: 'paso', ausente: 'ausente' }
+
+/** Inicios de la rejilla de un día de la semana (cada PASO, con la duración entera dentro de la franja). */
+function rejilla(ctx: Contexto, diaSemana: number): string[] {
+  const horas = new Set<string>()
+  for (const f of ctx.franjas) {
+    if (f.dia_semana !== diaSemana) continue
+    const fin = minutosDe(f.hora_fin)
+    for (let t = minutosDe(f.hora_inicio); t + ctx.duracion <= fin; t += PASO_DISPONIBILIDAD_MIN) horas.add(horaDeMinutos(t))
+  }
+  return [...horas].sort()
 }
 
 function horasDelDia(ctx: Contexto, fecha: string): DiaDisponible {
-  if (ctx.feriados.has(fecha)) return { fecha, horas: [], motivo: 'feriado' }
+  const citas = ctx.ocupado.filter((o) => o.fecha === fecha).length
+  const vacio = { fecha, horas: [], turnos: [], citas }
+  if (ctx.feriados.has(fecha)) return { ...vacio, motivo: 'feriado' }
   const dia = diaSemanaIso(fecha)
-  const franjas = ctx.franjas.filter((f) => f.dia_semana === dia)
-  if (franjas.length === 0) return { fecha, horas: [], motivo: 'sin_horario' }
-  const horas = new Set<string>()
-  for (const f of franjas) {
-    const fin = minutosDe(f.hora_fin)
-    for (let t = minutosDe(f.hora_inicio); t + ctx.duracion <= fin; t += PASO_DISPONIBILIDAD_MIN) {
-      const hora = horaDeMinutos(t)
-      if (evaluar(ctx, fecha, hora) === 'ok') horas.add(hora)
-    }
-  }
-  const lista = [...horas].sort()
-  return lista.length > 0 ? { fecha, horas: lista } : { fecha, horas: [], motivo: 'sin_cupo' }
+  if (!ctx.franjas.some((f) => f.dia_semana === dia)) return { ...vacio, motivo: 'sin_horario' }
+  const turnos: Turno[] = rejilla(ctx, dia).map((hora) => ({ hora, estado: ESTADO_TURNO[evaluar(ctx, fecha, hora)] ?? 'ocupado' }))
+  const horas = turnos.filter((t) => t.estado === 'libre').map((t) => t.hora)
+  return horas.length > 0 ? { fecha, horas, turnos, citas } : { fecha, horas, turnos, citas, motivo: 'sin_cupo' }
 }
+
+const turnosMax = (ctx: Contexto) => Math.max(0, ...[1, 2, 3, 4, 5, 6, 7].map((d) => rejilla(ctx, d).length))
 
 async function contexto(c: ConsultaDisponibilidad): Promise<Contexto> {
   const [franjas, ocup, fer] = await Promise.all([
@@ -150,21 +167,22 @@ async function contexto(c: ConsultaDisponibilidad): Promise<Contexto> {
 /** Horas libres por día en el rango [desde, hasta]. */
 export async function horasLibres(c: ConsultaDisponibilidad): Promise<Disponibilidad> {
   const ctx = await contexto(c)
-  if (ctx.franjas.length === 0) return { configurado: false, dias: [] }
+  if (ctx.franjas.length === 0) return { configurado: false, dias: [], turnos_max: 0 }
   const dias: DiaDisponible[] = []
   for (let f = c.desde; f <= c.hasta; f = sumarDias(f, 1)) dias.push(horasDelDia(ctx, f))
-  return { configurado: true, dias }
+  return { configurado: true, dias, turnos_max: turnosMax(ctx) }
 }
 
 export type Comprobacion =
   | { ok: true }
-  | { ok: false; motivo: 'sin_horario' | 'feriado' | 'fuera_de_horario' | 'ocupada' | 'antelacion'; mensaje: string; disponibilidad: Disponibilidad }
+  | { ok: false; motivo: 'sin_horario' | 'feriado' | 'fuera_de_horario' | 'ocupada' | 'ausente' | 'antelacion'; mensaje: string; disponibilidad: Disponibilidad }
 
 const MENSAJE: Record<Exclude<Comprobacion, { ok: true }>['motivo'], string> = {
   sin_horario: 'Este abogado aún no tiene horario configurado',
   feriado: 'Ese día es feriado',
   fuera_de_horario: 'Esa hora está fuera del horario del abogado',
   ocupada: 'Esa hora ya está ocupada',
+  ausente: 'El abogado tiene una ausencia en esa hora',
   antelacion: 'Esa hora ya no se puede agendar (se necesita al menos una hora de antelación)',
 }
 
@@ -179,7 +197,7 @@ export async function comprobarHora(
 ): Promise<Comprobacion> {
   const ctx = await contexto({ ...c, desde: c.fecha, hasta: c.fecha })
   const dia = ctx.franjas.length > 0 ? horasDelDia(ctx, c.fecha) : null
-  const disponibilidad: Disponibilidad = { configurado: ctx.franjas.length > 0, dias: dia ? [dia] : [] }
+  const disponibilidad: Disponibilidad = { configurado: ctx.franjas.length > 0, dias: dia ? [dia] : [], turnos_max: turnosMax(ctx) }
   if (!dia) return { ok: false, motivo: 'sin_horario', mensaje: MENSAJE.sin_horario, disponibilidad }
 
   const r = evaluar(ctx, c.fecha, c.hora)
@@ -191,9 +209,9 @@ export async function comprobarHora(
 }
 
 /** Horas libres de un día (para el 409 de un cruce detectado por la base). Nunca lanza. */
-export async function horasLibresDelDia(abogadoId: string, fecha: string, excluirCitaId?: string | null): Promise<Disponibilidad | null> {
+export async function horasLibresDelDia(abogadoId: string, fecha: string, excluirCitaId?: string | null, duracion?: number): Promise<Disponibilidad | null> {
   try {
-    return await horasLibres({ abogadoId, desde: fecha, hasta: fecha, excluirCitaId })
+    return await horasLibres({ abogadoId, desde: fecha, hasta: fecha, excluirCitaId, duracion })
   } catch {
     return null
   }

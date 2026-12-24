@@ -38,6 +38,19 @@ export async function obtenerExpediente(solicitudId: string): Promise<Expediente
   return (data as unknown as Expediente | null) ?? null
 }
 
+/** Nombre de quien hizo el último cambio según la bitácora; null si no consta. */
+export async function ultimoEditorExpediente(solicitudId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('crm_bitacora').select('user_id')
+    .eq('entidad', 'crm_expedientes').eq('entidad_id', solicitudId)
+    .order('id', { ascending: false }).limit(1)
+  const userId = (data?.[0] as { user_id: string | null } | undefined)?.user_id
+  if (!userId) return null
+  const { data: ficha } = await supabase.from('crm_personal').select('nombres,apellidos').eq('user_id', userId).maybeSingle()
+  const f = ficha as { nombres: string; apellidos: string } | null
+  return f ? `${f.nombres} ${f.apellidos}` : null
+}
+
 /**
  * Guarda el expediente con control de edición simultánea: `updatedAt = null` significa que el cliente
  * no veía ninguno (se inserta); si ya existe, se actualiza solo si `updated_at` coincide.

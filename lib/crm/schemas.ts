@@ -58,6 +58,11 @@ export const usuarioCrearSchema = z.object({
   ciudad: textoOpcional(80),
   matricula: textoOpcional(40),
   es_abogado: z.boolean().optional(),
+  /** Solo se usa al crear un asociado; vacío = sin límite. */
+  capacidad_maxima: z.preprocess(
+    vacioANull,
+    z.coerce.number().int('Número entero').min(1, 'Mínimo 1').max(1000, 'Máximo 1000').nullable().optional(),
+  ),
 })
 export type UsuarioCrear = z.infer<typeof usuarioCrearSchema>
 
@@ -332,6 +337,11 @@ export const estadoCambiarSchema = z.object({
   motivo,
   resultado_cierre: textoOpcional(2000),
   pendientes_cierre: textoOpcional(2000),
+  /** Solo al descartar un caso con conflicto: cancela sus citas en el mismo paso. */
+  cancelar_citas: z.object({
+    origen: z.enum(['cliente', 'estudio', 'abogado'], { errorMap: () => ({ message: 'Indica quién cancela' }) }),
+    motivo: z.string().trim().min(5, 'Mínimo 5 caracteres').max(500, 'Máximo 500 caracteres'),
+  }).optional(),
 })
 
 export const validarSolicitudSchema = z.object({
@@ -348,6 +358,10 @@ export const solicitudesQuerySchema = paginacion.extend({
   contacto: uuidSchema.optional(),
   /** Último titular del caso (solo Dirección y Coordinación). */
   titular: uuidSchema.optional(),
+  /** Vista rápida del listado: agrupa estados (FASE_ESTADO). */
+  fase: z.enum(['por_atender', 'en_tramite', 'activo', 'terminado']).optional(),
+  /** Pide el número de casos por fase, con la misma visibilidad y filtros (salvo estado y fase). */
+  conteos: z.enum(['true']).optional(),
 })
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -522,6 +536,8 @@ export const citaCrearSchema = z.object({
   hora: horaHHMM,
   mensaje: textoOpcional(1000),
   reagendada_de: uuidOpcional,
+  /** B1: completar la tarea de reagendar de la cita reemplazada (la busca el servidor; no se recibe su id). */
+  completar_tarea: z.boolean().optional(),
 })
 
 export const citaEditarSchema = z.discriminatedUnion('accion', [
@@ -584,9 +600,13 @@ export const actividadEditarSchema = z.discriminatedUnion('accion', [
 export const actividadesQuerySchema = paginacion.extend({
   /** Cronología de un caso. */
   solicitud_id: uuidSchema.optional(),
+  /** Solo en la cronología: recorte por tipo y, en el primer lote, contadores y tareas abiertas. */
+  grupo: z.enum(['tarea', 'nota', 'contacto']).optional(),
+  resumen: z.enum(['true']).optional(),
   /** Bandeja de tareas: las propias o todas las de los casos visibles. */
   tareas: z.enum(['mias', 'todas']).optional(),
-  estado: z.enum(['pendiente', 'hecha', 'cancelada', 'todas']).default('pendiente'),
+  /** `vencida`: pendientes cuyo vencimiento ya pasó (calculado en la ruta, solo lectura). */
+  estado: z.enum(['pendiente', 'vencida', 'hecha', 'cancelada', 'todas']).default('pendiente'),
 })
 
 const textoExpediente = (max: number) => textoOpcional(max)
@@ -605,6 +625,9 @@ export const expedienteSchema = z.object({
 export const notificacionesQuerySchema = paginacion.extend({
   leidas: z.enum(['true', 'false', 'todas']).default('false'),
 })
+
+/** B2: `hasta` es la fecha del aviso sin leer más reciente al contar; los posteriores no se marcan. */
+export const notificacionesLeidasSchema = z.object({ hasta: z.string().datetime({ offset: true }) })
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ENTREGA 5 — Control: reportes, exportación y turnos

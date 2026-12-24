@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import PanelAccion from '@/components/crm/PanelAccion'
 import Franja from '@/components/crm/Franja'
+import { useAviso } from '@/components/crm/AvisosProvider'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
 
 type Afectados = {
@@ -36,10 +37,12 @@ export default function AccesoPanel({ id, nombre, rol, activo, updatedAt, roles 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errores, setErrores] = useState<Record<string, string>>({})
-  const [mensaje, setMensaje] = useState<{ texto: string; afectados?: Afectados } | null>(null)
+  const avisar = useAviso()
+  // El éxito va al aviso flotante; aquí queda solo el trabajo pendiente de la persona, que necesita seguir a la vista.
+  const [afectados, setAfectados] = useState<Afectados | null>(null)
 
   function abrir(a: Accion) {
-    setAccion(a); setNuevoRol(rol); setMotivo(''); setError(null); setErrores({}); setMensaje(null)
+    setAccion(a); setNuevoRol(rol); setMotivo(''); setError(null); setErrores({}); setAfectados(null)
   }
 
   async function guardar() {
@@ -64,14 +67,14 @@ export default function AccesoPanel({ id, nombre, rol, activo, updatedAt, roles 
         return
       }
       const etiquetaNuevo = roles.find((r) => r.valor === nuevoRol)?.etiqueta ?? nuevoRol
-      setMensaje({
-        texto: accion === 'rol'
+      avisar.exito(
+        accion === 'rol'
           ? `El rol de ${nombre} ahora es ${etiquetaNuevo}.`
           : accion === 'desactivar'
             ? `${nombre} fue desactivado/a y perderá el acceso en su siguiente petición.`
             : `${nombre} fue reactivado/a.`,
-        afectados: datos.afectados,
-      })
+      )
+      setAfectados(datos.afectados ?? null)
       setAccion(null)
       router.refresh()
     } catch {
@@ -86,18 +89,17 @@ export default function AccesoPanel({ id, nombre, rol, activo, updatedAt, roles 
 
   return (
     <div className="space-y-4">
-      {mensaje && (
+      {afectados && (afectados.casos.length > 0 || afectados.citas.length > 0 || afectados.incompleto) && (
         <div className="space-y-2">
-          <Franja tipo="exito">{mensaje.texto}</Franja>
-          {mensaje.afectados && (mensaje.afectados.casos.length > 0 || mensaje.afectados.citas.length > 0) && (
+          {(afectados.casos.length > 0 || afectados.citas.length > 0) && (
             <Franja tipo="info">
               Esta persona tiene trabajo pendiente que debe reasignarse o reagendarse a mano:
-              {' '}{mensaje.afectados.casos.length} caso(s) activo(s)
-              {mensaje.afectados.casos.length > 0 && ` (${mensaje.afectados.casos.map((c) => c.codigo ?? '—').join(', ')})`}
-              {' '}y {mensaje.afectados.citas.length} cita(s) futura(s).
+              {' '}{afectados.casos.length} caso(s) activo(s)
+              {afectados.casos.length > 0 && ` (${afectados.casos.map((c) => c.codigo ?? '—').join(', ')})`}
+              {' '}y {afectados.citas.length} cita(s) futura(s).
             </Franja>
           )}
-          {mensaje.afectados?.incompleto && (
+          {afectados.incompleto && (
             <Franja tipo="info">No se pudo comprobar todo el trabajo pendiente de esta persona (módulo de casos o citas aún no disponible).</Franja>
           )}
         </div>

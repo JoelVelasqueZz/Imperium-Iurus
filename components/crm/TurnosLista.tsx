@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import ListaSeleccionable, { type Columna, type FiltroDef } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
-import Franja from '@/components/crm/Franja'
 import Indicador from '@/components/crm/Indicador'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_BARRA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FilaTurno = {
   id: string
@@ -23,7 +23,7 @@ const TIPO: Record<string, string> = { semana: 'Entre semana', fin_de_semana: 'F
 
 /** Turnos de abogados fuera de horario (R-16). «Quitar turno» solo en los que no han terminado. */
 export default function TurnosLista({ personas }: { personas: { id: string; nombre: string }[] }) {
-  const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null)
+  const avisar = useAviso()
   const [panel, setPanel] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,10 +35,10 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
   ]
 
   const columnas: Columna<FilaTurno>[] = [
-    { clave: 'persona', titulo: 'Abogado', ancho: '26%', render: (t) => t.persona, texto: (t) => t.persona },
-    { clave: 'tipo', titulo: 'Tipo', ancho: '140px', render: (t) => TIPO[t.tipo] ?? t.tipo },
-    { clave: 'desde', titulo: 'Desde', ancho: '190px', render: (t) => formatoFechaHora(t.desde), texto: (t) => formatoFechaHora(t.desde) },
-    { clave: 'hasta', titulo: 'Hasta', ancho: '190px', render: (t) => formatoFechaHora(t.hasta), texto: (t) => formatoFechaHora(t.hasta) },
+    { clave: 'persona', titulo: 'Abogado', ancho: 'auto', render: (t) => t.persona, texto: (t) => t.persona },
+    { clave: 'tipo', titulo: 'Tipo', ancho: '120px', prioridad: 'baja', render: (t) => TIPO[t.tipo] ?? t.tipo },
+    { clave: 'desde', titulo: 'Desde', ancho: '176px', noCortar: true, render: (t) => formatoFechaHora(t.desde), texto: (t) => formatoFechaHora(t.desde) },
+    { clave: 'hasta', titulo: 'Hasta', ancho: '176px', noCortar: true, render: (t) => formatoFechaHora(t.hasta), texto: (t) => formatoFechaHora(t.hasta) },
     {
       clave: 'estado', titulo: 'Estado', ancho: '140px',
       render: (t) => (t.vigente
@@ -57,12 +57,11 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
       singular="turno"
       plural="turnos"
       filtros={filtros}
-      accionPrincipal={{ href: '/admin/crm/turnos/nuevo', etiqueta: '+ Nuevo turno' }}
+      accionPrincipal={{ href: '/admin/crm/turnos/nuevo', etiqueta: 'Nuevo turno' }}
       onCambioSeleccion={() => { setPanel(false); setError(null) }}
-      mensaje={mensaje ? <Franja tipo={mensaje.tipo}>{mensaje.texto}</Franja> : null}
       vacio={<>Todavía no hay turnos. Cuando llega una solicitud crítica se avisa a Dirección y al abogado de turno vigente: crea un turno con «+ Nuevo turno».</>}
-      barraAcciones={(t) => (
-        <button type="button" disabled={!t || t.terminado} onClick={() => { setPanel(true); setMensaje(null) }} className={BOTON_BARRA}>Quitar turno</button>
+      barraAcciones={(t) => t && !t.terminado && (
+        <button type="button" onClick={() => setPanel(true)} className={BOTON_BARRA}>Quitar turno</button>
       )}
       panel={(t, ctx) => {
         if (!t || !panel) return null
@@ -88,7 +87,7 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
                   return
                 }
                 setPanel(false)
-                setMensaje({ tipo: 'exito', texto: 'Turno quitado.' })
+                avisar.exito('Turno quitado.')
                 ctx.limpiarSeleccion()
                 ctx.recargar()
               } catch {

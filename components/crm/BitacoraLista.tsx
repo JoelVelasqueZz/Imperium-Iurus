@@ -4,6 +4,7 @@ import { useState } from 'react'
 import ListaSeleccionable, { type Columna, type FiltroDef } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
 import { formatoFechaHora } from '@/components/crm/formato'
+import { BOTON_BARRA } from '@/components/crm/estilos'
 
 export type FilaBitacora = {
   id: number
@@ -48,11 +49,11 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
   ]
 
   const columnas: Columna<FilaBitacora>[] = [
-    { clave: 'fecha', titulo: 'Fecha', ancho: '18%', render: (f) => formatoFechaHora(f.created_at), texto: (f) => formatoFechaHora(f.created_at) },
-    { clave: 'accion', titulo: 'Acción', ancho: '20%', render: (f) => f.accion_etiqueta, texto: (f) => f.accion_etiqueta },
+    { clave: 'fecha', titulo: 'Fecha', ancho: '176px', noCortar: true, render: (f) => formatoFechaHora(f.created_at), texto: (f) => formatoFechaHora(f.created_at) },
+    { clave: 'accion', titulo: 'Acción', ancho: '19%', render: (f) => f.accion_etiqueta, texto: (f) => f.accion_etiqueta },
     { clave: 'entidad', titulo: 'Entidad', ancho: '12%', render: (f) => f.entidad_etiqueta, texto: (f) => f.entidad_etiqueta },
-    { clave: 'usuario', titulo: 'Usuario', ancho: '20%', render: (f) => f.usuario ?? 'Automático', texto: (f) => f.usuario ?? 'Automático' },
-    { clave: 'motivo', titulo: 'Motivo', ancho: '30%', render: (f) => f.motivo ?? '—', texto: (f) => f.motivo ?? '' },
+    { clave: 'usuario', titulo: 'Usuario', ancho: '19%', render: (f) => f.usuario ?? 'Automático', texto: (f) => f.usuario ?? 'Automático' },
+    { clave: 'motivo', titulo: 'Motivo', ancho: 'auto', render: (f) => f.motivo ?? '—', texto: (f) => f.motivo ?? '' },
   ]
 
   return (
@@ -67,13 +68,8 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
       filtros={filtros}
       onCambioSeleccion={() => setVerDetalle(false)}
       vacio={<>Aún no hay actividad registrada. Cada acción del CRM aparecerá aquí.</>}
-      barraAcciones={(fila) => (
-        <button
-          type="button"
-          disabled={!fila}
-          onClick={() => setVerDetalle(true)}
-          className="focus-gold border border-border px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-light transition-colors enabled:hover:border-gold enabled:hover:text-gold disabled:opacity-40"
-        >
+      barraAcciones={(fila) => fila && (
+        <button type="button" onClick={() => setVerDetalle(true)} className={BOTON_BARRA}>
           Ver detalle
         </button>
       )}
@@ -83,7 +79,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
           <PanelAccion titulo={`Detalle: ${fila.accion_etiqueta}`} etiquetaGuardar="Cerrar" ocultarCancelar onGuardar={() => setVerDetalle(false)} onCancelar={() => setVerDetalle(false)}>
             <dl className="space-y-3 font-montserrat text-xs">
               <div>
-                <dt className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Cambios (antes → después)</dt>
+                <dt className="mb-1 text-xs uppercase tracking-wide text-text-muted">Cambios (antes → después)</dt>
                 <dd>
                   {fila.cambios.length > 0 ? (
                     <ul className="space-y-1 text-text-light">{fila.cambios.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -94,7 +90,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
               </div>
               {fila.detalle_lineas.length > 0 && (
                 <div>
-                  <dt className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Detalle</dt>
+                  <dt className="mb-1 text-xs uppercase tracking-wide text-text-muted">Detalle</dt>
                   <dd><ul className="space-y-1 text-text-light">{fila.detalle_lineas.map((l) => <li key={l}>{l}</li>)}</ul></dd>
                 </div>
               )}
@@ -103,16 +99,16 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
               <summary className="focus-gold cursor-pointer text-text-muted hover:text-gold">Ver datos técnicos</summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Antes</p>
+                  <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Antes</p>
                   <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.valores_antes)}</pre>
                 </div>
                 <div>
-                  <p className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Después</p>
+                  <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Después</p>
                   <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.valores_despues)}</pre>
                 </div>
                 {fila.detalle !== null && fila.detalle !== undefined && (
                   <div className="sm:col-span-2">
-                    <p className="mb-1 text-[10px] uppercase tracking-widest text-text-muted">Detalle</p>
+                    <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Detalle</p>
                     <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.detalle)}</pre>
                   </div>
                 )}

@@ -2,8 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { esTablaAusente } from '@/lib/crm/errores'
 import { categoriaAlcance, CrmNoDisponibleError, recibeJuridicas, veVistaEjecutiva, type Personal } from '@/lib/crm/permisos'
 import { alcancesDe, aplicarAlcance, type Alcance } from '@/lib/crm/visibilidad'
-import { bandejaTareas, contarVencimientos, sinJuridicas } from '@/lib/crm/actividades'
-import { feriados } from '@/lib/crm/disponibilidad'
+import { bandejaTareas, casosCerradosConPendientes, contarVencimientos, excluirCasosCerrados, sinJuridicas } from '@/lib/crm/actividades'
 import { evaluarObjetivo } from '@/lib/crm/objetivos'
 import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 import { ESTADOS_SOLICITUD } from '@/lib/crm/schemas'
@@ -91,6 +90,7 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
   const { solicitudes: alcance } = await alcancesDe(personal)
 
   // Tareas propias. Asistencia nunca recibe actividades jurídicas. Los totales son reales (conteo exacto).
+  const cerradasConPendientes = await casosCerradosConPendientes()
   const propias = (columnas: string, opciones?: { count: 'exact'; head?: boolean }) => {
     let q = supabase
       .from('crm_actividades')
@@ -99,7 +99,8 @@ export async function obtenerTablero(personal: Personal): Promise<Tablero> {
       .eq('tipo', 'tarea')
       .eq('estado_tarea', 'pendiente')
     if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-    return q
+    // Sin las tareas de casos cerrados (no se pueden completar); las tareas sin caso siguen contando.
+    return excluirCasosCerrados(q, cerradasConPendientes)
   }
   const [{ data: tareas, error: errTareas, count: totalPropias }, { count: vencidasPropias, error: errVencidas }] = await Promise.all([
     propias('id,solicitud_id,descripcion,vence_at,es_plazo_juridico,plazo_verificado_at', { count: 'exact' })
@@ -310,13 +311,12 @@ async function objetivosIncumplidos(alcance: Alcance): Promise<TableroCompleto['
   const tope = filas.length > TOPE_OBJETIVOS_TABLERO
   const evaluadas = filas.slice(0, TOPE_OBJETIVOS_TABLERO)
 
-  const fer = await feriados()
   const ahora = Date.now()
   const lista: FilaObjetivo[] = []
   let incumplidos = 0
   let enCurso = 0
   for (const f of evaluadas) {
-    const ev = evaluarObjetivo({ recepcion: Date.parse(f.fecha_recepcion), primeraRespuesta: null, urgencia: f.urgencia }, ahora, fer)
+    const ev = evaluarObjetivo({ recepcion: Date.parse(f.fecha_recepcion), primeraRespuesta: null, urgencia: f.urgencia }, ahora)
     if (!ev) continue
     if (ev.estado === 'incumplido') {
       incumplidos++

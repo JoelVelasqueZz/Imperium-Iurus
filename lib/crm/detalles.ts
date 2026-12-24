@@ -221,7 +221,7 @@ function solicitudPorCita(s: SolicitudFila, extra: { area: string | null; servic
   return permitida as unknown as SolicitudDetalle
 }
 
-type ResumenContacto = Pick<ContactoFila, 'id' | 'tipo' | 'nombres' | 'apellidos' | 'razon_social' | 'correo' | 'telefono' | 'etapa_relacion' | 'reserva_reforzada'>
+type ResumenContacto = Pick<ContactoFila, 'id' | 'tipo' | 'nombres' | 'apellidos' | 'razon_social' | 'correo' | 'telefono' | 'etapa_relacion' | 'reserva_reforzada' | 'tipo_identificacion' | 'identificacion' | 'ciudad'>
 
 /**
  * Detalle de una solicitud con lo que la persona puede ver según su nivel de acceso (4.2):
@@ -252,7 +252,7 @@ export async function detalleSolicitud(personal: Personal, id: string) {
     if (visibles.size > 0) {
       const { data: fichas } = await supabase
         .from('crm_contactos')
-        .select('id,tipo,nombres,apellidos,razon_social,correo,telefono,etapa_relacion,reserva_reforzada')
+        .select('id,tipo,nombres,apellidos,razon_social,correo,telefono,etapa_relacion,reserva_reforzada,tipo_identificacion,identificacion,ciudad')
         .in('id', [...visibles])
       const lista = (fichas ?? []) as unknown as ResumenContacto[]
       const principal = lista.find((f) => f.id === s.contacto_id)

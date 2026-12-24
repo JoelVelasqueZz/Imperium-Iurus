@@ -260,6 +260,21 @@ export async function avisarTareaAsignada(a: {
   }
 }
 
+/** Caso con conflicto de interés y citas por venir. Nunca lanza. */
+export async function avisarConflictoConCitas(a: { solicitudId: string; codigo: string }): Promise<void> {
+  try {
+    // A todo Dirección, también a quien registró el conflicto.
+    await entregar(await personasActivas({ roles: ['direccion'] }), {
+      tipo: 'conflicto_con_citas',
+      solicitudId: a.solicitudId,
+      titulo: `Conflicto de interés en ${a.codigo}: decidir sobre las citas`,
+      url: '/admin/crm/tareas',
+    })
+  } catch (e) {
+    console.error('[crm/avisos] conflicto', e instanceof Error ? e.name : 'error')
+  }
+}
+
 /**
  * Bloqueo que deja citas activas por reagendar (R-45): aviso a Dirección y Coordinación.
  * El título no lleva datos de ningún caso. Nunca lanza.

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi, puedeCambiarEtapaContacto, puedeMarcarReserva, puedeQuitarReserva } from '@/lib/crm/permisos'
+import { autorizarApi, perderiaContactoAlReservar, puedeCambiarEtapaContacto, puedeMarcarReserva, puedeQuitarReserva } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { contactoEditarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { alcancesDe, aplicarAlcance } from '@/lib/crm/visibilidad'
@@ -138,6 +138,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
     return NextResponse.json({
       contacto: { ...filaParaPantalla(nueva), completar_apellidos: faltanApellidos(nueva) },
+      pierde_acceso: cambios.reserva_reforzada === true && perderiaContactoAlReservar(rol, id, al.contactosActivos),
     })
   } catch (e) {
     return respuestaExcepcion('admin/crm/contactos/[id] PATCH', e)

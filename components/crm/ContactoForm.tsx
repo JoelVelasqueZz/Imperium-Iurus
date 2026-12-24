@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
-import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
 
 export type ContactoInicial = {
   id: string
@@ -48,7 +49,7 @@ function Campo({ id, etiqueta, error, ayuda, children }: { id: string; etiqueta:
     <div>
       <label htmlFor={id} className={CLASE_ETIQUETA}>{etiqueta}</label>
       {children}
-      {ayuda && !error && <p className="mt-1 font-montserrat text-[11px] text-text-muted">{ayuda}</p>}
+      {ayuda && !error && <p className="mt-1 font-montserrat text-xs text-text-muted">{ayuda}</p>}
       {error && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{error}</p>}
     </div>
   )
@@ -101,6 +102,8 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
     setErrores({})
     setErrorGeneral(null)
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     try {
       if (editar && inicial) {
         // Solo se envía lo que cambió.
@@ -119,6 +122,7 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
         })
         const datos = await res.json().catch(() => ({}))
         if (!res.ok) return mostrarError(datos)
+        saliendo = true
         router.push(`/admin/crm/contactos/${inicial.id}?aviso=editado`)
         router.refresh()
         return
@@ -149,12 +153,13 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
         onCreado({ id: datos.contacto.id, nombre: datos.contacto.nombre })
         return
       }
+      saliendo = true
       router.push(`/admin/crm/contactos/${datos.contacto.id}?aviso=creado`)
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -167,18 +172,14 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
       className={onCreado ? 'space-y-5' : 'mx-auto max-w-3xl space-y-5 px-6 pb-16 pt-8'}
     >
       {!onCreado && (
-        <div className="border-b border-border pb-5">
-          <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-            {editar ? 'Editar contacto' : 'Nuevo contacto'}
-          </h1>
-        </div>
+        <CabeceraPagina titulo={editar ? 'Editar contacto' : 'Nuevo contacto'} />
       )}
 
       {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
       {coincidencias && (
         <div className="space-y-3 border border-gold/40 bg-card-bg px-5 py-4">
-          <p className="font-cinzel text-xs uppercase tracking-[0.2em] text-gold">Posibles coincidencias</p>
+          <p className={TITULO_SECCION}>Posibles coincidencias</p>
           <p className="font-montserrat text-xs leading-relaxed text-text-muted">
             Ya hay fichas parecidas. Revísalas antes de crear una nueva. Si decides crearla, quedará en
             «Duplicados» para que Dirección o coordinación la revise.

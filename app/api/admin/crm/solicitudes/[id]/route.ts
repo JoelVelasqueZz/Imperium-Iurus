@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { autorizarApi, puedeMarcarReservaEnCaso, puedeOperarCaso, puedeQuitarReserva, puedeVerSolicitud } from '@/lib/crm/permisos'
+import { autorizarApi, perderiaCasoAlReservar, puedeMarcarReservaEnCaso, puedeOperarCaso, puedeQuitarReserva, puedeVerSolicitud } from '@/lib/crm/permisos'
 import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { solicitudEditarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { registrar } from '@/lib/crm/bitacora'
@@ -102,7 +102,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       await avisarSolicitudCritica({ id, codigo: nueva.codigo, reservada: nueva.reserva_reforzada })
     }
 
-    return NextResponse.json({ solicitud: nueva })
+    const pierdeAcceso = cambios.reserva_reforzada === true && await perderiaCasoAlReservar(a.personal, id)
+
+    return NextResponse.json({ solicitud: nueva, pierde_acceso: pierdeAcceso })
   } catch (e) {
     return respuestaExcepcion('admin/crm/solicitudes/[id] PATCH', e)
   }

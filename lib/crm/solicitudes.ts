@@ -39,11 +39,10 @@ export type SolicitudFila = {
 }
 
 /**
- * Fija `primera_respuesta_at` la PRIMERA vez que ocurra cualquiera de estas dos cosas:
- *   · la solicitud sale de «nueva» (la llama `cambiarEstado`), o
- *   · alguien registra una actividad de contacto con el cliente: llamada, o mensaje (incluido el
- *     correo, que en la base es `tipo = 'mensaje'` con `canal = 'correo'`). La ruta de actividades
- *     es de la Entrega 4 y llamará a esta función.
+ * Fija `primera_respuesta_at` (el primer contacto con el cliente) la PRIMERA vez que ocurra:
+ *   · una actividad de contacto en la cronología: llamada, mensaje (incluido el correo) o reunión, o
+ *   · una cita del caso marcada como atendida (cuenta la hora de la cita).
+ * Un cambio de estado no cuenta.
  * Una vez fijado NO se cambia nunca: la base no lo protege, por eso el UPDATE lleva
  * `primera_respuesta_at IS NULL`. Nunca lanza.
  */

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
 import ExportarMenu, { type OpcionExportar } from '@/components/crm/ExportarMenu'
 import ReportesFiltros from '@/components/crm/ReportesFiltros'
@@ -118,15 +119,15 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-cinzel text-3xl font-bold text-gold">Reportes</h1>
-        {f && puedeExportar(personal.rol) && (
-          <div className="flex items-start gap-2">
+      <CabeceraPagina
+        titulo="Reportes"
+        accion={f && puedeExportar(personal.rol) ? (
+          <div className="flex items-center gap-2">
             <ExportarMenu opciones={opcionesExportar} />
-            <span className="pt-2"><InfoAyuda id="ayuda-exportar" texto={AYUDA_EXPORTAR} /></span>
+            <InfoAyuda id="ayuda-exportar" texto={AYUDA_EXPORTAR} />
           </div>
-        )}
-      </header>
+        ) : undefined}
+      />
 
       <ReportesFiltros
         key={`${params.periodo}-${params.desde ?? ''}-${params.hasta ?? ''}`}

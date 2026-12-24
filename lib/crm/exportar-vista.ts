@@ -2,6 +2,7 @@
 // comunes (período, filtros, «Generado…», comparaciones) y la definición de cada libro de Excel (columnas,
 // tipos y filas). El archivo .xlsx lo arma lib/crm/xlsx.ts. Sin imports en tiempo de ejecución: se prueban
 // fuera del proyecto con Node.
+import type { Atrasada } from '@/lib/crm/objetivos'
 import type { ColumnaLibro, DefinicionLibro, FilaLibro, ValorCelda } from '@/lib/crm/xlsx'
 
 const ZONA = 'America/Guayaquil'
@@ -173,8 +174,9 @@ export const COLUMNAS_SOLICITUDES: ColumnaLibro[] = [
   { titulo: 'Estado desde', tipo: 'fechaHora' },
   { titulo: 'Reservado', tipo: 'texto' },
   { titulo: 'Titular', tipo: 'texto' },
-  { titulo: 'Primera respuesta', tipo: 'fechaHora' },
-  { titulo: 'Primera respuesta (horas hábiles)', tipo: 'duracion' },
+  { titulo: 'Inicio de calificación', tipo: 'fechaHora' },
+  { titulo: 'Primer contacto', tipo: 'fechaHora' },
+  { titulo: 'Horas hasta el primer contacto', tipo: 'duracion' },
   { titulo: 'Objetivo de primer contacto', tipo: 'texto' },
   { titulo: 'Asignada', tipo: 'fechaHora' },
   { titulo: 'Cerrada', tipo: 'fechaHora' },
@@ -200,7 +202,10 @@ export type IndicadoresPeriodo = {
   citas_atendidas: number
   citas_no_asistio: number
   asistencia: number | null
-  primera_respuesta_h: number | null
+  en_calificacion: number
+  contactadas: number
+  espera_calificacion_h: number | null
+  calificacion_contacto_h: number | null
   asignacion_h: number | null
   tareas_vencidas: number
   tareas_tarde: number
@@ -219,7 +224,9 @@ const SECCIONES: { seccion: string; indicadores: { nombre: string; clave: keyof 
       { nombre: 'Con propuesta enviada', clave: 'con_propuesta', unidad: 'cantidad' },
       { nombre: 'Contratadas', clave: 'contratadas', unidad: 'cantidad' },
       { nombre: 'Conversión', clave: 'conversion', unidad: 'porcentaje' },
-      { nombre: 'Primer contacto a tiempo', clave: 'a_tiempo', unidad: 'porcentaje' },
+      { nombre: 'Llegaron a calificación', clave: 'en_calificacion', unidad: 'cantidad' },
+      { nombre: 'Contactadas', clave: 'contactadas', unidad: 'cantidad' },
+      { nombre: 'Contactadas dentro de 24 h (críticas: 60 min)', clave: 'a_tiempo', unidad: 'porcentaje' },
     ],
   },
   {
@@ -228,7 +235,8 @@ const SECCIONES: { seccion: string; indicadores: { nombre: string; clave: keyof 
       { nombre: 'Citas atendidas', clave: 'citas_atendidas', unidad: 'cantidad' },
       { nombre: 'Citas en que el cliente no asistió', clave: 'citas_no_asistio', unidad: 'cantidad' },
       { nombre: 'Asistencia a citas', clave: 'asistencia', unidad: 'porcentaje' },
-      { nombre: 'Tiempo habitual de primera respuesta (horas hábiles)', clave: 'primera_respuesta_h', unidad: 'horas' },
+      { nombre: 'Espera promedio de recibida a inicio de calificación (horas)', clave: 'espera_calificacion_h', unidad: 'horas' },
+      { nombre: 'Espera promedio de calificación a primer contacto (horas)', clave: 'calificacion_contacto_h', unidad: 'horas' },
       { nombre: 'Tiempo habitual de asignación (horas)', clave: 'asignacion_h', unidad: 'horas' },
     ],
   },
@@ -295,8 +303,19 @@ export function filasIndicadores(actual: IndicadoresPeriodo, anterior: Indicador
 /** Cuántas cifras trae el libro de indicadores (sin contar las filas de sección). */
 export const TOTAL_INDICADORES = SECCIONES.reduce((s, x) => s + x.indicadores.length, 0)
 
-export function libroIndicadores(cab: CabeceraLibro, actual: IndicadoresPeriodo, anterior: IndicadoresPeriodo): DefinicionLibro {
-  return { hoja: 'Indicadores', titulo: cab.titulo, meta: metaDe(cab), columnas: COLUMNAS_INDICADORES, filas: filasIndicadores(actual, anterior) }
+export function libroIndicadores(cab: CabeceraLibro, actual: IndicadoresPeriodo, anterior: IndicadoresPeriodo, atrasadas: Atrasada[]): DefinicionLibro {
+  return {
+    hoja: 'Indicadores', titulo: cab.titulo, meta: metaDe(cab), columnas: COLUMNAS_INDICADORES, filas: filasIndicadores(actual, anterior),
+    // Segunda hoja: quienes esperaron más del plazo para el primer contacto.
+    extra: {
+      hoja: 'Fuera de plazo', titulo: 'Esperaron más del plazo (24 h; críticas, 60 min)', meta: metaDe(cab),
+      columnas: [
+        { titulo: 'Código', tipo: 'texto' }, { titulo: 'Urgencia', tipo: 'texto' },
+        { titulo: 'Horas de espera', tipo: 'duracion' }, { titulo: 'Ya contactada', tipo: 'texto' },
+      ],
+      filas: atrasadas.map((a) => [a.codigo, ETIQUETA_URGENCIA_EXPORTAR[a.urgencia] ?? a.urgencia, horasAlMinuto(a.horas), a.contactada ? 'Sí' : 'No']),
+    },
+  }
 }
 
 // ─── Equipo ─────────────────────────────────────────────────────────────────

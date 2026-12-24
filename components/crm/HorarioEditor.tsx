@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Franja from '@/components/crm/Franja'
 import Interruptor from '@/components/crm/Interruptor'
 import { AYUDA, BOTON_BARRA, BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 import {
   DIAS, DIAS_HABILES, escalaHorario, franjaAlEncender, franjaNueva, franjasDelDia, mayuscula, resumenHorario, tramo,
   type Escala, type FranjaHorario,
@@ -41,16 +42,30 @@ function Barra({ franjas, escala }: { franjas: FranjaHorario[]; escala: Escala }
   )
 }
 
+/** Separación mínima entre horas: cabe la primera (alineada a la izquierda) junto a la siguiente, centrada. */
+const SEPARACION_MARCAS_PX = 64
+
 function Marcas({ escala }: { escala: Escala }) {
+  const caja = useRef<HTMLDivElement>(null)
+  const [ancho, setAncho] = useState(0)
+  useEffect(() => {
+    if (!caja.current) return
+    const observador = new ResizeObserver(([e]) => setAncho(e.contentRect.width))
+    observador.observe(caja.current)
+    return () => observador.disconnect()
+  }, [])
+  // Se muestran las horas que caben (cada 2, 4, 6… horas), siempre en su posición sobre la barra.
+  const separacion = ancho * ((escala.marcas[1]?.pct ?? 100) / 100)
+  const cada = separacion > 0 ? Math.ceil(SEPARACION_MARCAS_PX / separacion) : 2
   return (
-    <div aria-hidden="true" className="relative h-4 w-full">
-      {escala.marcas.map((m, i) => (
+    <div ref={caja} aria-hidden="true" className="relative h-4 w-full">
+      {escala.marcas.filter((_, i) => i % cada === 0).map((m) => (
         <span
           key={m.minuto}
-          className="absolute top-0 font-montserrat text-[10px] tabular-nums text-text-muted"
+          className="absolute top-0 font-montserrat text-xs tabular-nums text-text-muted"
           style={{
             left: `${m.pct}%`,
-            transform: i === 0 ? 'none' : i === escala.marcas.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
+            transform: m.pct === 0 ? 'none' : m.pct === 100 ? 'translateX(-100%)' : 'translateX(-50%)',
           }}
         >
           {m.texto}
@@ -76,6 +91,8 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [erroresDia, setErroresDia] = useState<Record<number, string[]>>({})
+  const avisar = useAviso()
+  // Solo para mostrar las citas que quedaron fuera del horario recién guardado.
   const [exito, setExito] = useState(false)
   const [fuera, setFuera] = useState<CitaFuera[]>([])
 
@@ -157,6 +174,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       setGuardado(cuerpoFranjas)
       setFuera((cuerpo.citas_fuera ?? []) as CitaFuera[])
       setExito(true)
+      avisar.exito('Horario guardado.')
       router.refresh()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
@@ -185,13 +203,6 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       {!editable && <p className="font-montserrat text-xs text-text-muted">Solo Dirección modifica el horario.</p>}
 
       <div>
-        {/* Escala sobre la primera fila, solo cuando la barra está en su propia columna. */}
-        <div className={`hidden gap-x-4 sm:grid lg:hidden xl:grid ${COLUMNAS}`}>
-          <span />
-          <span />
-          <Marcas escala={escalaVista} />
-        </div>
-
         <ul className="divide-y divide-white/[0.08]">
           {DIAS.map(({ dia, nombre }, indice) => {
             const atiende = editable ? estado.atiende[dia] : guardado.some((f) => f.dia_semana === dia)
@@ -255,9 +266,10 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                 </div>
 
                 {/* c) Barra (decorativa: las horas ya están en los campos). */}
-                <div className={`min-w-0 ${BARRA_ABAJO}`}>
-                  {/* Escala propia cuando la barra va debajo de las franjas: solo en la primera fila. */}
-                  {indice === 0 && <div className="sm:hidden lg:block xl:hidden"><Marcas escala={escalaVista} /></div>}
+                <div className={`relative min-w-0 ${BARRA_ABAJO}`}>
+                  {/* La escala va en la columna de la barra (mismo ancho), solo en la primera fila. En el diseño de una
+                      fila flota sobre ella para no bajar la barra; con la barra debajo de las franjas, va en el flujo. */}
+                  {indice === 0 && <div className="sm:absolute sm:inset-x-0 sm:-top-3 lg:static xl:absolute"><Marcas escala={escalaVista} /></div>}
                   <div className="flex min-h-0 items-center sm:min-h-11 lg:min-h-0 xl:min-h-11">
                     <Barra franjas={atiende ? del : []} escala={escalaVista} />
                   </div>
@@ -275,22 +287,17 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       </div>
 
       {error && <Franja tipo="error">{error}</Franja>}
-      {exito && (
-        <Franja tipo="exito">
-          Horario guardado.
-          {fuera.length > 0 && (
-            <>
-              {' '}Estas citas activas quedaron fuera del horario y conviene reagendarlas:
-              <ul className="mt-2 list-inside list-disc">
-                {fuera.map((c) => (
-                  <li key={c.id}>
-                    {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : ''}{': '}
-                    <Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {exito && fuera.length > 0 && (
+        <Franja tipo="info">
+          Estas citas activas quedaron fuera del horario y conviene reagendarlas:
+          <ul className="mt-2 list-inside list-disc">
+            {fuera.map((c) => (
+              <li key={c.id}>
+                {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : ''}{': '}
+                <Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link>
+              </li>
+            ))}
+          </ul>
         </Franja>
       )}
 

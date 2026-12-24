@@ -39,26 +39,26 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
 
   const columnas: Columna<FilaContacto>[] = [
     {
-      clave: 'nombre', titulo: 'Nombre', ancho: '28%',
+      clave: 'nombre', titulo: 'Nombre', ancho: 'auto',
       render: (f) => (
         <>
           {f.nombre}
-          {f.completar_apellidos && <span className="ml-2 text-[10px] text-text-muted/80">(completar apellidos)</span>}
+          {f.completar_apellidos && <span className="ml-2 text-xs text-text-muted/80">(completar apellidos)</span>}
         </>
       ),
       texto: (f) => f.nombre + (f.completar_apellidos ? ' (completar apellidos)' : ''),
     },
     {
-      clave: 'identificacion', titulo: 'Identificación', ancho: '17%',
+      clave: 'identificacion', titulo: 'Identificación', ancho: '16.5%', prioridad: 'baja',
       render: (f) => f.identificacion
-        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-[10px] text-text-muted/80">(no validado)</span>}</>
+        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-xs text-text-muted/80">(no validado)</span>}</>
         : '—',
       texto: (f) => f.identificacion ?? '',
     },
     { clave: 'telefono', titulo: 'Teléfono', ancho: '13%', render: (f) => f.telefono ?? '—', texto: (f) => f.telefono ?? '' },
-    { clave: 'correo', titulo: 'Correo', ancho: '20%', render: (f) => f.correo ?? '—', texto: (f) => f.correo ?? '' },
-    { clave: 'etapa', titulo: 'Etapa', ancho: '14%', render: (f) => etiquetaEtapa(f.etapa_relacion), texto: (f) => etiquetaEtapa(f.etapa_relacion) },
-    { clave: 'alta', titulo: 'Alta', ancho: '8%', render: (f) => formatoFecha(f.created_at) },
+    { clave: 'correo', titulo: 'Correo', ancho: '14%', render: (f) => f.correo ?? '—', texto: (f) => f.correo ?? '' },
+    { clave: 'etapa', titulo: 'Etapa', ancho: '148px', noCortar: true, prioridad: 'baja', render: (f) => etiquetaEtapa(f.etapa_relacion), texto: (f) => etiquetaEtapa(f.etapa_relacion) },
+    { clave: 'alta', titulo: 'Alta', ancho: '112px', noCortar: true, render: (f) => formatoFecha(f.created_at) },
   ]
 
   return (
@@ -67,20 +67,21 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
       endpoint="/api/admin/crm/contactos"
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/contactos/${f.id}`}
       etiquetaSeleccion={(f) => f.nombre}
       singular="contacto"
       plural="contactos"
       buscador={{ placeholder: 'Buscar por nombre, correo, teléfono o identificación' }}
       filtros={filtros}
-      accionPrincipal={puedeCrear ? { href: '/admin/crm/contactos/nuevo', etiqueta: '+ Nuevo contacto' } : undefined}
+      accionPrincipal={puedeCrear ? { href: '/admin/crm/contactos/nuevo', etiqueta: 'Nuevo contacto' } : undefined}
       vacio={<>Todavía no hay contactos. Se crean solos cuando llega un formulario web o una cita, o puedes crear uno con «+ Nuevo contacto».</>}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/contactos/${fila.id}`)} className={BOTON_BARRA}>
+          <button type="button" onClick={() => router.push(`/admin/crm/contactos/${fila.id}`)} className={BOTON_BARRA}>
             Ver
           </button>
           {puedeEditar && (
-            <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/contactos/${fila.id}/editar`)} className={BOTON_BARRA}>
+            <button type="button" onClick={() => router.push(`/admin/crm/contactos/${fila.id}/editar`)} className={BOTON_BARRA}>
               Editar
             </button>
           )}

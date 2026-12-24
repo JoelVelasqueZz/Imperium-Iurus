@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     if (d.solicitud_id) {
       const nivel = await puedeVerSolicitud(a.personal, d.solicitud_id)
-      const r = nivel ? await cronologiaDeCaso(a.personal, d.solicitud_id, nivel, { cursor: d.cursor, limite: d.limite }) : null
+      const r = nivel ? await cronologiaDeCaso(a.personal, d.solicitud_id, nivel, { cursor: d.cursor, limite: d.limite, grupo: d.grupo, resumen: d.resumen === 'true' }) : null
       if (r === 'cursor_invalido') return jsonError(400, 'Cursor inválido')
       if (!r) return jsonError(404, 'No encontrado')
       return NextResponse.json(r)

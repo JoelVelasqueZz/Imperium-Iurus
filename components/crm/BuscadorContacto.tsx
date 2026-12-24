@@ -1,5 +1,6 @@
 'use client'
 
+import Esqueleto from '@/components/crm/Esqueleto'
 import { useEffect, useId, useState } from 'react'
 import { Search } from 'lucide-react'
 import { CLASE_ETIQUETA } from '@/components/crm/estilos'
@@ -75,11 +76,11 @@ export default function BuscadorContacto({ etiqueta, tipo, excluirId, onElegir }
           maxLength={80}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Nombre, correo, teléfono o identificación"
-          className="focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/60 focus:border-gold"
+          className="focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/80 focus:border-gold"
         />
       </div>
       <div aria-live="polite" className="mt-2">
-        {cargando && <p className="font-montserrat text-xs text-text-muted">Buscando…</p>}
+        {cargando && <Esqueleto etiqueta="Buscando contactos" />}
         {error && <p role="alert" className="font-montserrat text-xs text-red-400">{error}</p>}
         {!cargando && !error && q.trim().length >= 2 && resultados.length === 0 && (
           <p className="font-montserrat text-xs text-text-muted">Sin resultados.</p>

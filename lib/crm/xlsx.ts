@@ -40,6 +40,8 @@ export type DefinicionLibro = {
   filas: FilaLibro[]
   /** Fila Total en negrita con borde superior (fuera del autofiltro). */
   filaTotal?: ValorCelda[]
+  /** Segunda hoja opcional (con sus propios título, columnas y filas). */
+  extra?: Omit<DefinicionLibro, 'extra'>
 }
 
 const FILA_ENCABEZADO = 7
@@ -219,6 +221,12 @@ function textoMeta(ref: string, estilo: number, etiqueta: string, valor: string)
 /** Arma el .xlsx completo (un Buffer listo para responder). */
 export function crearLibro(def: DefinicionLibro): Buffer {
   const est = new Estilos()
+  const definiciones: DefinicionLibro[] = def.extra ? [def, def.extra] : [def]
+  // Las hojas se arman antes que styles.xml: comparten los estilos.
+  return empaquetarLibro(est, definiciones.map((d) => armarHoja(est, d)))
+}
+
+function armarHoja(est: Estilos, def: DefinicionLibro) {
   const n = def.columnas.length
   const ultima = letraColumna(n)
   const filasXml: string[] = []
@@ -312,11 +320,16 @@ export function crearLibro(def: DefinicionLibro): Buffer {
     + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
     + '</worksheet>'
 
-  const nombreHoja = escaparXml(def.hoja.replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Hoja1')
+  const nombre = escaparXml(def.hoja.replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Hoja1')
+  const rango = `$A$${FILA_ENCABEZADO}:$${ultima}$${ultimaDatos}`
+  return { nombre, rango, xml: hoja }
+}
+
+function empaquetarLibro(est: Estilos, hojas: ReturnType<typeof armarHoja>[]): Buffer {
   const libro = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-    + `<sheets><sheet name="${nombreHoja}" sheetId="1" r:id="rId1"/></sheets>`
-    + `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${nombreHoja.replace(/'/g, "''")}'!$A$${FILA_ENCABEZADO}:$${ultima}$${ultimaDatos}</definedName></definedNames>`
+    + `<sheets>${hojas.map((h, i) => `<sheet name="${h.nombre}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>`
+    + `<definedNames>${hojas.map((h, i) => `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${h.nombre.replace(/'/g, "''")}'!${h.rango}</definedName>`).join('')}</definedNames>`
     + '</workbook>'
 
   return empaquetar([
@@ -325,7 +338,7 @@ export function crearLibro(def: DefinicionLibro): Buffer {
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
       + '<Default Extension="xml" ContentType="application/xml"/>'
       + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-      + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      + hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
       + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
       + '</Types>'],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -335,11 +348,11 @@ export function crearLibro(def: DefinicionLibro): Buffer {
     ['xl/workbook.xml', libro],
     ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
       + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-      + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+      + hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${hojas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
       + '</Relationships>'],
     ['xl/styles.xml', est.xml()],
-    ['xl/worksheets/sheet1.xml', hoja],
+    ...hojas.map((h, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, h.xml]),
   ])
 }
 

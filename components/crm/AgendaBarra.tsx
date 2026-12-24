@@ -59,7 +59,7 @@ export type PropsBarra = {
 export default function AgendaBarra(p: PropsBarra) {
   const etiquetaPeriodo = p.vista === 'semana' ? 'semana' : 'mes'
   const segmento = (activo: boolean) =>
-    `focus-gold px-4 py-1.5 font-montserrat text-[10px] font-medium uppercase tracking-widest transition-colors ${activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-gold'}`
+    `focus-gold px-4 py-1.5 font-montserrat text-xs font-medium transition-colors ${activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-gold'}`
   return (
     <div className="space-y-3">
       <div className="border border-border bg-card-bg px-4 py-3">
@@ -90,14 +90,15 @@ export default function AgendaBarra(p: PropsBarra) {
           </div>
         </div>
 
-        <ul aria-label="Leyenda de estados" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3">
+        {/* En Semana cada cita ya dice su estado en texto. */}
+        {p.vista === 'mes' && <ul aria-label="Leyenda de estados" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3">
           {ESTADOS_LEYENDA.map((e) => (
             <li key={e.estado}>
               <Indicador texto={e.etiqueta} relleno={RELLENO_ESTADO[e.estado]} atenuado={e.estado === 'cancelada'} />
             </li>
           ))}
           <li><Indicador texto="Sin abogado" forma="cuadrado" relleno="claro" /></li>
-        </ul>
+        </ul>}
       </div>
 
       {(p.nombreAbogado || p.horario) && (

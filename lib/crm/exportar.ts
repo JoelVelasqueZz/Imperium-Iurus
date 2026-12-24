@@ -11,11 +11,10 @@
 import { alcancesDe, contactoVisibleEn } from '@/lib/crm/visibilidad'
 import type { Personal } from '@/lib/crm/permisos'
 import { COLUMNAS_SOLICITUD_REPORTE, solicitudesDelPeriodo, type FiltrosReporte, type SolicitudReporte } from '@/lib/crm/reportes'
-import { datosAtencion, datosResumen, datosSeguimiento, type DatosAtencion, type DatosResumen, type DatosSeguimiento } from '@/lib/crm/reportes-pestanas'
+import { datosAtencion, datosResumen, datosSeguimiento, iniciosDeCalificacion, type DatosAtencion, type DatosResumen, type DatosSeguimiento } from '@/lib/crm/reportes-pestanas'
 import { datosEquipo, type FilaEquipo } from '@/lib/crm/reportes-equipo'
 import { nombresPersonal, titularesDe } from '@/lib/crm/titulares'
-import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
+import { evaluarObjetivo, horasEntre, sinObjetivo } from '@/lib/crm/objetivos'
 import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import { ETIQUETA_ESTADO, type Estado } from '@/lib/crm/estados'
 import { ROL_LABEL, type Rol } from '@/lib/crm/roles'
@@ -71,8 +70,7 @@ export async function generarExcelSolicitudes(personal: Personal, f: FiltrosRepo
     bloque: 'exportación',
   })
 
-  const [fer, catalogo, titulares, filtros] = await Promise.all([
-    feriados(),
+  const [catalogo, titulares, filtros] = await Promise.all([
     obtenerCatalogo(),
     titularesDe(solicitudes.map((s) => s.id)),
     nombresDeFiltros(f),
@@ -82,10 +80,12 @@ export async function generarExcelSolicitudes(personal: Personal, f: FiltrosRepo
   const servicio = new Map(catalogo.servicios.map((s) => [s.id, s.nombre]))
   const ahora = Date.now()
 
+  const inicios = await iniciosDeCalificacion(solicitudes.map((s) => s.id))
+
   const filas: ValorCelda[][] = solicitudes.map((s) => {
     const recepcion = Date.parse(s.fecha_recepcion)
     const respuesta = s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null
-    const ev = evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: s.urgencia }, ahora, fer)
+    const ev = sinObjetivo(s) ? null : evaluarObjetivo({ recepcion, primeraRespuesta: respuesta, urgencia: s.urgencia }, ahora)
     const contacto = Array.isArray(s.crm_contactos) ? (s.crm_contactos[0] ?? null) : s.crm_contactos
     const tipoVisible = contacto && contactoVisibleEn(al.contactos, { id: s.contacto_id, reserva_reforzada: contacto.reserva_reforzada })
     const titular = titulares.get(s.id)
@@ -100,9 +100,10 @@ export async function generarExcelSolicitudes(personal: Personal, f: FiltrosRepo
       s.estado_at,
       siNo(s.reserva_reforzada),
       titular ? (nombres.get(titular) ?? '') : '',
+      inicios.get(s.id) ?? null,
       s.primera_respuesta_at,
       // En horas; el libro lo guarda como [h]:mm (fracción de día).
-      respuesta !== null ? horasAlMinuto(minutosHabilesEntre(recepcion, respuesta, fer) / 60) : '',
+      respuesta !== null ? horasAlMinuto(horasEntre(recepcion, respuesta)) : '',
       ev ? (ETIQUETA_OBJETIVO[ev.estado] ?? ev.estado) : '',
       s.asignada_at,
       s.cerrada_at,
@@ -135,7 +136,10 @@ function indicadoresDe(cifras: DatosResumen['actual'], at: DatosAtencion, sg: Da
     citas_atendidas: at.citas.atendidas,
     citas_no_asistio: at.citas.no_asistio,
     asistencia: at.citas.pct_asistencia,
-    primera_respuesta_h: at.primera_respuesta_general.mediana,
+    en_calificacion: at.momentos.en_calificacion,
+    contactadas: at.momentos.contactadas,
+    espera_calificacion_h: at.momentos.espera_calificacion_h,
+    calificacion_contacto_h: at.momentos.calificacion_contacto_h,
     asignacion_h: at.asignacion.horas.mediana,
     tareas_vencidas: sg.tareas.vencidas_pendientes,
     tareas_tarde: sg.tareas.completadas_tarde,
@@ -169,7 +173,7 @@ export async function datosGestion(personal: Personal, f: FiltrosReporte, period
 export async function generarExcelIndicadores(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto, autoria: Autoria): Promise<ResultadoExcel> {
   const [d, filtros] = await Promise.all([datosGestion(personal, f, periodo), nombresDeFiltros(f)])
   const cab = cabecera(NOMBRE_EXCEL.indicadores, f, textoFiltros('general', filtros), autoria)
-  return { archivo: crearLibro(libroIndicadores(cab, d.indicadores.actual, d.indicadores.anterior)), filas: TOTAL_INDICADORES }
+  return { archivo: crearLibro(libroIndicadores(cab, d.indicadores.actual, d.indicadores.anterior, d.atencion.actual.momentos.atrasadas)), filas: TOTAL_INDICADORES }
 }
 
 // ─── Equipo (Excel) ───────────────────────────────────────────────────────────

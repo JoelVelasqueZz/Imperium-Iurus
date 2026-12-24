@@ -1,15 +1,25 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { EnlaceVolver } from '@/components/crm/CabeceraPagina'
+import CasoDatosClave from '@/components/crm/CasoDatosClave'
+import CasoPestanas, { type Pestana } from '@/components/crm/CasoPestanas'
+import CasoResumen, { type DatoCaso } from '@/components/crm/CasoResumen'
+import ProximosPasos from '@/components/crm/ProximosPasos'
+import { tareasPendientesDeCaso } from '@/lib/crm/actividades'
+import { evaluarObjetivo } from '@/lib/crm/objetivos'
+import { PastillaEstado, PastillaReserva, PastillaUrgencia } from '@/components/crm/Pastillas'
 import SolicitudAcciones from '@/components/crm/SolicitudAcciones'
-import { IndicadorEstado, IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFechaHora } from '@/components/crm/formato'
 import {
-  esTitularActivo, personalDePagina, puedeAprobarAsignacion, puedeCrearActividad, puedeEditarExpediente, puedeGestionarCitasDe,
+  esTitularActivo, perderiaCasoAlReservar, personalDePagina, puedeAprobarAsignacion, puedeCrearActividad, puedeEditarExpediente, puedeGestionarCitasDe,
   puedeGestionarEquipo, puedeReasignarTitular, puedeVerExpediente, recibeJuridicas, soloRegistraNotas,
 } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleSolicitud, type DetalleSolicitud } from '@/lib/crm/detalles'
 import { ETIQUETA_ESTADO, FASE_ESTADO, type Estado } from '@/lib/crm/estados'
+import { ETIQUETA_CANAL_ORIGEN, ETIQUETA_MODALIDAD, etiquetaDe } from '@/lib/crm/etiquetas'
+import DatosFaltantes from '@/components/crm/DatosFaltantes'
+import { obtenerCatalogo } from '@/lib/crm/catalogo'
 import EquipoPanel, { type MiembroVista } from '@/components/crm/EquipoPanel'
 import {
   equipoDeSolicitud, ETIQUETA_ESTADO_EQUIPO, ETIQUETA_MOTIVO_REASIGNACION, ETIQUETA_ROL_EQUIPO,
@@ -17,10 +27,12 @@ import {
 import CronologiaPanel from '@/components/crm/CronologiaPanel'
 import CitasLista from '@/components/crm/CitasLista'
 import ExpedienteForm from '@/components/crm/ExpedienteForm'
-import Franja from '@/components/crm/Franja'
-import { BOTON_BARRA } from '@/components/crm/estilos'
-import { citasParaPantalla, listarCitas } from '@/lib/crm/citas'
-import { CAMPOS_EXPEDIENTE, obtenerExpediente } from '@/lib/crm/expediente'
+import AvisoAlEntrar from '@/components/crm/AvisoAlEntrar'
+import { BOTON_CABECERA_PRINCIPAL, TARJETA_EJECUTIVA, TITULO_SECCION } from '@/components/crm/estilos'
+import { casosConConflicto, citasParaPantalla, listarCitas } from '@/lib/crm/citas'
+import { CAMPOS_EXPEDIENTE, obtenerExpediente, ultimoEditorExpediente } from '@/lib/crm/expediente'
+import { responsablesPosibles } from '@/lib/crm/actividades'
+import { resumenDeCaso, type ResumenCaso } from '@/lib/crm/resumen-caso'
 
 const AVISO_E4: Record<string, string> = {
   cita_agendada: 'Cita agendada.',
@@ -30,10 +42,6 @@ const AVISO_E4: Record<string, string> = {
 
 export const dynamic = 'force-dynamic'
 
-const CANAL: Record<string, string> = {
-  web: 'Formulario web', cita: 'Reserva de cita', chat: 'Chat', correo: 'Correo', whatsapp: 'WhatsApp',
-  llamada: 'Llamada', presencial: 'Presencial', referido: 'Referido',
-}
 const CONFLICTO: Record<string, string> = { pendiente: 'Pendiente de revisar', sin_conflicto: 'Sin conflicto', con_conflicto: 'Con conflicto' }
 const ACCION: Record<string, string> = {
   crear: 'Creación', actualizar: 'Actualización', cambiar_estado: 'Cambio de estado', cerrar: 'Cierre', reabrir: 'Reapertura',
@@ -43,21 +51,12 @@ const ACCION: Record<string, string> = {
   rechazar_asignacion: 'Asignación rechazada', reasignar: 'Titular reasignado',
 }
 
-function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="font-montserrat text-[10px] uppercase tracking-widest text-text-muted">{etiqueta}</dt>
-      <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
-    </div>
-  )
-}
-
 export default async function SolicitudPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; aviso?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; aviso?: string; tarea?: string }> }) {
   const personal = await personalDePagina(['direccion', 'coordinacion', 'asistencia', 'asociado', 'externo'])
   const { id } = await params
-  const { tab, aviso } = await searchParams
+  const { tab, aviso, tarea } = await searchParams
   if (!uuidSchema.safeParse(id).success) notFound()
 
   let detalle: DetalleSolicitud | null | undefined
@@ -73,7 +72,7 @@ export default async function SolicitudPage({
   const completa = nivel === 'completo' || nivel === 'sin_juridico'
   // Pestañas según el nivel (4.2): expediente solo con acceso completo; el externo ve resumen y su cronología.
   const pestanas: [string, string][] = completa
-    ? [['resumen', 'Resumen'], ['equipo', 'Equipo'], ['cronologia', 'Cronología'], ['citas', 'Citas'],
+    ? [['resumen', 'Resumen'], ['cronologia', 'Cronología'], ['citas', 'Citas'], ['equipo', 'Equipo'],
       ...(puedeVerExpediente(nivel) ? [['expediente', 'Expediente'] as [string, string]] : []), ['historial', 'Historial']]
     : nivel === 'reducido' ? [['resumen', 'Resumen'], ['cronologia', 'Cronología']]
       : nivel === 'resumen_cita' ? [['resumen', 'Resumen'], ['citas', 'Citas']] : []
@@ -86,7 +85,9 @@ export default async function SolicitudPage({
   const abierta = !cerrada && estado !== 'descartada'
 
   // ── Entrega 4: citas, cronología y expediente ──────────────────────────────
-  const puedeAgendar = abierta && puedeGestionarCitasDe(personal, nivel)
+  // Se consulta aparte: el resumen que reciben algunos niveles no trae la revisión.
+  const sinAgendarPorConflicto = (await casosConConflicto([s.id])).has(s.id)
+  const puedeAgendar = abierta && puedeGestionarCitasDe(personal, nivel) && !sinAgendarPorConflicto
   let citas: Awaited<ReturnType<typeof citasParaPantalla>> = []
   let expediente: { valores: Record<string, string | null>; updatedAt: string | null; editable: boolean } | null = null
   if (pestana === 'citas') {
@@ -111,6 +112,86 @@ export default async function SolicitudPage({
   }
   const avisoE4 = aviso ? AVISO_E4[aviso] : undefined
 
+  // A8: datos para crear una tarea desde la cronología (solo si la persona puede crearlas; mismos datos que /tareas/nueva).
+  let datosTarea: { codigo: string; responsables: { id: string; nombre: string }[]; responsablesJuridicos: { id: string; nombre: string }[]; permiteJuridico: boolean; yo: string } | null = null
+  if (pestana === 'cronologia' && !cerrada && puedeCrearActividad(personal, nivel, { tipo: 'tarea', es_juridica: false, es_plazo_juridico: false })) {
+    try {
+      const juridico = recibeJuridicas(rol)
+      const [resp, respJur] = await Promise.all([responsablesPosibles(s.id, false), juridico ? responsablesPosibles(s.id, true) : Promise.resolve([])])
+      datosTarea = {
+        codigo: s.codigo,
+        responsables: resp.map(({ id, nombre }) => ({ id, nombre })),
+        responsablesJuridicos: respJur.map(({ id, nombre }) => ({ id, nombre })),
+        permiteJuridico: juridico,
+        yo: personal.id,
+      }
+    } catch {
+      datosTarea = null
+    }
+  }
+
+  // A6: las canceladas de hace más de 7 días se pliegan; «en su lugar» solo para las que nadie reemplazó.
+  const haceSieteDias = Date.now() - 7 * 86_400_000
+  const esAnterior = (c: (typeof citas)[number]) => c.estado === 'cancelada' && !!c.cancelada_at && Date.parse(c.cancelada_at) < haceSieteDias
+  const citasRecientes = citas.filter((c) => !esAnterior(c))
+  const citasAnteriores = citas.filter(esAnterior)
+  const reemplazadas = new Set(citas.map((c) => c.reagendada_de).filter((x): x is string => !!x))
+  const sinReemplazo = citas.filter((c) => c.estado === 'cancelada' && !reemplazadas.has(c.id))
+
+  // A2: datos clave y contadores de la cabecera. Si algo falla, el caso se muestra igual, sin ellos.
+  let franja: ResumenCaso | null = null
+  try {
+    franja = await resumenDeCaso(personal, s.id, nivel, cerrada)
+  } catch {
+    franja = null
+  }
+  const contadores: Record<string, number | undefined> = {
+    cronologia: franja?.actividades === undefined ? undefined : franja.actividades + (completa ? historial.length : 0),
+    citas: franja?.citasActivas, equipo: franja?.equipo }
+  const listaPestanas: Pestana[] = pestanas.map(([clave, etiqueta]) => ({ clave, etiqueta, contador: contadores[clave] }))
+  // Los niveles sin datos del contacto no muestran nombre.
+  const cliente = contacto === null ? null : 'reservado' in contacto ? 'Contacto reservado' : contacto.nombre
+  const asunto = [s.area, s.servicio].filter(Boolean).join(', ')
+
+  // Campos vacíos del Resumen que se pueden llenar al editar. Área y servicio solo cuentan si el catálogo los ofrece.
+  let faltan = 0
+  if (pestana === 'resumen') {
+    if (completa) faltan += (s.modalidad ? 0 : 1) + (s.objetivo_cliente ? 0 : 1)
+    if (!s.area || !s.servicio) {
+      const catalogo = await obtenerCatalogo()
+      const hayServicios = catalogo.servicios.some((x) => !s.area_principal_id || x.area_id === s.area_principal_id)
+      faltan += (!s.area && catalogo.areas.length > 0 ? 1 : 0) + (!s.servicio && catalogo.areas.length > 0 && hayServicios ? 1 : 0)
+    }
+  }
+
+  // Próximos pasos: solo los niveles que ven la cronología. Si falla, el Resumen se muestra sin la tarjeta.
+  let pendientes: Awaited<ReturnType<typeof tareasPendientesDeCaso>> | null = null
+  if (pestana === 'resumen' && pestanas.some(([c]) => c === 'cronologia')) {
+    try {
+      pendientes = await tareasPendientesDeCaso(personal, s.id, nivel)
+    } catch {
+      pendientes = null
+    }
+  }
+
+  // «Datos del caso»: cada dato con las mismas condiciones de acceso de siempre.
+  const objetivo = s.primera_respuesta_at
+    ? evaluarObjetivo({ recepcion: Date.parse(s.fecha_recepcion), primeraRespuesta: Date.parse(s.primera_respuesta_at), urgencia: s.urgencia }, Date.now())
+    : null
+  const datosDelCaso: DatoCaso[] = [
+    ...(s.area ? [{ etiqueta: 'Área', valor: s.area }] : []),
+    ...(s.servicio ? [{ etiqueta: 'Servicio', valor: s.servicio }] : []),
+    ...(completa && s.modalidad ? [{ etiqueta: 'Modalidad', valor: etiquetaDe(ETIQUETA_MODALIDAD, s.modalidad) }] : []),
+    ...(completa || nivel === 'resumen_cita' ? [{ etiqueta: 'Canal', valor: etiquetaDe(ETIQUETA_CANAL_ORIGEN, s.canal_origen) }] : []),
+    ...(completa ? [
+      { etiqueta: 'Recibida', valor: formatoFechaHora(s.fecha_recepcion) },
+      { etiqueta: 'Primer contacto', valor: s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin contactar', bien: objetivo?.estado === 'cumplido' },
+      { etiqueta: 'Revisión de conflictos', valor: CONFLICTO[s.conflicto_revision] ?? s.conflicto_revision, bien: s.conflicto_revision === 'sin_conflicto' },
+    ] : []),
+  ]
+
+  const editorExpediente = pestana === 'expediente' && expediente?.updatedAt ? await ultimoEditorExpediente(s.id) : null
+
   let miembros: MiembroVista[] = []
   if (pestana === 'equipo') {
     try {
@@ -127,17 +208,9 @@ export default async function SolicitudPage({
   }
 
   return (
-    <div className="space-y-8 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-6">
-        <Link href="/admin/crm/solicitudes" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Solicitudes</Link>
-        <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">{s.codigo}</h1>
-        <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <IndicadorEstado etiqueta={ETIQUETA_ESTADO[estado] ?? s.estado} fase={FASE_ESTADO[estado] ?? 'terminado'} />
-          <IndicadorUrgencia urgencia={s.urgencia} />
-          {s.reserva_reforzada && <span className="font-montserrat text-xs text-gold">Reserva reforzada</span>}
-          {s.requiere_validacion && <span className="font-montserrat text-xs text-text-muted">Por validar</span>}
-        </p>
-      </div>
+    <div className="px-6 pb-16 pt-7">
+    <div className="crm-caso mx-auto w-full max-w-[1120px] space-y-5">
+      <EnlaceVolver href="/admin/crm/solicitudes" etiqueta="Solicitudes" />
 
       <SolicitudAcciones
         solicitudId={s.id}
@@ -147,7 +220,23 @@ export default async function SolicitudPage({
         estados={estados_permitidos}
         permisos={permisos}
         soloLectura={cerrada}
-        aviso={aviso === 'creada' || aviso === 'editada' ? aviso : undefined}
+        pierdeAccesoAlReservar={permisos.marcar_reserva && !s.reserva_reforzada && await perderiaCasoAlReservar(personal, s.id)}
+        estadoPrincipal={pestana === 'resumen' || pestana === 'historial'}
+        encabezado={(
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+              <h1 className="font-cinzel text-[30px] font-bold leading-tight tracking-wide text-[color:var(--crm-dorado)]">{s.codigo}</h1>
+              {cliente && <p className="min-w-0 break-words font-montserrat text-lg font-semibold text-[color:var(--crm-texto)]">{cliente}</p>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 font-montserrat text-[13px] text-[color:var(--crm-texto-2)]">
+              <PastillaEstado etiqueta={ETIQUETA_ESTADO[estado] ?? s.estado} fase={FASE_ESTADO[estado] ?? 'terminado'} />
+              <PastillaUrgencia urgencia={s.urgencia} />
+              {s.reserva_reforzada && <PastillaReserva />}
+              {asunto && <span>{asunto}</span>}
+              {s.requiere_validacion && <span className="text-[color:var(--crm-texto-sec)]">Por validar</span>}
+            </div>
+          </div>
+        )}
       />
 
       {nivel === 'resumen_cita' && (
@@ -163,61 +252,36 @@ export default async function SolicitudPage({
         </p>
       )}
 
-      {avisoE4 && <Franja tipo="exito">{avisoE4}</Franja>}
+      {/* Siempre presente: avisa una vez al entrar y limpia la dirección, para que no reaparezca al actualizar la página. */}
+      <AvisoAlEntrar
+        exito={avisoE4 ?? (aviso === 'creada' ? 'Solicitud registrada.' : aviso === 'editada' ? 'Cambios guardados.' : undefined)}
+        error={tarea === 'no_completada' ? 'La cita se guardó, pero la tarea de reagendar no se pudo completar. Revísala en Cronología.' : undefined}
+      />
 
-      {pestanas.length > 0 && (
-        <nav aria-label="Secciones de la solicitud" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
-          {pestanas.map(([clave, etiqueta]) => (
-            <Link
-              key={clave}
-              href={`/admin/crm/solicitudes/${s.id}?tab=${clave}`}
-              aria-current={pestana === clave ? 'page' : undefined}
-              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-xs font-medium uppercase tracking-widest transition-colors ${
-                pestana === clave ? 'border-gold text-gold' : 'border-transparent text-text-muted hover:text-gold/80'
-              }`}
-            >
-              {etiqueta}
-            </Link>
-          ))}
-        </nav>
-      )}
+      {franja && <CasoDatosClave r={franja} id={s.id} />}
+
+      <CasoPestanas id={s.id} pestanas={listaPestanas} activa={pestana} />
 
       {pestana === 'resumen' && (
-        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-          <Dato etiqueta="Contacto">
-            {contacto === null
-              ? <span className="text-text-muted">Los datos del contacto no están disponibles para tu rol.</span>
-              : 'reservado' in contacto
-                ? <span className="text-text-muted">Contacto reservado</span>
-                : !('id' in contacto)
-                  ? <span>{contacto.nombre}</span>
-                  : <Link href={`/admin/crm/contactos/${contacto.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{contacto.nombre}</Link>}
-          </Dato>
-          {nivel === 'resumen_cita' && contacto && !('reservado' in contacto) && !('id' in contacto) && (
-            <>
-              <Dato etiqueta="Teléfono">{contacto.telefono ?? '—'}</Dato>
-              <Dato etiqueta="Correo">{contacto.correo ?? '—'}</Dato>
-            </>
-          )}
-          {empresa && (
-            <Dato etiqueta="En nombre de">
-              {'reservado' in empresa ? <span className="text-text-muted">Contacto reservado</span> : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">{empresa.nombre}</Link>}
-            </Dato>
-          )}
-          {(completa || nivel === 'resumen_cita') && <Dato etiqueta="Canal">{CANAL[s.canal_origen] ?? s.canal_origen}</Dato>}
-          <Dato etiqueta="Área">{s.area ?? '—'}</Dato>
-          <Dato etiqueta="Servicio">{s.servicio ?? '—'}</Dato>
-          {completa && <Dato etiqueta="Modalidad">{s.modalidad ?? '—'}</Dato>}
-          {completa && <Dato etiqueta="Recibida">{formatoFechaHora(s.fecha_recepcion)}</Dato>}
-          {completa && <Dato etiqueta="Primera respuesta">{s.primera_respuesta_at ? formatoFechaHora(s.primera_respuesta_at) : 'Sin responder'}</Dato>}
-          {completa && <Dato etiqueta="Revisión de conflictos">{CONFLICTO[s.conflicto_revision] ?? s.conflicto_revision}</Dato>}
-          {completa && s.motivo_estado && <Dato etiqueta="Motivo del último cambio">{s.motivo_estado}</Dato>}
-          {completa && s.resultado_cierre && <Dato etiqueta="Resultado del cierre">{s.resultado_cierre}</Dato>}
-          {completa && s.pendientes_cierre && <Dato etiqueta="Pendientes de cumplimiento">{s.pendientes_cierre}</Dato>}
-          <div className="sm:col-span-2 xl:col-span-3"><Dato etiqueta="Descripción"><span className="whitespace-pre-wrap">{s.descripcion}</span></Dato></div>
-          {completa && s.objetivo_cliente && <div className="sm:col-span-2 xl:col-span-3"><Dato etiqueta="Qué busca el cliente"><span className="whitespace-pre-wrap">{s.objetivo_cliente}</span></Dato></div>}
-        </dl>
+        <CasoResumen
+          descripcion={s.descripcion}
+          bloques={[
+            ['Qué busca el cliente', s.objetivo_cliente],
+            ['Motivo del último cambio', s.motivo_estado],
+            ['Resultado del cierre', s.resultado_cierre],
+            ['Pendientes de cumplimiento', s.pendientes_cierre],
+          ].flatMap(([etiqueta, texto]) => (completa && texto ? [{ etiqueta: etiqueta as string, texto }] : []))}
+          pasos={pendientes && <ProximosPasos solicitudId={s.id} tareas={pendientes} />}
+          cliente={contacto && !('reservado' in contacto) ? contacto : null}
+          sinCliente={contacto === null ? 'Los datos del contacto no están disponibles para tu rol.' : 'Contacto reservado'}
+          empresa={empresa && ('reservado' in empresa
+            ? 'un contacto reservado'
+            : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-[color:var(--crm-dorado)] underline-offset-2 hover:underline">{empresa.nombre}</Link>)}
+          datos={datosDelCaso}
+        />
       )}
+
+      {pestana === 'resumen' && <DatosFaltantes cuantos={faltan} href={permisos.editar ? `/admin/crm/solicitudes/${s.id}/editar` : undefined} />}
 
       {pestana === 'equipo' && (
         <EquipoPanel
@@ -240,27 +304,35 @@ export default async function SolicitudPage({
       {pestana === 'cronologia' && (
         <CronologiaPanel
           solicitudId={s.id}
+          cambios={completa ? historial.map((h) => ({ ...h, etiqueta: ETIQUETA_ESTADO[h.estado_nuevo as Estado] ?? h.estado_nuevo })) : null}
           puedeRegistrar={!cerrada && puedeCrearActividad(personal, nivel, { tipo: soloRegistraNotas(rol) ? 'nota' : 'llamada', es_juridica: false, es_plazo_juridico: false })}
           permiteJuridico={recibeJuridicas(rol) && (nivel === 'completo' || nivel === 'reducido')}
           soloNotas={soloRegistraNotas(rol)}
-          puedeCrearTareas={!cerrada && puedeCrearActividad(personal, nivel, { tipo: 'tarea', es_juridica: false, es_plazo_juridico: false })}
+          tareaForm={datosTarea}
         />
       )}
 
       {pestana === 'citas' && (
         <div className="space-y-4">
-          {puedeAgendar && (
-            <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_BARRA}>+ Agendar cita</Link>
+          {abierta && sinAgendarPorConflicto && puedeGestionarCitasDe(personal, nivel) && (
+            <p className="font-montserrat text-xs text-gold">La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.</p>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className={TITULO_SECCION}>Citas del caso</h2>
+            {puedeAgendar && (
+              <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}`} className={BOTON_CABECERA_PRINCIPAL}>Agendar cita</Link>
+            )}
+          </div>
           <CitasLista
-            citas={citas}
+            citas={citasRecientes}
+            anteriores={citasAnteriores}
             vacio={puedeAgendar ? 'Este caso no tiene citas. Usa «Agendar cita» para crear la primera.' : 'Este caso no tiene citas.'}
           />
-          {puedeAgendar && citas.some((c) => c.estado === 'cancelada') && (
+          {puedeAgendar && sinReemplazo.length > 0 && (
             <div className="font-montserrat text-xs text-text-muted">
               <p>Para reemplazar una cita cancelada (la nueva quedará vinculada a ella):</p>
               <ul className="mt-2 list-inside list-disc">
-                {citas.filter((c) => c.estado === 'cancelada').slice(-5).map((c) => (
+                {sinReemplazo.slice(-5).map((c) => (
                   <li key={c.id}>
                     {c.fecha} {c.hora}{' — '}
                     <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}&reagendada_de=${c.id}`} className="focus-gold text-gold underline underline-offset-2">Agendar una nueva en su lugar</Link>
@@ -273,19 +345,19 @@ export default async function SolicitudPage({
       )}
 
       {pestana === 'expediente' && expediente && (
-        <ExpedienteForm solicitudId={s.id} inicial={expediente.valores} updatedAt={expediente.updatedAt} editable={expediente.editable} />
+        <ExpedienteForm solicitudId={s.id} inicial={expediente.valores} updatedAt={expediente.updatedAt} editable={expediente.editable} editadoPor={editorExpediente} />
       )}
 
       {pestana === 'historial' && (
-        <div className="space-y-8">
-          <section aria-labelledby="hist-estados">
-            <h2 id="hist-estados" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Cambios de estado</h2>
+        <div className="space-y-5">
+          <section aria-labelledby="hist-estados" className={TARJETA_EJECUTIVA}>
+            <h2 id="hist-estados" className={TITULO_SECCION}>Cambios de estado</h2>
             {historial.length === 0 ? (
               <p className="mt-3 font-montserrat text-xs text-text-muted">Aún no hay cambios de estado.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+              <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
                 {historial.map((h) => (
-                  <li key={h.id} className="px-5 py-3 font-montserrat text-xs">
+                  <li key={h.id} className="py-3 font-montserrat text-xs">
                     <p className="text-text-light">
                       {h.estado_anterior ? `${ETIQUETA_ESTADO[h.estado_anterior as Estado] ?? h.estado_anterior} → ` : 'Creada como '}
                       <span className="text-gold">{ETIQUETA_ESTADO[h.estado_nuevo as Estado] ?? h.estado_nuevo}</span>
@@ -298,11 +370,11 @@ export default async function SolicitudPage({
           </section>
 
           {registro.length > 0 && (
-            <section aria-labelledby="hist-registro">
-              <h2 id="hist-registro" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">Registro de acciones</h2>
-              <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+            <section aria-labelledby="hist-registro" className={TARJETA_EJECUTIVA}>
+              <h2 id="hist-registro" className={TITULO_SECCION}>Registro de acciones</h2>
+              <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
                 {registro.map((r) => (
-                  <li key={r.id} className="px-5 py-3 font-montserrat text-xs">
+                  <li key={r.id} className="py-3 font-montserrat text-xs">
                     <p className="text-text-light">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? `: ${r.resumen}` : ''}</p>
                     <p className="mt-1 text-text-muted">{formatoFechaHora(r.created_at)}, {r.usuario ?? 'Automático'}{r.motivo ? `. Motivo: ${r.motivo}` : ''}</p>
                   </li>
@@ -312,6 +384,7 @@ export default async function SolicitudPage({
           )}
         </div>
       )}
+    </div>
     </div>
   )
 }

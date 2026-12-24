@@ -27,7 +27,7 @@ export default function AgendaMes({ semanas, truncado }: { semanas: CeldaMes[][]
       <div role="grid" aria-label="Citas del mes" className="border border-border bg-card-bg">
         <div role="row" className="grid grid-cols-7 border-b border-border">
           {CABECERA.map((d) => (
-            <div key={d} role="columnheader" className="px-2 py-2 text-center font-montserrat text-[10px] uppercase tracking-widest text-gold/80">{d}</div>
+            <div key={d} role="columnheader" className="px-2 py-2 text-center font-montserrat text-xs uppercase tracking-wide text-gold/80">{d}</div>
           ))}
         </div>
         {semanas.map((semana) => (

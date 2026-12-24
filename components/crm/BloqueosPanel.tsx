@@ -7,6 +7,7 @@ import Franja from '@/components/crm/Franja'
 import Interruptor from '@/components/crm/Interruptor'
 import { rangoTodoElDia } from '@/components/crm/horario-vista'
 import { AYUDA, BOTON_BARRA, BOTON_PRIMARIO, CAMPO, CLASE_ETIQUETA, ERROR_CAMPO, TARJETA, TITULO_TARJETA } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 /** `rango` ya viene formateado en Guayaquil desde la página. */
 export type BloqueoVista = { id: string; tipo: string; tipo_etiqueta: string; motivo: string | null; rango: string }
@@ -36,7 +37,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
   const [afectadas, setAfectadas] = useState<Afectada[] | null>(null)
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const [errorQuitar, setErrorQuitar] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   function cambiarModo(valor: boolean) {
     // Al cambiar entre fecha y fecha con hora se conserva la fecha elegida.
@@ -48,7 +49,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
 
   async function crear(e: React.FormEvent) {
     e.preventDefault()
-    setError(null); setCampos({}); setMensaje(null); setAfectadas(null)
+    setError(null); setCampos({}); setAfectadas(null)
     const faltan: Record<string, string> = {}
     if (!desde) faltan.desde = 'Indica desde cuándo'
     if (!hasta) faltan.hasta = 'Indica hasta cuándo'
@@ -70,6 +71,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
         setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo guardar la ausencia.')
         return
       }
+      avisar.exito('Ausencia guardada.')
       setAfectadas((cuerpo.citas_afectadas ?? []) as Afectada[])
       setDesde(''); setHasta(''); setMotivo('')
       router.refresh()
@@ -81,7 +83,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
   }
 
   async function borrar(b: BloqueoVista) {
-    setGuardando(true); setErrorQuitar(null); setMensaje(null)
+    setGuardando(true); setErrorQuitar(null)
     try {
       const res = await fetch(`/api/admin/crm/personal/${personalId}/bloqueos`, {
         method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bloqueo_id: b.id }),
@@ -92,7 +94,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
         return
       }
       setConfirmando(null)
-      setMensaje('Ausencia quitada. Esas horas vuelven a estar disponibles.')
+      avisar.exito('Ausencia quitada. Esas horas vuelven a estar disponibles.')
       router.refresh()
     } catch {
       setErrorQuitar('No se pudo conectar. Inténtalo de nuevo.')
@@ -112,7 +114,6 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
         <p className={AYUDA}>Durante una ausencia no se ofrecen horas para citas.</p>
       </div>
 
-      {mensaje && <Franja tipo="exito">{mensaje}</Franja>}
 
       {bloqueos.length === 0 ? (
         <p className="font-montserrat text-sm text-text-muted">No hay ausencias próximas.</p>
@@ -130,7 +131,7 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
                     </p>
                   </div>
                   {editable && !enConfirmacion && (
-                    <button type="button" onClick={() => { setConfirmando(b.id); setErrorQuitar(null); setMensaje(null) }}
+                    <button type="button" onClick={() => { setConfirmando(b.id); setErrorQuitar(null) }}
                       disabled={guardando} aria-label={`Quitar la ausencia ${b.rango}`} className={`${BOTON_BARRA} shrink-0`}>
                       Quitar
                     </button>
@@ -154,22 +155,17 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
         </ul>
       )}
 
-      {afectadas && (
-        <Franja tipo={afectadas.length > 0 ? 'info' : 'exito'}>
-          Ausencia guardada.
-          {afectadas.length > 0 && (
-            <>
-              {' '}Hay {afectadas.length === 1 ? '1 cita activa' : `${afectadas.length} citas activas`} en ese período; reagéndalas o reasígnalas:
-              <ul className="mt-2 list-inside list-disc">
-                {afectadas.map((c) => (
-                  <li key={c.id}>
-                    {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : c.reservada ? ', caso reservado' : ''}
-                    {!c.reservada && <>{': '}<Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link></>}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {afectadas && afectadas.length > 0 && (
+        <Franja tipo="info">
+          Hay {afectadas.length === 1 ? '1 cita activa' : `${afectadas.length} citas activas`} en ese período; reagéndalas o reasígnalas:
+          <ul className="mt-2 list-inside list-disc">
+            {afectadas.map((c) => (
+              <li key={c.id}>
+                {c.fecha} {c.hora}{c.codigo ? `, ${c.codigo}` : c.reservada ? ', caso reservado' : ''}
+                {!c.reservada && <>{': '}<Link href={`/admin/crm/citas/${c.id}/reagendar`} className="focus-gold underline underline-offset-2">Reagendar</Link></>}
+              </li>
+            ))}
+          </ul>
         </Franja>
       )}
 

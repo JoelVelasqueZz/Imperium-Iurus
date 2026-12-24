@@ -4,7 +4,7 @@
 //   · R-42: en las bandejas, un plazo jurídico verificado va antes que el resto.
 //   · Asistencia no crea ni recibe actividades jurídicas: se filtra EN la consulta (no en pantalla).
 //   · R-51: el contenido de las actividades (y en especial de las notas jurídicas) no va a la bitácora.
-//   · Primera respuesta: una llamada o un mensaje (correo = mensaje con canal correo) la fija, con el helper
+//   · Primer contacto: una llamada, un mensaje (correo = mensaje con canal correo) o una reunión lo fija, con el helper
 //     de la Entrega 2 (`marcarPrimeraRespuesta`).
 import type { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
@@ -16,8 +16,8 @@ import {
 import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
 import { marcarPrimeraRespuesta } from '@/lib/crm/solicitudes'
-import { avisarTareaAsignada } from '@/lib/crm/avisos'
-import { localAIso } from '@/lib/crm/fechas'
+import { avisarConflictoConCitas, avisarTareaAsignada } from '@/lib/crm/avisos'
+import { instanteGuayaquil, localAIso } from '@/lib/crm/fechas'
 import { esRol } from '@/lib/crm/roles'
 import type { ActividadCrear } from '@/lib/crm/schemas'
 
@@ -58,6 +58,8 @@ export type AccionesTarea = Record<AccionTarea, boolean>
 
 export type ActividadVista = Omit<ActividadFila, 'autor_id' | 'plazo_verificado_por'> & {
   codigo: string | null
+  /** Tarea pendiente de un caso cerrado: no admite acciones. */
+  caso_cerrado: boolean
   responsable: string | null
   autor: string | null
   verificado_por: string | null
@@ -134,6 +136,7 @@ async function presentar(personal: Personal, filas: ActividadFila[]): Promise<Ac
     return {
       ...resto,
       codigo: caso?.codigo ?? null,
+      caso_cerrado: f.tipo === 'tarea' && f.estado_tarea === 'pendiente' && caso?.estado === 'cerrada',
       responsable: f.responsable_id ? (nId.get(f.responsable_id) ?? null) : null,
       autor: autor_id ? (nUser.get(autor_id) ?? null) : null,
       verificado_por: plazo_verificado_por ? (nId.get(plazo_verificado_por) ?? null) : null,
@@ -147,14 +150,75 @@ async function presentar(personal: Personal, filas: ActividadFila[]): Promise<Ac
   })
 }
 
+/**
+ * Cuáles de estas tareas puede completar quien mira (A3): los mismos permisos y la misma lógica de `presentar`
+ * (responsable, titular activo, caso cerrado) y sin los plazos jurídicos, que se verifican, no se completan.
+ * Solo lectura; la ruta PATCH vuelve a comprobarlo al completar.
+ */
+export async function tareasCompletables(personal: Personal, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  let q = supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('tipo', 'tarea').in('id', ids)
+  if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
+  const { data, error } = await q
+  if (error) lanzar('tareas completables', error)
+  const vistas = await presentar(personal, (data ?? []) as unknown as ActividadFila[])
+  return new Set(vistas.filter((t) => t.acciones.completar && !t.es_plazo_juridico).map((t) => t.id))
+}
+
 const FORMATO_CURSOR_CRONO = /^(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))\|([0-9a-f-]{36})$/i
+
+export type GrupoCronologia = 'tarea' | 'nota' | 'contacto'
+const TIPOS_GRUPO: Record<GrupoCronologia, string[]> = { tarea: ['tarea'], nota: ['nota'], contacto: ['llamada', 'mensaje', 'reunion'] }
+
+/** Consulta de la cronología de un caso con la visibilidad del nivel aplicada. La comparten lista y contadores. */
+function consultaCronologia(
+  personal: Personal, solicitudId: string, modo: 'completa' | 'sin_juridico' | 'propia',
+  columnas: string, opciones: { count?: 'exact'; head?: boolean } = {}, extraOr: string[] = [],
+) {
+  let q = supabase.from('crm_actividades').select(columnas, opciones).eq('solicitud_id', solicitudId)
+  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = sinJuridicas(q)
+  const ors = [...extraOr]
+  if (modo === 'propia') ors.unshift(`responsable_id.eq.${personal.id},autor_id.eq.${personal.user_id ?? UUID_NULO}`)
+  return combinarOr(q, ors)
+}
+
+/** Número de registros que esta persona ve en la cronología, en total y por grupo. */
+export async function contarCronologia(personal: Personal, solicitudId: string, nivel: NivelVista) {
+  const modo = cronologiaDe(nivel)
+  const conteos = { todo: 0, tarea: 0, nota: 0, contacto: 0 }
+  if (!modo) return conteos
+  const contar = () => consultaCronologia(personal, solicitudId, modo, 'id', { count: 'exact', head: true })
+  const claves = ['todo', 'tarea', 'nota', 'contacto'] as const
+  const resultados = await Promise.all(claves.map((c) => (c === 'todo' ? contar() : contar().in('tipo', TIPOS_GRUPO[c]))))
+  resultados.forEach((r, i) => {
+    if (r.error) lanzar('conteos de la cronología', r.error)
+    conteos[claves[i]] = r.count ?? 0
+  })
+  return conteos
+}
+
+/** Tareas abiertas del caso (plazos verificados primero, luego por vencimiento). En un caso cerrado no hay. */
+export async function tareasPendientesDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista): Promise<ActividadVista[]> {
+  const modo = cronologiaDe(nivel)
+  if (!modo) return []
+  const { data, error } = await consultaCronologia(personal, solicitudId, modo, COLUMNAS_ACTIVIDAD)
+    .eq('tipo', 'tarea').eq('estado_tarea', 'pendiente')
+    .order('vence_at', { ascending: true }).limit(100)
+  if (error) lanzar('tareas pendientes del caso', error)
+  const vistas = await presentar(personal, (data ?? []) as unknown as ActividadFila[])
+  const verificado = (t: ActividadVista) => (t.es_plazo_juridico && t.plazo_verificado_at ? 0 : 1)
+  return vistas.filter((t) => !t.caso_cerrado).sort((x, y) => verificado(x) - verificado(y))
+}
 
 /**
  * Cronología de un caso (más recientes primero). `nivel` viene de `puedeVerSolicitud`:
  *   · completo: todo · sin_juridico (asistencia): sin actividades jurídicas · reducido (externo): solo sus
  *     tareas y lo que él escribió.
+ * `grupo` recorta la lista; `resumen` añade contadores y tareas abiertas (primer lote).
  */
-export async function cronologiaDeCaso(personal: Personal, solicitudId: string, nivel: NivelVista, pag: { cursor?: string; limite: number }) {
+export async function cronologiaDeCaso(
+  personal: Personal, solicitudId: string, nivel: NivelVista, pag: { cursor?: string; limite: number; grupo?: GrupoCronologia; resumen?: boolean },
+) {
   const modo = cronologiaDe(nivel)
   if (!modo) return null
   let cursor: { marca: string; id: string } | undefined
@@ -164,18 +228,14 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
     cursor = { marca: m[1], id: m[2] }
   }
 
-  let q = supabase
-    .from('crm_actividades')
-    .select(COLUMNAS_ACTIVIDAD, { count: 'exact' })
-    .eq('solicitud_id', solicitudId)
+  let q = consultaCronologia(
+    personal, solicitudId, modo, COLUMNAS_ACTIVIDAD, { count: 'exact' },
+    cursor ? [`created_at.lt.${cursor.marca},and(created_at.eq.${cursor.marca},id.lt.${cursor.id})`] : [],
+  )
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(pag.limite + 1)
-  if (modo === 'sin_juridico' || !recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-  const ors: string[] = []
-  if (modo === 'propia') ors.push(`responsable_id.eq.${personal.id},autor_id.eq.${personal.user_id ?? UUID_NULO}`)
-  if (cursor) ors.push(`created_at.lt.${cursor.marca},and(created_at.eq.${cursor.marca},id.lt.${cursor.id})`)
-  q = combinarOr(q, ors)
+  if (pag.grupo) q = q.in('tipo', TIPOS_GRUPO[pag.grupo])
 
   const { data, error, count } = await q
   if (error) lanzar('cronología', error)
@@ -183,12 +243,47 @@ export async function cronologiaDeCaso(personal: Personal, solicitudId: string, 
   const hayMas = filas.length > pag.limite
   const pagina = filas.slice(0, pag.limite)
   const ultimo = pagina[pagina.length - 1]
+  const extra = pag.resumen && !cursor
+    ? {
+        conteos: await contarCronologia(personal, solicitudId, nivel),
+        pendientes: await tareasPendientesDeCaso(personal, solicitudId, nivel),
+      }
+    : {}
   return {
     items: await presentar(personal, pagina),
     siguienteCursor: hayMas && ultimo ? `${ultimo.created_at}|${ultimo.id}` : null,
     total: count ?? 0,
+    ...extra,
   }
 }
+
+// ─── Tareas de casos cerrados ───────────────────────────────────────────────
+// Un caso cerrado es de solo lectura: sus tareas pendientes no se pueden completar ni cancelar (409), así que
+// no cuentan como pendientes ni vencidas. Las tareas SIN caso (solicitud_id nulo) siguen contando.
+
+/**
+ * Casos cerrados que todavía tienen tareas pendientes (se pueden dejar al cerrar, con justificación, R-14).
+ * Se obtienen aparte y se excluyen con `not.in` porque filtrar por el estado del caso dentro de la consulta
+ * (relación `!inner`) dejaría fuera las tareas sin caso. Tope de 1000 casos.
+ */
+export async function casosCerradosConPendientes(): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('crm_actividades')
+    .select('solicitud_id,crm_solicitudes!inner(estado)')
+    .eq('tipo', 'tarea')
+    .eq('estado_tarea', 'pendiente')
+    .eq('crm_solicitudes.estado', 'cerrada')
+    .limit(1000)
+  if (error) lanzar('casos cerrados con tareas', error)
+  return [...new Set(((data ?? []) as unknown as { solicitud_id: string | null }[]).map((f) => f.solicitud_id).filter((x): x is string => !!x))]
+}
+
+/** Condición OR (para `combinarOr`): sin caso, o de un caso que no está entre los cerrados. */
+export const sinCasosCerrados = (cerrados: string[]): string[] =>
+  cerrados.length > 0 ? [`solicitud_id.is.null,solicitud_id.not.in.(${cerrados.join(',')})`] : []
+
+/** `q` sin las tareas de esos casos cerrados (las tareas sin caso se conservan). */
+export const excluirCasosCerrados = <Q>(q: Q, cerrados: string[]): Q => combinarOr(q, sinCasosCerrados(cerrados))
 
 // ─── Bandeja de tareas (R-42) ───────────────────────────────────────────────
 
@@ -216,7 +311,7 @@ async function visibilidadTareas(personal: Personal, modo: 'mias' | 'todas'): Pr
  * verificados (segmento A) y luego el resto (B), cada uno por vencimiento ascendente (R-42).
  */
 export async function bandejaTareas(personal: Personal, f: {
-  modo: 'mias' | 'todas'; estado: 'pendiente' | 'hecha' | 'cancelada' | 'todas'; cursor?: string; limite: number
+  modo: 'mias' | 'todas'; estado: 'pendiente' | 'vencida' | 'hecha' | 'cancelada' | 'todas'; cursor?: string; limite: number
 }) {
   let cursor: { seg: 'A' | 'B'; marca: string; id: string } | undefined
   if (f.cursor) {
@@ -225,16 +320,21 @@ export async function bandejaTareas(personal: Personal, f: {
     cursor = { seg: m[1] as 'A' | 'B', marca: m[2], id: m[3] }
   }
   const vis = await visibilidadTareas(personal, f.modo)
-  const segmentar = f.estado === 'pendiente'
+  // «Vencida» = pendiente con vencimiento pasado; conserva el orden de R-42 (plazos verificados primero).
+  const segmentar = f.estado === 'pendiente' || f.estado === 'vencida'
+  // Pendientes y vencidas no incluyen las de casos cerrados (en «Todas» salen, marcadas y sin acciones).
+  const cerradas = segmentar ? sinCasosCerrados(await casosCerradosConPendientes()) : []
+  const ahoraIso = new Date().toISOString()
 
   const consulta = (seg: 'A' | 'B' | 'todo', limite: number, desde?: { marca: string; id: string }, soloContar = false) => {
     let q = supabase
       .from('crm_actividades')
       .select(soloContar ? 'id' : COLUMNAS_ACTIVIDAD, soloContar ? { count: 'exact', head: true } : { count: 'exact' })
       .eq('tipo', 'tarea')
-    if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
+    if (f.estado === 'vencida') q = q.eq('estado_tarea', 'pendiente').lt('vence_at', ahoraIso)
+    else if (f.estado !== 'todas') q = q.eq('estado_tarea', f.estado)
     if (!recibeJuridicas(personal.rol)) q = sinJuridicas(q)
-    const ors = [...vis]
+    const ors = [...vis, ...cerradas]
     if (seg === 'A') q = q.eq('es_plazo_juridico', true).not('plazo_verificado_at', 'is', null)
     if (seg === 'B') ors.push('es_plazo_juridico.eq.false,plazo_verificado_at.is.null')
     if (desde) ors.push(`vence_at.gt.${desde.marca},and(vence_at.eq.${desde.marca},id.gt.${desde.id})`)
@@ -366,8 +466,8 @@ export async function crearActividad(personal: Personal, d: ActividadCrear): Pro
   const id = (data as { id: string }).id
 
   try {
-    // Contacto con el cliente: llamada o mensaje (correo = mensaje con canal correo).
-    if (d.tipo === 'llamada' || d.tipo === 'mensaje') await marcarPrimeraRespuesta(c.id)
+    // Contacto con el cliente: llamada, mensaje (correo = mensaje con canal correo) o reunión.
+    if (d.tipo === 'llamada' || d.tipo === 'mensaje' || d.tipo === 'reunion') await marcarPrimeraRespuesta(c.id)
     // R-51: sin el contenido de la actividad.
     await registrar({
       userId: personal.user_id,
@@ -393,7 +493,11 @@ export type CambioTarea =
   | { accion: 'reprogramar'; vence_at?: string | null; responsable_id?: string | null }
 
 /** Completar, cancelar, verificar un plazo o reprogramar una tarea. */
-export async function actualizarTarea(personal: Personal, id: string, cambio: CambioTarea): Promise<Resultado<{ id: string }>> {
+export async function actualizarTarea(
+  personal: Personal, id: string, cambio: CambioTarea,
+  /** Detalle para la bitácora que pone el servidor (nunca el navegador ni contenido de la tarea, R-51). */
+  detalleBitacora?: Record<string, string>,
+): Promise<Resultado<{ id: string }>> {
   const { data, error } = await supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('id', id).maybeSingle()
   if (error) return fallo(respuestaErrorBD('crm/actividades (lectura)', error))
   const a = data as unknown as ActividadFila | null
@@ -478,7 +582,7 @@ export async function actualizarTarea(personal: Personal, id: string, cambio: Ca
       antes[k] = (a as unknown as Record<string, unknown>)[k] ?? null
       despues[k] = cambios[k]
     }
-    await registrar({ userId: personal.user_id, accion: accionBitacora, entidad: 'crm_actividades', entidadId: id, antes, despues })
+    await registrar({ userId: personal.user_id, accion: accionBitacora, entidad: 'crm_actividades', entidadId: id, antes, despues, detalle: detalleBitacora })
     if (nuevoResponsable && a.solicitud_id) {
       await avisarTareaAsignada({ solicitudId: a.solicitud_id, codigo: c?.codigo ?? null, responsableId: nuevoResponsable, actorPersonalId: personal.id })
     }
@@ -513,7 +617,7 @@ export async function responsablesPosibles(solicitudId: string, juridica: boolea
  * aplicada en la consulta. `modo: 'todas'` = las de los casos que la persona ve.
  */
 export async function contarVencimientos(personal: Personal, modo: 'mias' | 'todas'): Promise<{ vencidas: number; proximas_7_dias: number }> {
-  const vis = await visibilidadTareas(personal, modo)
+  const vis = [...(await visibilidadTareas(personal, modo)), ...sinCasosCerrados(await casosCerradosConPendientes())]
   const ahora = new Date()
   const en7 = new Date(ahora.getTime() + 7 * 86_400_000).toISOString()
   const base = () => {
@@ -528,4 +632,73 @@ export async function contarVencimientos(personal: Personal, modo: 'mias' | 'tod
   if (vencidas.error) lanzar('conteo vencidas', vencidas.error)
   if (proximas.error) lanzar('conteo próximas', proximas.error)
   return { vencidas: vencidas.count ?? 0, proximas_7_dias: proximas.count ?? 0 }
+}
+
+// ─── Conflicto de interés ───────────────────────────────────────────────────
+
+/**
+ * Con la revisión «con conflicto» y citas por venir: deja a Dirección una tarea jurídica (asistencia no la ve
+ * ni la recibe) para decidir sobre ellas, con aviso. Las citas no se cancelan solas. No la duplica y nunca lanza.
+ */
+export async function crearTareaConflicto(personal: Personal, solicitudId: string): Promise<void> {
+  try {
+    const c = await caso(solicitudId)
+    if (!c) return
+    const { data: citas, error } = await supabase
+      .from('citas').select('fecha,hora')
+      .eq('solicitud_id', solicitudId).in('estado', ['pendiente', 'confirmada'])
+      .order('fecha', { ascending: true }).order('hora', { ascending: true }).limit(50)
+    if (error) return console.error('[crm/actividades] conflicto (citas)', error.code)
+    const futuras = ((citas ?? []) as { fecha: string; hora: string }[])
+      .filter((x) => instanteGuayaquil(x.fecha, x.hora).getTime() > Date.now())
+    if (futuras.length === 0) return
+
+    const inicio = `Conflicto de interés en ${c.codigo}:`
+    const { data: previa } = await supabase
+      .from('crm_actividades').select('id')
+      .eq('solicitud_id', solicitudId).eq('tipo', 'tarea').eq('estado_tarea', 'pendiente')
+      .like('descripcion', `${inicio}%`).limit(1)
+    if ((previa ?? []).length > 0) return
+
+    let responsable = personal.rol === 'direccion' ? personal.id : null
+    if (!responsable) {
+      const { data: d } = await supabase
+        .from('crm_personal').select('id').eq('rol', 'direccion').eq('activo', true)
+        .order('created_at', { ascending: true }).limit(1)
+      responsable = (d?.[0] as { id: string } | undefined)?.id ?? null
+    }
+    if (!responsable) return console.error('[crm/actividades] conflicto: sin Dirección activa')
+
+    const fechas = futuras.map((x) => {
+      const [a, m, dia] = x.fecha.split('-')
+      return `${dia}/${m}/${a} ${x.hora.slice(0, 5)}`
+    }).join(', ')
+    const vence = instanteGuayaquil(futuras[0].fecha, futuras[0].hora).toISOString()
+    const { data: creada, error: errIns } = await supabase.from('crm_actividades').insert({
+      contacto_id: c.contacto_id, solicitud_id: c.id, tipo: 'tarea',
+      descripcion: `${inicio} decidir sobre las citas pendientes (${fechas})`,
+      es_juridica: true, responsable_id: responsable, vence_at: vence, estado_tarea: 'pendiente',
+      es_plazo_juridico: false, autor_id: personal.user_id,
+    }).select('id').single()
+    if (errIns) return console.error('[crm/actividades] conflicto (tarea)', errIns.code)
+
+    await registrar({
+      userId: personal.user_id, accion: 'crear', entidad: 'crm_actividades', entidadId: (creada as { id: string }).id,
+      despues: { solicitud_id: c.id, tipo: 'tarea', es_juridica: true, responsable_id: responsable, vence_at: vence },
+    })
+    await avisarConflictoConCitas({ solicitudId: c.id, codigo: c.codigo })
+  } catch (e) {
+    console.error('[crm/actividades] conflicto', e instanceof Error ? e.name : 'error')
+  }
+}
+
+/** A quién se puede reasignar una tarea; lista vacía si no tiene caso o si la persona no puede reasignarla. */
+export async function responsablesDeTarea(personal: Personal, id: string): Promise<{ id: string; nombre: string }[]> {
+  const { data, error } = await supabase.from('crm_actividades').select(COLUMNAS_ACTIVIDAD).eq('id', id).maybeSingle()
+  if (error) lanzar('tarea', error)
+  const a = data as unknown as ActividadFila | null
+  if (!a?.solicitud_id || a.tipo !== 'tarea') return []
+  if (!puedeActuarSobreTarea(personal, 'reprogramar', { esResponsable: false, esTitularActivo: false, esPlazoJuridico: a.es_plazo_juridico })) return []
+  if (!(await puedeVerSolicitud(personal, a.solicitud_id))) return []
+  return (await responsablesPosibles(a.solicitud_id, esActividadJuridica(a))).map(({ id: pid, nombre }) => ({ id: pid, nombre }))
 }

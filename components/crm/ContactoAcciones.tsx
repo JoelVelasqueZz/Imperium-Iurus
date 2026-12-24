@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import PanelAccion from '@/components/crm/PanelAccion'
-import Franja from '@/components/crm/Franja'
+import MenuMasAcciones, { type AccionMenu } from '@/components/crm/MenuMasAcciones'
 import BuscadorContacto, { type ContactoElegido } from '@/components/crm/BuscadorContacto'
-import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT, TITULO_SECCION } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Props = {
   contactoId: string
@@ -24,20 +25,19 @@ type Props = {
     crear_solicitud: boolean
   }
   vinculados: { id: string; nombre: string; cargo: string | null; es_representante_legal: boolean; como: 'persona' | 'empresa' }[]
-  aviso?: 'creado' | 'editado'
+  /** Si marca la reserva, dejará de ver la ficha. */
+  pierdeAccesoAlReservar: boolean
 }
 
 type Panel = 'reserva' | 'no_continua' | 'reanudar' | 'duplicado' | 'vincular' | null
 
-const AVISOS = { creado: 'Contacto creado.', editado: 'Cambios guardados.' } as const
-
-export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados, aviso }: Props) {
+export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservada, noContinua, permisos, vinculados, pierdeAccesoAlReservar }: Props) {
   const router = useRouter()
   const [panel, setPanel] = useState<Panel>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorCampo, setErrorCampo] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(aviso ? { tipo: 'exito', texto: AVISOS[aviso] } : null)
+  const avisar = useAviso()
 
   const [motivo, setMotivo] = useState('')
   const [otra, setOtra] = useState<ContactoElegido | null>(null)
@@ -46,12 +46,13 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
   const [representante, setRepresentante] = useState(false)
 
   function abrir(p: Panel) {
-    setPanel(p); setError(null); setErrorCampo(null); setMotivo(''); setOtra(null); setCargo(''); setRepresentante(false); setMensaje(null)
+    setPanel(p); setError(null); setErrorCampo(null); setMotivo(''); setOtra(null); setCargo(''); setRepresentante(false)
   }
   function cerrar() { setPanel(null); setError(null); setErrorCampo(null) }
 
   async function llamar(url: string, metodo: string, cuerpo: unknown, textoExito: string) {
     setGuardando(true); setError(null); setErrorCampo(null)
+    let saliendo = false
     try {
       const res = await fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const datos = await res.json().catch(() => ({}))
@@ -62,7 +63,13 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
         if (res.status === 409) router.refresh()
         return false
       }
-      setMensaje({ tipo: 'exito', texto: textoExito })
+      if (datos.pierde_acceso) {
+        saliendo = true
+        avisar.exito('Contacto marcado como reservado')
+        router.push('/admin/crm/contactos')
+        return true
+      }
+      avisar.exito(textoExito)
       cerrar()
       router.refresh()
       return true
@@ -70,7 +77,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
       setError('No se pudo conectar con el servidor.')
       return false
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -78,30 +85,24 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
     llamar(`/api/admin/crm/contactos/${contactoId}`, 'PATCH', { updated_at: updatedAt, ...cuerpo }, texto)
 
   const puedeCambiarReserva = reservada ? permisos.quitar_reserva : permisos.marcar_reserva
+  // «Más acciones»: lo que no es de uso diario. Cada una sigue apareciendo solo si `permisos` la permite.
+  const masAcciones: AccionMenu[] = [
+    ...(puedeCambiarReserva ? [{ clave: 'reserva', etiqueta: reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada', onElegir: () => abrir('reserva') }] : []),
+    ...(permisos.etapa_manual ? [noContinua
+      ? { clave: 'reanudar', etiqueta: 'Reanudar relación', onElegir: () => abrir('reanudar') }
+      : { clave: 'no_continua', etiqueta: 'Marcar «no continúa»', onElegir: () => abrir('no_continua') }] : []),
+    ...(permisos.vincular ? [{ clave: 'vincular', etiqueta: tipo === 'empresa' ? 'Vincular persona de contacto' : 'Vincular con una empresa', onElegir: () => abrir('vincular') }] : []),
+    ...(permisos.marcar_duplicado ? [{ clave: 'duplicado', etiqueta: 'Marcar posible duplicado', onElegir: () => abrir('duplicado') }] : []),
+  ]
   const hayAcciones = permisos.editar || permisos.crear_solicitud || puedeCambiarReserva || permisos.etapa_manual || permisos.vincular || permisos.marcar_duplicado
 
   return (
     <div className="space-y-4">
-      {mensaje && <Franja tipo={mensaje.tipo}>{mensaje.texto}</Franja>}
-
       {hayAcciones && (
         <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
           {permisos.editar && <Link href={`/admin/crm/contactos/${contactoId}/editar`} className={BOTON_BARRA}>Editar</Link>}
           {permisos.crear_solicitud && <Link href={`/admin/crm/solicitudes/nueva?contacto=${contactoId}`} className={BOTON_BARRA}>Nueva solicitud</Link>}
-          {puedeCambiarReserva && (
-            <button type="button" onClick={() => abrir('reserva')} className={BOTON_BARRA}>
-              {reservada ? 'Quitar reserva reforzada' : 'Marcar reserva reforzada'}
-            </button>
-          )}
-          {permisos.etapa_manual && (noContinua
-            ? <button type="button" onClick={() => abrir('reanudar')} className={BOTON_BARRA}>Reanudar relación</button>
-            : <button type="button" onClick={() => abrir('no_continua')} className={BOTON_BARRA}>Marcar «no continúa»</button>)}
-          {permisos.vincular && (
-            <button type="button" onClick={() => abrir('vincular')} className={BOTON_BARRA}>
-              {tipo === 'empresa' ? 'Vincular persona de contacto' : 'Vincular con una empresa'}
-            </button>
-          )}
-          {permisos.marcar_duplicado && <button type="button" onClick={() => abrir('duplicado')} className={BOTON_BARRA}>Marcar posible duplicado</button>}
+          <MenuMasAcciones acciones={masAcciones} />
         </div>
       )}
 
@@ -112,7 +113,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'}
           resumen={reservada
             ? 'La ficha dejará de estar restringida: la verán quienes ven los contactos normales.'
-            : 'Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.'}
+            : <>Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este contacto.</span>}</>}
           onGuardar={() => patch({ reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />
@@ -120,7 +121,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {panel === 'no_continua' && (
         <PanelAccion
-          titulo="Marcar «no continúa»" delicada guardando={guardando} error={error} etiquetaGuardar="Marcar"
+          titulo="Marcar «no continúa»" delicada guardando={guardando} error={error} etiquetaGuardar="Marcar no continúa"
           resumen="La relación queda detenida y no se recalcula sola. Volverá a activarse si llega una solicitud nueva."
           onGuardar={() => patch({ etapa_manual: 'no_continua', motivo_no_continua: motivo }, 'Relación marcada como «no continúa».')}
           onCancelar={cerrar}
@@ -145,7 +146,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {panel === 'duplicado' && (
         <PanelAccion
-          titulo="Marcar posible duplicado" guardando={guardando} error={error} etiquetaGuardar="Marcar"
+          titulo="Marcar posible duplicado" guardando={guardando} error={error} etiquetaGuardar="Marcar duplicado"
           resumen="Elige la otra ficha. Dirección o coordinación decidirá si se fusionan; nada se fusiona automáticamente."
           onGuardar={() => otra
             ? llamar('/api/admin/crm/duplicados', 'POST', { contacto_a: contactoId, contacto_b: otra.id, coincidencia }, 'Marcado como posible duplicado.')
@@ -187,7 +188,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
             <input id="ct-cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} maxLength={120} className={CLASE_INPUT} />
           </div>
           <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
-            <input type="checkbox" checked={representante} onChange={(e) => setRepresentante(e.target.checked)} className="focus-gold h-4 w-4 accent-[#C9A646]" />
+            <input type="checkbox" checked={representante} onChange={(e) => setRepresentante(e.target.checked)} className="focus-gold h-4 w-4 accent-gold" />
             Es representante legal
           </label>
         </PanelAccion>
@@ -195,7 +196,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
 
       {vinculados.length > 0 && (
         <section aria-labelledby="ct-vinculos">
-          <h2 id="ct-vinculos" className="font-cinzel text-sm uppercase tracking-[0.25em] text-gold/80">
+          <h2 id="ct-vinculos" className={TITULO_SECCION}>
             {tipo === 'empresa' ? 'Personas de contacto' : 'Empresas vinculadas'}
           </h2>
           <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">

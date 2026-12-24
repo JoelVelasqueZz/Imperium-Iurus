@@ -89,6 +89,8 @@ export type TareaEntrada = {
   es_mia: boolean
   es_plazo_juridico: boolean
   plazo_verificado: boolean
+  /** La persona puede completarla desde el tablero (la decide el servidor con los permisos de tareas). */
+  puede_completar?: boolean
 }
 
 export type TonoVencimiento = 'vencida' | 'hoy' | 'futura' | 'sin_fecha'
@@ -178,31 +180,6 @@ export function filasTareas(tareas: TareaEntrada[], ahora: Date): TareaFila[] {
     const e = estadoVencimiento(t.vence_at, ahora)
     return { ...t, vencida: e.vencida, estadoTexto: e.texto, tono: e.tono, fechaTexto: t.vence_at ? fechaCorta(t.vence_at, ahora) : '' }
   })
-}
-
-// ─── Cabecera ───────────────────────────────────────────────────────────────
-
-/** Frase de la cabecera en tres partes; `resaltado` (el número) va en rojo. Sigue el saludo «Hola, {nombre}.». */
-export type MensajeCabecera = { antes: string; resaltado: string | null; despues: string }
-
-/**
- * Coherente con «Tareas y plazos»: primero las vencidas propias; si no hay, las vencidas de otras personas
- * en los casos visibles (`visibles` − `propias`, totales reales del servidor). `visibles` = null: el tablero
- * solo tiene tareas propias (asistencia).
- */
-export function mensajeCabecera(d: { propias: number; visibles: number | null; enTusCasos: boolean }): MensajeCabecera {
-  if (d.propias > 0) {
-    return { antes: 'Hoy tienes ', resaltado: `${d.propias} ${d.propias === 1 ? 'tarea vencida' : 'tareas vencidas'}`, despues: '.' }
-  }
-  const otras = d.visibles === null ? 0 : Math.max(0, d.visibles - d.propias)
-  if (otras > 0) {
-    return {
-      antes: `No tienes tareas vencidas. ${d.enTusCasos ? 'En tus casos' : 'En los casos'} hay `,
-      resaltado: `${otras} ${otras === 1 ? 'vencida' : 'vencidas'}`,
-      despues: ' de otras personas.',
-    }
-  }
-  return { antes: 'Todo está al día.', resaltado: null, despues: '' }
 }
 
 // ─── Carga por persona ──────────────────────────────────────────────────────

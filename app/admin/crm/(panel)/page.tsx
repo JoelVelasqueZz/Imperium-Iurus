@@ -1,33 +1,45 @@
 import Link from 'next/link'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { Plus } from 'lucide-react'
+import { BOTON_PRIMARIO } from '@/components/crm/estilos'
 import TableroTareas from '@/components/crm/TableroTareas'
 import VistaEjecutiva from '@/components/crm/VistaEjecutiva'
 import { CargaPersonas, CasosPorFase, Indicadores, PrimerContacto, TARJETA, TITULO_SECCION, type DatoIndicador } from '@/components/crm/TableroSecciones'
-import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puedeCrearSolicitudes, type Personal } from '@/lib/crm/permisos'
+import { CrmNoDisponibleError, getSesionCrm, nivelTablero, puede, puedeCrearSolicitudes, veReporteEquipo, type Personal } from '@/lib/crm/permisos'
+import { tareasCompletables } from '@/lib/crm/actividades'
+import { contarAsignacionesPendientes } from '@/lib/crm/asignacion'
 import { obtenerTablero, obtenerTableroCompleto, type Tablero, type TableroCompleto } from '@/lib/crm/tablero'
 import {
-  barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, mensajeCabecera, unirTareas, type TareaEntrada,
+  barrasCarga, casosPorFase, casosTexto, etiquetaBarraFases, filasTareas, unirTareas, type TareaEntrada,
 } from '@/lib/crm/tablero-vista'
 import { TOPE_ACTIVOS_EJECUTIVA, TOPE_OBJETIVOS_TABLERO } from '@/lib/crm/config'
 
 export const dynamic = 'force-dynamic'
 
-const MAX_FILAS_TAREAS = 20
-const NOTA_HORAS_HABILES = 'Horas hábiles supuestas: lunes a viernes, 09:00 a 18:00, sin feriados. La solicitud crítica se mide en 60 minutos corridos.'
+const NOTA_PLAZO = 'Plazo para el primer contacto: 24 horas desde que llega la solicitud; si es crítica, 60 minutos. Cuentan fines de semana y feriados. Las descartadas sin contacto no cuentan.'
 
 /** Con la vista ejecutiva no va «Casos activos»: el panel de materias ya muestra ese número. */
-function indicadores(t: Tablero, conEjecutiva: boolean): DatoIndicador[] {
+/** `conAjenas`: «Tareas y plazos» incluye tareas de otras personas; estas tarjetas cuentan solo las de quien mira. */
+function indicadores(t: Tablero, conEjecutiva: boolean, conAjenas: boolean): DatoIndicador[] {
   const c = t.contadores
+  const mis = conAjenas ? 'Mis tareas' : 'Tareas'
   return [
-    { clave: 'vencidas', nombre: 'Tareas vencidas', valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=pendiente', alerta: true },
-    { clave: 'pendientes', nombre: 'Tareas pendientes', valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente' },
-    ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos }]),
-    { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos' },
+    { clave: 'vencidas', nombre: `${mis} vencidas`, valor: c.tareas_vencidas, href: '/admin/crm/tareas?estado=vencida', alerta: true, destino: 'Ver mis tareas' },
+    { clave: 'pendientes', nombre: `${mis} pendientes`, valor: c.tareas_pendientes, href: '/admin/crm/tareas?estado=pendiente', destino: 'Ver mis tareas' },
+    ...(conEjecutiva ? [] : [{ clave: 'activos', nombre: 'Casos activos', valor: c.casos_activos, href: '/admin/crm/solicitudes?fase=activo', destino: 'Ver solicitudes' }]),
+    { clave: 'avisos', nombre: 'Avisos sin leer', valor: c.avisos_sin_leer, href: '/admin/crm/avisos', destino: 'Abrir avisos' },
     // «Por validar» son solicitudes en estado «nueva»: ya están dentro de `nuevas`, no se suman dos veces.
     ...(c.nuevas !== null && c.por_validar !== null
-      ? [{ clave: 'por_atender', nombre: 'Solicitudes por atender', valor: c.nuevas, href: '/admin/crm/solicitudes?estado=nueva' }]
+      ? [{ clave: 'por_atender', nombre: 'Solicitudes por atender', valor: c.nuevas, href: '/admin/crm/solicitudes?fase=por_atender', destino: 'Ver solicitudes' }]
       : []),
   ]
+}
+
+/** La lista de tareas del tablero trae tareas de otras personas (hay más visibles que propias, o alguna ya está en la lista). */
+function incluyeTareasAjenas(basico: Tablero, completo: TableroCompleto | null): boolean {
+  if (!completo) return false
+  return completo.vencimientos.total > basico.contadores.tareas_pendientes || completo.vencimientos.lista.some((v) => !v.es_mia)
 }
 
 function propiasComoEntradas(t: Tablero, personal: Personal): TareaEntrada[] {
@@ -45,7 +57,7 @@ function propiasComoEntradas(t: Tablero, personal: Personal): TareaEntrada[] {
   }))
 }
 
-function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero; completo: TableroCompleto | null; personal: Personal; ahora: Date }) {
+async function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero; completo: TableroCompleto | null; personal: Personal; ahora: Date }) {
   const propias = propiasComoEntradas(basico, personal)
   let entradas: TareaEntrada[]
   let totales: { todas: number; vencidas: number; mias: number | null }
@@ -72,45 +84,74 @@ function SeccionTareas({ basico, completo, personal, ahora }: { basico: Tablero;
     totales = { todas: completo.vencimientos.total, vencidas: completo.vencimientos.vencidas, mias: distinta ? mias : null }
   }
 
+  // «Completar» solo en las filas que esta persona puede completar (mismos permisos que la bandeja de Tareas).
+  let completables = new Set<string>()
+  try {
+    completables = await tareasCompletables(personal, entradas.map((e) => e.id))
+  } catch (e) {
+    console.error('[admin/crm] tareas completables', e instanceof Error ? e.message : 'error')
+  }
+  entradas = entradas.map((e) => ({ ...e, puede_completar: completables.has(e.id) }))
+
+  // La lista de Tareas que muestra lo mismo que cada filtro del tablero (con tareas ajenas visibles, «todas»).
+  const base = '/admin/crm/tareas'
+  const modo = completo ? 'tareas=todas&' : ''
+  const hrefs = {
+    todas: `${base}?${modo}estado=pendiente`,
+    vencidas: `${base}?${modo}estado=vencida`,
+    mias: `${base}?tareas=mias&estado=pendiente`,
+  }
+
   return (
-    <section aria-labelledby="titulo-tareas" className={`${TARJETA} min-w-0 p-5 sm:p-6`}>
-      <h2 id="titulo-tareas" className={TITULO_SECCION}>Tareas y plazos</h2>
-      <TableroTareas filas={filasTareas(entradas, ahora)} totales={totales} maxFilas={MAX_FILAS_TAREAS} />
+    <section aria-labelledby="titulo-tareas" className={`${TARJETA} flex h-full min-w-0 flex-col px-5 py-4`}>
+      <h2 id="titulo-tareas" className={`mb-2 ${TITULO_SECCION}`}>Tareas y plazos</h2>
+      <TableroTareas filas={filasTareas(entradas, ahora)} totales={totales} hrefs={hrefs} />
     </section>
   )
 }
 
 function Columnas({ t, basico, personal, ahora }: { t: TableroCompleto; basico: Tablero; personal: Personal; ahora: Date }) {
+  // La ficha de rendimiento de una persona (Reportes) es solo de Dirección.
+  const verFicha = veReporteEquipo(personal.rol)
   const fases = casosPorFase(t.casos_por_estado)
   const o = t.objetivos
   const barras = barrasCarga(t.carga)
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="min-w-0 space-y-6 lg:col-span-2">
-        <SeccionTareas basico={basico} completo={t} personal={personal} ahora={ahora} />
-        {/* Con la vista ejecutiva (Dirección y Coordinación), la dona sustituye a esta sección. */}
-        {!t.ejecutiva && <CasosPorFase total={fases.total} totalTexto={casosTexto(fases.total)} fases={fases.fases} etiquetaBarra={etiquetaBarraFases(fases)} />}
+    <>
+      {/* Desde 1200 px, tres columnas; de 768 a 1199 px, tareas a todo el ancho y las otras dos lado a lado; debajo, una columna. */}
+      <div className="grid items-stretch gap-5 md:grid-cols-2 min-[1200px]:grid-cols-3">
+        <div className="min-w-0 md:col-span-2">
+          <SeccionTareas basico={basico} completo={t} personal={personal} ahora={ahora} />
+        </div>
+        <div className="contents min-[1200px]:flex min-[1200px]:min-w-0 min-[1200px]:flex-col min-[1200px]:gap-5">
+          <PrimerContacto
+            sinResponder={o.tope ? `${TOPE_OBJETIVOS_TABLERO} o más` : String(o.evaluadas)}
+            fueraDePlazo={o.incumplidos}
+            nota={NOTA_PLAZO}
+          />
+          <CargaPersonas
+            titulo={t.nivel === 'propio' ? 'Mi carga' : 'Carga por persona'}
+            // La página de Personal (carga completa) es de Dirección y Coordinación: a los demás no se les ofrece.
+            hrefTodo={puede(personal.rol, 'personal.ver') ? '/admin/crm/personal' : undefined}
+            filas={t.carga.map((c, i) => ({
+              // La barra es para quien lleva casos; el resto solo sale si tiene tareas vencidas.
+              llevaCasos: c.carga_titular > 0 || c.casos_apoyo > 0 || c.capacidad_maxima !== null,
+              id: c.personal_id,
+              nombre: c.nombre,
+              // La ficha solo existe para asociados y externos (para otros roles daría 404).
+              href: verFicha && (c.rol === 'asociado' || c.rol === 'externo') ? `/admin/crm/reportes/equipo/${c.personal_id}` : undefined,
+              casos: c.carga_titular,
+              capacidad: c.capacidad_maxima,
+              tareasVencidas: c.tareas_vencidas,
+              pct: barras[i].pct,
+              enLimite: barras[i].enLimite,
+            })).filter((f) => f.llevaCasos || f.tareasVencidas > 0)}
+          />
+        </div>
       </div>
-      <div className="min-w-0 space-y-6">
-        <PrimerContacto
-          sinResponder={o.tope ? `${TOPE_OBJETIVOS_TABLERO} o más` : String(o.evaluadas)}
-          fueraDePlazo={o.incumplidos}
-          nota={NOTA_HORAS_HABILES}
-        />
-        <CargaPersonas
-          titulo={t.nivel === 'propio' ? 'Mi carga' : 'Carga por persona'}
-          filas={t.carga.map((c, i) => ({
-            id: c.personal_id,
-            nombre: c.nombre,
-            casos: c.carga_titular,
-            capacidad: c.capacidad_maxima,
-            tareasVencidas: c.tareas_vencidas,
-            pct: barras[i].pct,
-            enLimite: barras[i].enLimite,
-          }))}
-        />
-      </div>
-    </div>
+      {/* Con la vista ejecutiva (Dirección y Coordinación), la dona sustituye a esta sección. */}
+      {!t.ejecutiva && <CasosPorFase total={fases.total} totalTexto={casosTexto(fases.total)} fases={fases.fases} etiquetaBarra={etiquetaBarraFases(fases)} />}
+    </>
   )
 }
 
@@ -136,35 +177,22 @@ export default async function TableroPage() {
   }
 
   const ahora = new Date()
-  // Vencidas propias primero; si no hay, las de otras personas en los casos visibles (como la lista).
-  const mensaje = mensajeCabecera({
-    propias: basico?.contadores.tareas_vencidas ?? 0,
-    visibles: completo ? completo.vencimientos.vencidas : null,
-    enTusCasos: completo?.nivel === 'propio',
-  })
+  const porConfirmar = await contarAsignacionesPendientes(personal)
 
   return (
-    <div className="space-y-6 px-4 pb-16 pt-8 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-cinzel text-3xl font-bold text-gold">Tablero</h1>
-          {basico && (
-            <p className="mt-2 break-words font-montserrat text-sm text-text-light/90">
-              Hola, {personal.nombres}. {mensaje.antes}
-              {mensaje.resaltado && <span className="font-semibold text-[#FF8A7A]">{mensaje.resaltado}</span>}
-              {mensaje.despues}
-            </p>
-          )}
-        </div>
-        {puedeCrearSolicitudes(personal.rol) && (
-          <Link
-            href="/admin/crm/solicitudes/nueva"
-            className="focus-gold inline-flex min-h-[44px] items-center rounded-[10px] bg-gold px-5 font-montserrat text-sm font-semibold text-primary transition-colors hover:bg-gold-bright"
-          >
-            Nueva solicitud
-          </Link>
-        )}
-      </header>
+    <div className="mx-auto w-full max-w-[1160px] space-y-5 px-4 pb-16 pt-5 sm:px-6">
+      <CabeceraPagina
+        titulo="Tablero"
+        subtitulo={basico ? `Hola, ${personal.nombres}.` : undefined}
+        accion={puedeCrearSolicitudes(personal.rol) ? <Link href="/admin/crm/solicitudes/nueva" className={BOTON_PRIMARIO}><Plus size={16} aria-hidden="true" />Nueva solicitud</Link> : undefined}
+      />
+
+      {porConfirmar > 0 && (
+        <Franja tipo="exito">
+          Tienes {porConfirmar === 1 ? '1 asignación' : `${porConfirmar} asignaciones`} por confirmar.{' '}
+          <Link href="/admin/crm/asignaciones" className="focus-gold underline underline-offset-2">Ir a Mis asignaciones</Link>
+        </Franja>
+      )}
 
       {noDisponible && (
         <Franja tipo="info">
@@ -176,11 +204,10 @@ export default async function TableroPage() {
       )}
 
       {basico && (
-        <Indicadores
-          datos={indicadores(basico, !!completo?.ejecutiva)}
-          columnas={completo?.ejecutiva ? 'grid-cols-2 md:grid-cols-4' : undefined}
-        />
+        <Indicadores datos={indicadores(basico, !!completo?.ejecutiva, incluyeTareasAjenas(basico, completo))} />
       )}
+      {basico && !completo && <SeccionTareas basico={basico} completo={null} personal={personal} ahora={ahora} />}
+      {basico && completo && <Columnas t={completo} basico={basico} personal={personal} ahora={ahora} />}
       {completo?.ejecutiva && (
         <VistaEjecutiva
           activos={completo.ejecutiva.activos}
@@ -190,8 +217,6 @@ export default async function TableroPage() {
           descartadosMes={completo.ejecutiva.descartados_mes}
         />
       )}
-      {basico && !completo && <SeccionTareas basico={basico} completo={null} personal={personal} ahora={ahora} />}
-      {basico && completo && <Columnas t={completo} basico={basico} personal={personal} ahora={ahora} />}
     </div>
   )
 }

@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ListaSeleccionable, { type Columna } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
-import Franja from '@/components/crm/Franja'
 import { IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFecha } from '@/components/crm/formato'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 export type FilaAsignacion = {
   equipo_id: string
@@ -34,15 +34,15 @@ export default function AsignacionesLista() {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   const columnas: Columna<FilaAsignacion>[] = [
-    { clave: 'codigo', titulo: 'Código', ancho: '12%', render: (f) => f.codigo },
-    { clave: 'rol', titulo: 'Rol', ancho: '12%', render: (f) => ROL[f.rol] ?? f.rol },
-    { clave: 'area', titulo: 'Área y servicio', ancho: '26%', render: (f) => [f.area, f.servicio].filter(Boolean).join(', ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(', ') },
-    { clave: 'urgencia', titulo: 'Urgencia', ancho: '12%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
-    { clave: 'descripcion', titulo: 'Descripción', ancho: '28%', render: (f) => f.descripcion, texto: (f) => f.descripcion },
-    { clave: 'aprobada', titulo: 'Aprobada', ancho: '10%', render: (f) => (f.aprobada_at ? formatoFecha(f.aprobada_at) : '—') },
+    { clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true, render: (f) => f.codigo },
+    { clave: 'rol', titulo: 'Rol', ancho: '10%', render: (f) => ROL[f.rol] ?? f.rol },
+    { clave: 'area', titulo: 'Área y servicio', ancho: '23%', render: (f) => [f.area, f.servicio].filter(Boolean).join(', ') || '—', texto: (f) => [f.area, f.servicio].filter(Boolean).join(', ') },
+    { clave: 'urgencia', titulo: 'Urgencia', ancho: '13%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
+    { clave: 'descripcion', titulo: 'Descripción', ancho: 'auto', render: (f) => f.descripcion, texto: (f) => f.descripcion },
+    { clave: 'aprobada', titulo: 'Aprobada', ancho: '112px', noCortar: true, render: (f) => (f.aprobada_at ? formatoFecha(f.aprobada_at) : '—') },
   ]
 
   function cerrar() { setAccion(null); setMotivo(''); setError(null); setCampos({}) }
@@ -61,7 +61,7 @@ export default function AsignacionesLista() {
         if (res.status === 404 || res.status === 422) recargar()
         return
       }
-      setMensaje(acepta ? `${fila.codigo}: asignación confirmada. El caso ya está en tus manos.` : `${fila.codigo}: asignación rechazada.`)
+      avisar.exito(acepta ? `${fila.codigo}: asignación confirmada. El caso ya está en tus manos.` : `${fila.codigo}: asignación rechazada.`)
       cerrar(); recargar(); router.refresh()
     } catch {
       setError('No se pudo conectar con el servidor.')
@@ -76,18 +76,18 @@ export default function AsignacionesLista() {
       endpoint="/api/admin/crm/asignaciones"
       columnas={columnas}
       idDe={(f) => f.equipo_id}
+      hrefDe={(f) => `/admin/crm/solicitudes/${f.solicitud_id}`}
       etiquetaSeleccion={(f) => `${f.codigo}, ${ROL[f.rol] ?? f.rol}`}
       singular="asignación"
       femenino
       plural="asignaciones"
       onCambioSeleccion={cerrar}
       vacio={<>No tienes asignaciones por confirmar. Cuando Dirección te asigne un caso, aparecerá aquí.</>}
-      mensaje={mensaje ? <Franja tipo="exito">{mensaje}</Franja> : undefined}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.solicitud_id}`)} className={BOTON_BARRA}>Ver resumen</button>
-          <button type="button" disabled={!fila} onClick={() => { setMensaje(null); setAccion('confirmar') }} className={BOTON_BARRA}>Confirmar</button>
-          <button type="button" disabled={!fila} onClick={() => { setMensaje(null); setAccion('rechazar') }} className={BOTON_BARRA}>Rechazar</button>
+          <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.solicitud_id}`)} className={BOTON_BARRA}>Ver resumen</button>
+          <button type="button" onClick={() => setAccion('confirmar')} className={BOTON_BARRA}>Confirmar</button>
+          <button type="button" onClick={() => setAccion('rechazar')} className={BOTON_BARRA}>Rechazar</button>
         </>
       )}
       panel={(fila, ctx) => {

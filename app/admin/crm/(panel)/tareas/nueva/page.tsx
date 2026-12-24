@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import TareaForm from '@/components/crm/TareaForm'
 import ElegirSolicitud from '@/components/crm/ElegirSolicitud'
 import Franja from '@/components/crm/Franja'
@@ -15,12 +15,7 @@ export default async function NuevaTareaPage({ searchParams }: { searchParams: P
   const personal = await personalDePagina(['direccion', 'coordinacion', 'asistencia', 'asociado'])
   const { solicitud } = await searchParams
 
-  const cabecera = (
-    <div className="border-b border-border pb-6">
-      <Link href="/admin/crm/tareas" className="focus-gold font-montserrat text-[10px] uppercase tracking-widest text-text-muted hover:text-gold">← Tareas</Link>
-      <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">Nueva tarea</h1>
-    </div>
-  )
+  const cabecera = <CabeceraPagina volver={{ href: '/admin/crm/tareas', etiqueta: 'Tareas' }} titulo="Nueva tarea" />
 
   if (!solicitud) {
     return (

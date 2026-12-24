@@ -4,6 +4,7 @@ import { personalDePagina } from '@/lib/crm/permisos'
 import { uuidSchema } from '@/lib/crm/schemas'
 import { detalleDuplicado, type DetalleDuplicado } from '@/lib/crm/detalles'
 import { ETIQUETA_ETAPA } from '@/lib/crm/contactos'
+import { fichaPreferida } from '@/lib/crm/duplicados-vista'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,15 @@ export default async function DuplicadoPage({ params }: { params: Promise<{ id: 
     solicitudes: f.solicitudes, fusionado_en: f.fusionado_en,
   })
 
+  const paraElegir = (f: DetalleDuplicado['a']) => ({
+    id: f.id, created_at: f.created_at, solicitudes: f.solicitudes,
+    identificacion_validada: !!f.identificacion && f.identificacion_validada,
+    datos: [
+      f.apellidos, f.identificacion, f.telefono, f.correo, f.ciudad, f.direccion, f.ocupacion, f.nombre_comercial,
+      f.sector, f.preferencia_comunicacion, f.como_nos_conocio, f.notas_internas,
+    ],
+  })
+
   return (
     <DuplicadoComparar
       parId={detalle.par.id}
@@ -36,6 +46,7 @@ export default async function DuplicadoPage({ params }: { params: Promise<{ id: 
       a={ficha(detalle.a)}
       b={ficha(detalle.b)}
       etapas={ETIQUETA_ETAPA}
+      preferida={fichaPreferida(paraElegir(detalle.a), paraElegir(detalle.b))}
     />
   )
 }

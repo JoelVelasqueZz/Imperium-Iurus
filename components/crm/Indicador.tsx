@@ -29,7 +29,7 @@ export default function Indicador({ texto, forma = 'punto', relleno = 'ninguno',
           className={`inline-block h-2 w-2 shrink-0 ${forma === 'punto' ? 'rounded-full' : ''} ${MARCADOR[relleno]}`}
         />
       )}
-      <span className={resaltado ? 'font-semibold text-text-light' : atenuado ? 'text-text-muted/70' : 'text-text-light'}>
+      <span className={resaltado ? 'font-semibold text-text-light' : atenuado ? 'text-text-muted/80' : 'text-text-light'}>
         {texto}
       </span>
     </span>

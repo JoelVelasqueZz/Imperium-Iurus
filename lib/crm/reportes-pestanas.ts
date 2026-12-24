@@ -2,8 +2,7 @@
 // reutilizando los bloques de reportes.ts (misma visibilidad EN la consulta, mismo tope, mismo responsable).
 import { supabase } from '@/lib/supabase'
 import { type Personal } from '@/lib/crm/permisos'
-import { feriados } from '@/lib/crm/disponibilidad'
-import { evaluarObjetivo, minutosHabilesEntre } from '@/lib/crm/objetivos'
+import { contarObjetivos, resumirMomentos, type Momentos } from '@/lib/crm/objetivos'
 import {
   agruparTexto, contarPor, contextoReporte, estadistica, etiquetaArea, leerCierres, leerContactosNuevos, leerDuplicados, leerTransiciones,
   nombresDeAreas, primeraRespuestaPorUrgencia, rangoIso, resumenCitasPeriodo, resumenTareasVencidas, solicitudesDelPeriodo,
@@ -64,7 +63,7 @@ async function hitosDe(ids: string[], estados: string[]): Promise<Map<string, Se
   return res
 }
 
-type SolicitudResumen = Pick<SolicitudReporte, 'id' | 'canal_origen' | 'urgencia' | 'area_principal_id' | 'fecha_recepcion' | 'primera_respuesta_at'>
+type SolicitudResumen = Pick<SolicitudReporte, 'id' | 'estado' | 'canal_origen' | 'urgencia' | 'area_principal_id' | 'fecha_recepcion' | 'primera_respuesta_at'>
 
 /**
  * Resumen por COHORTE: de las solicitudes recibidas en el período, cuántas ya llegaron a «propuesta enviada» y
@@ -73,11 +72,10 @@ type SolicitudResumen = Pick<SolicitudReporte, 'id' | 'canal_origen' | 'urgencia
 export async function datosResumen(personal: Personal, f: FiltrosReporte, periodo: PeriodoResuelto): Promise<DatosResumen> {
   const ventana = mesesVentana(f.hasta)
   const inicio = [ventana[0].desde, periodo.anterior.desde, f.desde].sort()[0]
-  const [solicitudes, fer, nombres] = await Promise.all([
+  const [solicitudes, nombres] = await Promise.all([
     solicitudesDelPeriodo<SolicitudReporte>(personal, { ...f, desde: inicio }, {
-      columnas: 'id,canal_origen,urgencia,area_principal_id,fecha_recepcion,primera_respuesta_at',
+      columnas: 'id,estado,canal_origen,urgencia,area_principal_id,fecha_recepcion,primera_respuesta_at',
     }) as Promise<SolicitudResumen[]>,
-    feriados(),
     nombresDeAreas(),
   ])
   const hitos = await hitosDe(solicitudes.map((s) => s.id), ['propuesta_enviada', 'aceptada_pendiente_asignacion'])
@@ -92,17 +90,7 @@ export async function datosResumen(personal: Personal, f: FiltrosReporte, period
   }
 
   const cifras = (lista: SolicitudResumen[]): CifrasPeriodo => {
-    let cumplidas = 0
-    let incumplidas = 0
-    for (const s of lista) {
-      const ev = evaluarObjetivo({
-        recepcion: Date.parse(s.fecha_recepcion),
-        primeraRespuesta: s.primera_respuesta_at ? Date.parse(s.primera_respuesta_at) : null,
-        urgencia: s.urgencia,
-      }, ahora, fer)
-      if (ev?.estado === 'cumplido') cumplidas++
-      else if (ev?.estado === 'incumplido') incumplidas++
-    }
+    const { cumplidas, incumplidas } = contarObjetivos(lista, ahora)
     const contratadas = lista.filter((s) => llego(s.id, 'aceptada_pendiente_asignacion')).length
     return {
       recibidas: lista.length,
@@ -160,32 +148,48 @@ export async function datosSolicitudes(personal: Personal, f: FiltrosReporte): P
   }
 }
 
+/** Primera vez que cada solicitud pasó a «en calificación», según el historial de estados. */
+export async function iniciosDeCalificacion(ids: string[]): Promise<Map<string, string>> {
+  const res = new Map<string, string>()
+  for (let i = 0; i < ids.length; i += LOTE_IDS) {
+    const { data, error } = await supabase
+      .from('crm_solicitud_estados').select('solicitud_id,created_at')
+      .eq('estado_nuevo', 'en_calificacion').in('solicitud_id', ids.slice(i, i + LOTE_IDS))
+      .order('created_at', { ascending: true }).limit(5000)
+    if (error) {
+      if (esTablaAusente(error)) throw new CrmNoDisponibleError()
+      console.error('[crm/reportes] calificación', error.code)
+      throw new Error('CRM_ERROR')
+    }
+    for (const x of (data ?? []) as { solicitud_id: string; created_at: string }[]) {
+      if (!res.has(x.solicitud_id)) res.set(x.solicitud_id, x.created_at)
+    }
+  }
+  return res
+}
+
 // ─── Atención ───────────────────────────────────────────────────────────────
 
 export type DatosAtencion = {
   citas: ResumenCitas
   asignacion: { casos: number; horas: Estadistica }
   primera_respuesta: FilaPrimeraRespuesta[]
-  /** Horas hábiles hasta la primera respuesta, todas las urgencias juntas (PDF e indicadores). */
-  primera_respuesta_general: Estadistica
+  /** Los tres momentos de las solicitudes recibidas en el período. */
+  momentos: Momentos
 }
 
 export async function datosAtencion(personal: Personal, f: FiltrosReporte): Promise<DatosAtencion> {
   const c = await contextoReporte(personal, f)
-  const [citas, transiciones, solicitudes, fer] = await Promise.all([
+  const [citas, transiciones, solicitudes] = await Promise.all([
     resumenCitasPeriodo(c),
     leerTransiciones(c, ['en_curso']),
-    solicitudesDelPeriodo(personal, f, { columnas: 'id,urgencia,fecha_recepcion,primera_respuesta_at' }),
-    feriados(),
+    solicitudesDelPeriodo(personal, f, { columnas: 'id,codigo,estado,urgencia,fecha_recepcion,primera_respuesta_at' }),
   ])
-  const horas = solicitudes
-    .filter((s) => s.primera_respuesta_at)
-    .map((s) => minutosHabilesEntre(Date.parse(s.fecha_recepcion), Date.parse(s.primera_respuesta_at!), fer) / 60)
   return {
     citas,
     asignacion: await tiempoAsignacion(transiciones),
-    primera_respuesta: primeraRespuestaPorUrgencia(solicitudes, fer, c.ahora),
-    primera_respuesta_general: estadistica(horas),
+    primera_respuesta: primeraRespuestaPorUrgencia(solicitudes, c.ahora),
+    momentos: resumirMomentos(solicitudes, await iniciosDeCalificacion(solicitudes.map((s) => s.id)), c.ahora),
   }
 }
 

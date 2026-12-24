@@ -3,6 +3,7 @@ import { autorizarApi, puedeOperarCaso, puedeVerSolicitud } from '@/lib/crm/perm
 import { jsonError, respuestaExcepcion, respuestaZod } from '@/lib/crm/errores'
 import { estadoCambiarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { cambiarEstado } from '@/lib/crm/estados'
+import { descartarConCitas } from '@/lib/crm/citas'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -25,6 +26,11 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const parsed = estadoCambiarSchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) return respuestaZod(parsed.error)
     const d = parsed.data
+
+    if (d.cancelar_citas && d.hacia === 'descartada') {
+      const x = await descartarConCitas(a.personal, id, d.motivo, d.cancelar_citas)
+      return x.ok ? NextResponse.json({ ok: true, desde: x.desde, hacia: d.hacia }) : x.respuesta
+    }
 
     const r = await cambiarEstado({
       personal: a.personal,

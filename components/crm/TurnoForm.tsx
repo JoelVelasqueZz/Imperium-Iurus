@@ -34,6 +34,8 @@ export default function TurnoForm({ abogados, volverHref }: { abogados: { id: st
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     setError(null)
     setCampos({})
     try {
@@ -47,11 +49,12 @@ export default function TurnoForm({ abogados, volverHref }: { abogados: { id: st
         setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo guardar el turno.')
         return
       }
+      saliendo = true
       volver()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 

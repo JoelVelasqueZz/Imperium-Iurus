@@ -12,7 +12,7 @@ type Persona = { id: string; nombre: string }
  * Nueva tarea de un caso (R-40: responsable, vencimiento y estado). Un plazo jurídico (R-41) es una tarea
  * jurídica: asistencia no lo crea ni lo recibe (el servidor lo comprueba; aquí solo no se ofrece).
  */
-export default function TareaForm({ solicitudId, codigo, responsables, responsablesJuridicos, permiteJuridico, yo, volverHref }: {
+export default function TareaForm({ solicitudId, codigo, responsables, responsablesJuridicos, permiteJuridico, yo, volverHref, onCreada, onCancelar }: {
   solicitudId: string
   codigo: string
   responsables: Persona[]
@@ -20,6 +20,10 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
   permiteJuridico: boolean
   yo: string
   volverHref: string
+  /** Dentro de la cronología del caso: al crear, avisa en lugar de cambiar de página. */
+  onCreada?: () => void
+  /** Dentro de la cronología: «Cancelar» cierra el panel en lugar de volver a otra página. */
+  onCancelar?: () => void
 }) {
   const router = useRouter()
   const [descripcion, setDescripcion] = useState('')
@@ -34,6 +38,8 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
 
   async function guardar() {
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
     setError(null)
     setCampos({})
     try {
@@ -51,12 +57,14 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
         setError(typeof cuerpo.error === 'string' ? cuerpo.error : 'No se pudo crear la tarea.')
         return
       }
+      if (onCreada) { onCreada(); return }
+      saliendo = true
       router.push(`${volverHref}${volverHref.includes('?') ? '&' : '?'}aviso=tarea_creada`)
       router.refresh()
     } catch {
       setError('No se pudo conectar. Inténtalo de nuevo.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -101,9 +109,11 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
         </div>
       )}
       {error && <Franja tipo="error">{error}</Franja>}
-      <div className="flex gap-3">
+      <div className="flex justify-end gap-3">
+        {onCancelar
+          ? <button type="button" onClick={onCancelar} className={BOTON_SECUNDARIO}>Cancelar</button>
+          : <Link href={volverHref} className={BOTON_SECUNDARIO}>Volver</Link>}
         <button type="submit" disabled={guardando} className={BOTON_PRIMARIO}>{guardando ? 'Guardando…' : 'Crear tarea'}</button>
-        <Link href={volverHref} className={BOTON_SECUNDARIO}>Volver</Link>
       </div>
     </form>
   )

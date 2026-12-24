@@ -8,18 +8,21 @@ import type { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { esCruceCita, esTablaAusente, jsonError, respuestaErrorBD } from '@/lib/crm/errores'
 import {
-  asumeTareaDeCancelacion, categoriaAlcance, CrmNoDisponibleError, esDireccion, ORDEN_RESPONSABLE_CANCELACION, puede, puedeGestionarCita,
-  puedeGestionarCitasDe, puedeMarcarResultadoCita, puedeVerSolicitud, solicitudesReservadas, type NivelVista, type Personal,
+  asumeTareaDeCancelacion, categoriaAlcance, CrmNoDisponibleError, esDireccion, esTitularActivo, ORDEN_RESPONSABLE_CANCELACION, puede, puedeGestionarCita,
+  puedeConfirmarCita, puedeGestionarCitasDe, puedeMarcarResultadoCita, puedeVerSolicitud, solicitudesReservadas, type NivelVista, type Personal,
 } from '@/lib/crm/permisos'
-import { alcancesDe, cerradasAjenas } from '@/lib/crm/visibilidad'
+import { alcancesDe, cerradasAjenas, contactosVisiblesEntre } from '@/lib/crm/visibilidad'
 import { registrar } from '@/lib/crm/bitacora'
-import { cambiarEstado, type Estado } from '@/lib/crm/estados'
+import { cambiarEstado, rechazoTransicion, type Estado } from '@/lib/crm/estados'
 import { recalcularEtapa } from '@/lib/crm/etapas'
 import { avisarCita, avisarTareaAsignada } from '@/lib/crm/avisos'
 import { nombreContacto } from '@/lib/crm/contactos'
+import { marcarPrimeraRespuesta } from '@/lib/crm/solicitudes'
 import { DURACION_CITA_MIN } from '@/lib/crm/config'
+import { actualizarTarea, tareasCompletables } from '@/lib/crm/actividades'
 import { comprobarHora, ESTADOS_CITA_ACTIVA, horasLibresDelDia } from '@/lib/crm/disponibilidad'
-import { instanteGuayaquil } from '@/lib/crm/fechas'
+import { hoyGuayaquil, instanteGuayaquil } from '@/lib/crm/fechas'
+import { obtenerCatalogo } from '@/lib/crm/catalogo'
 
 export const COLUMNAS_CITA =
   'id,nombre,correo,telefono,tipo_consulta,fecha,hora,mensaje,estado,created_at,cliente_id,abogado_id,solicitud_id,' +
@@ -209,7 +212,11 @@ export async function fechasDeCitasActivas(personal: Personal, f: { desde: strin
 export type Resultado<T> = { ok: true; datos: T } | { ok: false; respuesta: NextResponse }
 const fallo = <T>(respuesta: NextResponse): Resultado<T> => ({ ok: false, respuesta })
 
-type SolicitudCita = { id: string; codigo: string; estado: string; urgencia: string; contacto_id: string; empresa_id: string | null }
+type SolicitudCita = {
+  id: string; codigo: string; estado: string; urgencia: string; contacto_id: string; empresa_id: string | null; conflicto_revision: string | null
+}
+
+export const MENSAJE_CONFLICTO_AGENDAR = 'La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.'
 type ContactoCita = {
   id: string; tipo: 'persona' | 'empresa'; nombres: string | null; apellidos: string | null; razon_social: string | null
   correo: string | null; telefono: string | null; user_id: string | null
@@ -220,9 +227,14 @@ async function abogadoActivo(id: string): Promise<boolean> {
   return !!data
 }
 
+const MENSAJE_HORA_TOMADA = 'Esa hora acaba de ocuparse; elige otra'
+/** Al guardar, un cruce con otra cita significa que se tomó mientras se elegía. */
+const mensajeAlGuardar = (c: { motivo: string; mensaje: string }) => (c.motivo === 'ocupada' ? MENSAJE_HORA_TOMADA : c.mensaje)
+
 /** 409 con las horas libres actualizadas de ese día (el formulario no pierde lo escrito). */
-async function respuestaOcupada(abogadoId: string, fecha: string, excluir: string | null, mensaje = 'Esa hora acaba de ocuparse') {
-  const disponibilidad = await horasLibresDelDia(abogadoId, fecha, excluir)
+async function respuestaOcupada(abogadoId: string, fecha: string, excluir: string | null, duracion: number = DURACION_CITA_MIN) {
+  const disponibilidad = await horasLibresDelDia(abogadoId, fecha, excluir, duracion)
+  const mensaje = MENSAJE_HORA_TOMADA
   return jsonError(409, mensaje, { codigo: 'HORA_OCUPADA', datos: disponibilidad })
 }
 
@@ -242,12 +254,15 @@ export async function agendarCita(personal: Personal, d: {
   solicitud_id: string; abogado_id: string; fecha: string; hora: string; mensaje?: string | null; reagendada_de?: string | null
 }): Promise<Resultado<{ id: string }>> {
   const { data: solData, error: errSol } = await supabase
-    .from('crm_solicitudes').select('id,codigo,estado,urgencia,contacto_id,empresa_id').eq('id', d.solicitud_id).maybeSingle()
+    .from('crm_solicitudes').select('id,codigo,estado,urgencia,contacto_id,empresa_id,conflicto_revision').eq('id', d.solicitud_id).maybeSingle()
   if (errSol) return fallo(respuestaErrorBD('crm/citas (solicitud)', errSol))
   if (!solData) return fallo(jsonError(404, 'No encontrado'))
   const sol = solData as SolicitudCita
   if (sol.estado === 'cerrada' || sol.estado === 'descartada') {
     return fallo(jsonError(422, 'No se agendan citas en un caso cerrado o descartado.'))
+  }
+  if (sol.conflicto_revision === 'con_conflicto') {
+    return fallo(jsonError(422, MENSAJE_CONFLICTO_AGENDAR, { codigo: 'CONFLICTO' }))
   }
 
   // La cita copia nombre, correo y teléfono del contacto (columnas obligatorias de citas). Sin relleno.
@@ -275,7 +290,7 @@ export async function agendarCita(personal: Personal, d: {
 
   // 11.1: se repite la comprobación al guardar.
   const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, enRejilla: true })
-  if (!c.ok) return fallo(jsonError(409, c.mensaje, { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
+  if (!c.ok) return fallo(jsonError(409, mensajeAlGuardar(c), { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
 
   const { data: creada, error } = await supabase
     .from('citas')
@@ -333,6 +348,67 @@ export async function agendarCita(personal: Personal, d: {
   return { ok: true, datos: { id } }
 }
 
+// ── B1: la tarea de reagendar que deja una cita cancelada ────────────────────
+
+/** Descripción EXACTA de la tarea que crea `crm_cancelar_cita` (migración M5). Si M5 cambia el texto, cambiar aquí. */
+export function descripcionTareaReagendar(fecha: string, hora: string): string {
+  const [a, m, d] = fecha.split('-')
+  return `Contactar al cliente y reagendar la cita cancelada del ${d}/${m}/${a} ${hora.slice(0, 5)}`
+}
+
+/**
+ * La tarea pendiente de reagendar de ESA cita cancelada, solo si es inequívoca y la persona puede completarla;
+ * si no, null. La tarea no guarda de qué cita es: se reconoce por el texto exacto, así que si el caso tiene dos
+ * citas canceladas a la misma fecha y hora (o dos tareas iguales) no se elige ninguna.
+ */
+export async function tareaDeReagendar(personal: Personal, citaId: string, solicitudId: string): Promise<{ id: string; descripcion: string } | null> {
+  const cita = await obtenerCita(citaId)
+  if (!cita || cita.estado !== 'cancelada' || cita.solicitud_id !== solicitudId) return null
+
+  const { count, error: errCitas } = await supabase
+    .from('citas')
+    .select('id', { count: 'exact', head: true })
+    .eq('solicitud_id', solicitudId)
+    .eq('estado', 'cancelada')
+    .eq('fecha', cita.fecha)
+    .eq('hora', cita.hora)
+  if (errCitas || count !== 1) return null
+
+  const descripcion = descripcionTareaReagendar(cita.fecha, cita.hora)
+  const { data, error } = await supabase
+    .from('crm_actividades')
+    .select('id')
+    .eq('solicitud_id', solicitudId)
+    .eq('tipo', 'tarea')
+    .eq('estado_tarea', 'pendiente')
+    .eq('descripcion', descripcion)
+    .limit(2)
+  if (error || !data || data.length !== 1) return null
+
+  const id = (data[0] as { id: string }).id
+  return (await tareasCompletables(personal, [id])).has(id) ? { id, descripcion } : null
+}
+
+/** Completa esa tarea tras agendar «en su lugar». Nunca lanza: la cita ya está guardada. */
+export async function completarTareaReagendar(
+  personal: Personal, d: { reagendada_de: string; solicitud_id: string; fecha: string; hora: string },
+): Promise<boolean> {
+  try {
+    const tarea = await tareaDeReagendar(personal, d.reagendada_de, d.solicitud_id)
+    if (!tarea) return false
+    const [a, m, dia] = d.fecha.split('-')
+    const r = await actualizarTarea(
+      personal, tarea.id, { accion: 'completar', resultado: `Cita reagendada para ${dia}/${m}/${a} ${d.hora.slice(0, 5)}` },
+      // Fecha y hora de la cita nueva, en ISO con la zona de Ecuador (sin horario de verano).
+      { reagendada_para: `${d.fecha}T${d.hora.slice(0, 5)}:00-05:00` },
+    )
+    return r.ok
+  } catch (e) {
+    console.error('[crm/citas] completar tarea de reagendar', e instanceof Error ? e.name : 'error')
+    return false
+  }
+}
+
 async function codigoDe(solicitudId: string | null): Promise<string | null> {
   if (!solicitudId) return null
   const { data } = await supabase.from('crm_solicitudes').select('codigo').eq('id', solicitudId).maybeSingle()
@@ -360,15 +436,16 @@ export async function reprogramarCita(personal: Personal, cita: CitaFila, d: { f
   const mismaHora = d.fecha === cita.fecha && d.hora === cita.hora.slice(0, 5)
   if (mismaHora && d.abogado_id === cita.abogado_id) return fallo(jsonError(400, 'No hay cambios que guardar'))
 
-  const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, excluirCitaId: cita.id, enRejilla: !mismaHora })
-  if (!c.ok) return fallo(jsonError(409, c.mensaje, { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
+  const duracion = cita.duracion_min ?? DURACION_CITA_MIN
+  const c = await comprobarHora({ abogadoId: d.abogado_id, fecha: d.fecha, hora: d.hora, duracion, excluirCitaId: cita.id, enRejilla: !mismaHora })
+  if (!c.ok) return fallo(jsonError(409, mensajeAlGuardar(c), { codigo: 'HORA_OCUPADA', datos: c.disponibilidad }))
 
   const { data, error } = await conVersion(
-    supabase.from('citas').update({ fecha: d.fecha, hora: d.hora, abogado_id: d.abogado_id, duracion_min: cita.duracion_min ?? DURACION_CITA_MIN }).eq('id', cita.id),
+    supabase.from('citas').update({ fecha: d.fecha, hora: d.hora, abogado_id: d.abogado_id, duracion_min: duracion }).eq('id', cita.id),
     cita,
   ).select('id')
   if (error) {
-    if (esCruceCita(error)) return fallo(await respuestaOcupada(d.abogado_id, d.fecha, cita.id))
+    if (esCruceCita(error)) return fallo(await respuestaOcupada(d.abogado_id, d.fecha, cita.id, duracion))
     return fallo(respuestaErrorBD('crm/citas (reprogramar)', error))
   }
   if (!data || data.length === 0) return fallo(jsonError(409, MODIFICADA))
@@ -390,9 +467,24 @@ export async function reprogramarCita(personal: Personal, cita: CitaFila, d: { f
   return { ok: true, datos: { id: cita.id } }
 }
 
+/** De esos casos, cuáles tienen la revisión de conflictos en «con conflicto». */
+export async function casosConConflicto(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const { data, error } = await supabase.from('crm_solicitudes').select('id').in('id', ids).eq('conflicto_revision', 'con_conflicto')
+  if (error) {
+    console.error('[crm/citas] conflicto', error.code)
+    throw new Error('CRM_ERROR')
+  }
+  return new Set(((data ?? []) as { id: string }[]).map((s) => s.id))
+}
+
 /** Confirmar una cita pendiente. */
 export async function confirmarCita(personal: Personal, cita: CitaFila): Promise<Resultado<{ id: string }>> {
   if (cita.estado !== 'pendiente') return fallo(jsonError(409, 'Solo se confirma una cita pendiente.'))
+  if (cita.solicitud_id && (await casosConConflicto([cita.solicitud_id])).has(cita.solicitud_id)) {
+    return fallo(jsonError(422, 'El caso tiene conflicto de interés: Dirección debe decidir sobre esta cita antes de confirmarla.', { codigo: 'CONFLICTO' }))
+  }
+  if (yaPaso(cita)) return fallo(jsonError(409, 'La hora de esta cita ya pasó, así que no se confirma. Marca si se atendió o si el cliente no asistió.'))
   const { data, error } = await conVersion(supabase.from('citas').update({ estado: 'confirmada' }).eq('id', cita.id), cita).select('id')
   if (error) return fallo(respuestaErrorBD('crm/citas (confirmar)', error))
   if (!data || data.length === 0) return fallo(jsonError(409, MODIFICADA))
@@ -407,6 +499,10 @@ export async function marcarCita(personal: Personal, cita: CitaFila, resultado: 
   const { data, error } = await conVersion(supabase.from('citas').update({ estado: resultado }).eq('id', cita.id), cita).select('id')
   if (error) return fallo(respuestaErrorBD('crm/citas (marcar)', error))
   if (!data || data.length === 0) return fallo(jsonError(409, MODIFICADA))
+  // Una cita atendida es contacto con el cliente; cuenta la hora de la cita, no la del marcado.
+  if (resultado === 'atendida' && cita.solicitud_id) {
+    await marcarPrimeraRespuesta(cita.solicitud_id, instanteGuayaquil(cita.fecha, cita.hora))
+  }
   await registrar({ userId: personal.user_id, accion: 'actualizar', entidad: 'citas', entidadId: cita.id, antes: { estado: cita.estado }, despues: { estado: resultado } })
   return { ok: true, datos: { id: cita.id } }
 }
@@ -440,9 +536,11 @@ export async function cancelarCita(
   actor: { personal: Pick<Personal, 'id' | 'rol' | 'user_id'> | null; userId: string | null },
   cita: CitaFila,
   d: { origen: 'cliente' | 'estudio' | 'abogado'; motivo: string },
+  /** `sinTarea`: no crear la tarea de reagendar (el caso se descarta en el mismo paso). */
+  opciones: { sinTarea?: boolean } = {},
 ): Promise<Resultado<{ id: string }>> {
   if (!esActiva(cita.estado)) return fallo(jsonError(409, 'Solo se cancela una cita pendiente o confirmada.', { codigo: 'R-38' }))
-  const responsable = cita.solicitud_id ? await responsableTareaCancelacion(actor.personal) : null
+  const responsable = cita.solicitud_id && !opciones.sinTarea ? await responsableTareaCancelacion(actor.personal) : null
 
   const { error } = await supabase.rpc('crm_cancelar_cita', {
     p_cita: cita.id,
@@ -504,7 +602,9 @@ export async function citasParaPantalla(personal: Personal, citas: CitaVista[]) 
   const sinCaso = await puedeGestionarCita(personal, { solicitud_id: null })
   // Casos reservados a los que no tiene acceso: la cita se muestra ocupada, sin contacto, código ni enlace.
   const reservadas = await reservadosSinAcceso(porCaso)
+  const conflicto = await casosConConflicto([...new Set(citas.map((c) => c.solicitud_id).filter((x): x is string => !!x))])
   return citas.map((c) => {
+    const gestionable = esDireccion(personal.rol) || (c.solicitud_id ? puedeGestionarCitasDe(personal, porCaso.get(c.solicitud_id) ?? null) : sinCaso)
     const oculto = !!c.solicitud_id && reservadas.has(c.solicitud_id)
     return {
     id: c.id,
@@ -520,7 +620,11 @@ export async function citasParaPantalla(personal: Personal, citas: CitaVista[]) 
     nombre: oculto ? NOMBRE_CASO_RESERVADO : c.nombre,
     duracion_min: c.duracion_min ?? DURACION_CITA_MIN,
     motivo_cancelacion: oculto ? null : c.motivo_cancelacion,
-    gestionable: esDireccion(personal.rol) || (c.solicitud_id ? puedeGestionarCitasDe(personal, porCaso.get(c.solicitud_id) ?? null) : sinCaso),
+    cancelada_at: c.cancelada_at,
+    reagendada_de: c.reagendada_de,
+    gestionable,
+    /** Ofrecer «Confirmar»: nunca mientras el caso tenga conflicto de interés. */
+    confirmable: puedeConfirmarCita(personal, c, gestionable) && !(c.solicitud_id && conflicto.has(c.solicitud_id)),
     /** Puede marcar el resultado (incluye al abogado con acceso `resumen_cita`, que no gestiona la cita). */
     marcable: puedeMarcarResultadoCita(personal, c, esDireccion(personal.rol) ? 'completo' : (c.solicitud_id ? (porCaso.get(c.solicitud_id) ?? null) : null), true),
     /** Quien mira puede abrir el caso (si no, el enlace llevaría a un 404). */
@@ -556,19 +660,76 @@ export async function ocultarCitasReservadas<T extends CitaVista>(personal: Pers
 
 /** Datos de un caso para la pantalla de agendar (código, estado y si al contacto le faltan datos). */
 export async function datosParaAgendar(solicitudId: string) {
-  const { data, error } = await supabase.from('crm_solicitudes').select('id,codigo,estado,contacto_id').eq('id', solicitudId).maybeSingle()
+  const { data, error } = await supabase.from('crm_solicitudes').select('id,codigo,estado,contacto_id,conflicto_revision').eq('id', solicitudId).maybeSingle()
   if (error) {
     if (esTablaAusente(error)) throw new CrmNoDisponibleError()
     throw new Error('CRM_ERROR')
   }
   if (!data) return null
-  const s = data as { id: string; codigo: string; estado: string; contacto_id: string }
+  const s = data as { id: string; codigo: string; estado: string; contacto_id: string; conflicto_revision: string | null }
   const { data: c } = await supabase.from('crm_contactos').select('correo,telefono').eq('id', s.contacto_id).maybeSingle()
   const contacto = c as { correo: string | null; telefono: string | null } | null
   return { ...s, contacto_completo: !!contacto?.correo && !!contacto?.telefono }
 }
 
+/**
+ * Encabezado de «Agendar» y «Reagendar»: «Caso S26-0009, nombre, servicio». El nombre respeta la reserva del
+ * contacto. El llamador YA comprobó que la persona puede gestionar las citas del caso.
+ */
+export async function encabezadoDeCaso(personal: Personal, solicitudId: string): Promise<string> {
+  const { data } = await supabase.from('crm_solicitudes').select('codigo,contacto_id,servicio_id').eq('id', solicitudId).maybeSingle()
+  const s = data as { codigo: string; contacto_id: string; servicio_id: string | null } | null
+  if (!s) return ''
+  const al = await alcancesDe(personal)
+  let nombre = 'Contacto reservado'
+  if ((await contactosVisiblesEntre([s.contacto_id], al.contactos)).size > 0) {
+    const { data: ficha } = await supabase.from('crm_contactos').select('tipo,nombres,apellidos,razon_social').eq('id', s.contacto_id).maybeSingle()
+    if (ficha) nombre = nombreContacto(ficha as unknown as Parameters<typeof nombreContacto>[0])
+  }
+  const servicio = s.servicio_id ? (await obtenerCatalogo()).servicios.find((x) => x.id === s.servicio_id)?.nombre : null
+  return [`Caso ${s.codigo}`, nombre, servicio].filter(Boolean).join(', ')
+}
+
 /** Nivel de acceso a la solicitud de una cita (null si no tiene caso). */
 export async function nivelDeCita(personal: Personal, cita: { solicitud_id: string | null }) {
   return cita.solicitud_id ? puedeVerSolicitud(personal, cita.solicitud_id) : null
+}
+
+/**
+ * Descartar un caso con conflicto de interés cancelando antes sus citas activas. No es atómico (cada cita se
+ * cancela con crm_cancelar_cita): si algo falla a medias, las ya canceladas quedan canceladas. Todo lo que
+ * puede rechazarse se comprueba antes de cancelar la primera.
+ */
+export async function descartarConCitas(
+  personal: Personal, solicitudId: string, motivo: string | null | undefined,
+  cancelacion: { origen: 'cliente' | 'estudio' | 'abogado'; motivo: string },
+): Promise<{ ok: true; desde: Estado } | { ok: false; respuesta: NextResponse }> {
+  const no = (respuesta: NextResponse) => ({ ok: false as const, respuesta })
+  const { data, error } = await supabase
+    .from('crm_solicitudes').select('estado,requiere_validacion,conflicto_revision').eq('id', solicitudId).maybeSingle()
+  if (error) return no(respuestaErrorBD('crm/citas (descartar)', error))
+  if (!data) return no(jsonError(404, 'No encontrado'))
+  const s = data as { estado: Estado; requiere_validacion: boolean | null; conflicto_revision: string | null }
+  if (s.conflicto_revision !== 'con_conflicto') return no(jsonError(422, 'Solo en un caso con conflicto de interés.'))
+  const rechazo = rechazoTransicion(personal.rol, {
+    estado: s.estado, requiereValidacion: s.requiere_validacion === true,
+    esTitularActivo: await esTitularActivo(personal.id, solicitudId), conflicto: 'con_conflicto',
+  }, 'descartada')
+  if (rechazo) return no(jsonError(rechazo.status, rechazo.mensaje, rechazo.codigo ? { codigo: rechazo.codigo } : undefined))
+  if (!motivo?.trim()) return no(jsonError(400, 'Revisa los datos enviados.', { campos: { motivo: 'Indica el motivo (mínimo 5 caracteres)' } }))
+  if (!(await puedeGestionarCita(personal, { solicitud_id: solicitudId }))) {
+    return no(jsonError(403, 'No tienes permiso para cancelar las citas de este caso'))
+  }
+
+  const { data: filas, error: errCitas } = await supabase
+    .from('citas').select(COLUMNAS_CITA)
+    .eq('solicitud_id', solicitudId).in('estado', ESTADOS_CITA_ACTIVA).gte('fecha', hoyGuayaquil()).limit(50)
+  if (errCitas) return no(respuestaErrorBD('crm/citas (descartar, citas)', errCitas))
+  for (const cita of (filas ?? []) as unknown as CitaFila[]) {
+    const r = await cancelarCita({ personal, userId: personal.user_id }, cita, cancelacion, { sinTarea: true })
+    if (!r.ok) return r
+  }
+
+  const r = await cambiarEstado({ personal, solicitudId, hacia: 'descartada', motivo })
+  return r.ok ? { ok: true, desde: r.desde } : r
 }

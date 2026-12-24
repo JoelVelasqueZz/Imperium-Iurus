@@ -2,13 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ETIQUETA_CANAL_ORIGEN, etiquetaDe } from '@/lib/crm/etiquetas'
 import ListaSeleccionable, { type Columna } from '@/components/crm/ListaSeleccionable'
 import PanelAccion from '@/components/crm/PanelAccion'
-import Franja from '@/components/crm/Franja'
 import { IndicadorUrgencia } from '@/components/crm/IndicadoresSolicitud'
 import { formatoFechaHora } from '@/components/crm/formato'
 import { BOTON_BARRA, CLASE_ETIQUETA, CLASE_INPUT } from '@/components/crm/estilos'
 import type { FilaSolicitud } from '@/components/crm/SolicitudesLista'
+import { useAviso } from '@/components/crm/AvisosProvider'
 
 type Accion = 'validar' | 'descartar'
 
@@ -22,7 +23,7 @@ export default function ValidacionLista() {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<string | null>(null)
+  const avisar = useAviso()
 
   function cerrar() { setAccion(null); setMotivo(''); setError(null); setErrorMotivo(null) }
 
@@ -41,7 +42,7 @@ export default function ValidacionLista() {
         if (res.status === 409) recargar()
         return
       }
-      setMensaje(`${fila.codigo}: ${accion === 'validar' ? 'validada, sale de la bandeja y sigue su curso.' : 'descartada.'}`)
+      avisar.exito(`${fila.codigo}: ${accion === 'validar' ? 'validada, sale de la bandeja y sigue su curso.' : 'descartada.'}`)
       cerrar()
       recargar()
       router.refresh()
@@ -53,11 +54,11 @@ export default function ValidacionLista() {
   }
 
   const columnas: Columna<FilaSolicitud>[] = [
-    { clave: 'codigo', titulo: 'Código', ancho: '12%', render: (f) => f.codigo },
-    { clave: 'contacto', titulo: 'Contacto', ancho: '28%', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
+    { clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true, render: (f) => f.codigo },
+    { clave: 'contacto', titulo: 'Contacto', ancho: 'auto', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
     { clave: 'urgencia', titulo: 'Urgencia', ancho: '14%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
-    { clave: 'canal', titulo: 'Canal', ancho: '16%', render: (f) => f.canal_origen ?? '—' },
-    { clave: 'recibida', titulo: 'Recibida', ancho: '30%', render: (f) => formatoFechaHora(f.fecha_recepcion) },
+    { clave: 'canal', titulo: 'Canal', ancho: '16%', render: (f) => etiquetaDe(ETIQUETA_CANAL_ORIGEN, f.canal_origen) || '—' },
+    { clave: 'recibida', titulo: 'Recibida', ancho: '176px', noCortar: true, render: (f) => formatoFechaHora(f.fecha_recepcion) },
   ]
 
   return (
@@ -67,18 +68,18 @@ export default function ValidacionLista() {
       parametrosFijos={FIJOS}
       columnas={columnas}
       idDe={(f) => f.id}
+      hrefDe={(f) => `/admin/crm/solicitudes/${f.id}`}
       etiquetaSeleccion={(f) => `${f.codigo}, ${f.contacto ?? 'sin contacto'}`}
       singular="envío"
       plural="envíos"
       buscador={{ placeholder: 'Buscar por código o por datos del contacto' }}
       onCambioSeleccion={cerrar}
       vacio={<>No hay envíos por validar. Aquí llegan los envíos del sitio que el sistema marca como sospechosos (varios enlaces o un teléfono que no se puede normalizar): se atienden normalmente, solo piden una revisión.</>}
-      mensaje={mensaje ? <Franja tipo="exito">{mensaje}</Franja> : undefined}
-      barraAcciones={(fila) => (
+      barraAcciones={(fila) => fila && (
         <>
-          <button type="button" disabled={!fila} onClick={() => fila && router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
-          <button type="button" disabled={!fila} onClick={() => { setMensaje(null); setAccion('validar') }} className={BOTON_BARRA}>Validar</button>
-          <button type="button" disabled={!fila} onClick={() => { setMensaje(null); setAccion('descartar') }} className={BOTON_BARRA}>Descartar</button>
+          <button type="button" onClick={() => router.push(`/admin/crm/solicitudes/${fila.id}`)} className={BOTON_BARRA}>Ver</button>
+          <button type="button" onClick={() => setAccion('validar')} className={BOTON_BARRA}>Validar</button>
+          <button type="button" onClick={() => setAccion('descartar')} className={BOTON_BARRA}>Descartar</button>
         </>
       )}
       panel={(fila, ctx) => {

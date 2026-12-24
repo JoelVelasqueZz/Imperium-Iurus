@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import EstadoCita from '@/components/crm/EstadoCita'
+import EtiquetaPorMarcar from '@/components/crm/EtiquetaPorMarcar'
 import { formatoDia, type CitaFilaVista } from '@/components/crm/CitasLista'
 import { horaDeMinutos, minutosDe } from '@/lib/crm/fechas'
 
@@ -32,41 +33,57 @@ export default function FilaCita({
   const cancelada = cita.estado === 'cancelada'
   const motivo = cancelada && cita.motivo_cancelacion ? `Motivo: ${cita.motivo_cancelacion}` : null
   const abogado = mostrarAbogado || !cita.abogado ? (cita.abogado ?? 'Sin abogado') : null
+  const seleccionable = {
+    tabIndex: 0,
+    'aria-current': activa ? ('true' as const) : undefined,
+    onClick: onSel,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSel() }
+    },
+  }
+  const clase = `relative cursor-pointer px-4 font-montserrat text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold ${activa ? 'bg-gold/10' : 'hover:bg-white/5'}`
+  const codigo = cita.solicitud_id && cita.codigo && (cita.caso_visible
+    ? (
+      <Link
+        href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`}
+        onClick={(e) => e.stopPropagation()}
+        className="focus-gold whitespace-nowrap text-gold underline underline-offset-2"
+      >
+        {cita.codigo}
+      </Link>
+    )
+    : <span className="text-text-muted">{cita.codigo}</span>)
+
+  // Cancelada: una sola línea atenuada; el motivo sale al pasar el ratón.
+  if (cancelada) {
+    return (
+      <li {...seleccionable} title={motivo ?? undefined} className={`${clase} flex items-center gap-4 whitespace-nowrap py-1.5 text-text-muted/80`}>
+        {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
+        <span className="shrink-0">{mostrarFecha && `${formatoDia(cita.fecha)}, `}{rangoHora(cita)}</span>
+        <span className="shrink-0">{cita.estado_etiqueta}</span>
+        <span className="min-w-0 flex-1 truncate">{cita.nombre}{abogado && `, ${abogado}`}</span>
+        <span className="shrink-0">{codigo}</span>
+      </li>
+    )
+  }
   return (
-    <li
-      tabIndex={0}
-      aria-current={activa ? 'true' : undefined}
-      onClick={onSel}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSel() }
-      }}
-      className={`relative cursor-pointer px-4 py-3 font-montserrat text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold ${activa ? 'bg-gold/10' : 'hover:bg-white/5'} ${cancelada ? 'text-text-muted/70' : 'text-text-light'}`}
-    >
+    <li {...seleccionable} className={`${clase} py-3 text-text-light`}>
       {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
       <div className="flex flex-wrap items-start gap-x-4 gap-y-1 md:grid md:grid-cols-[120px_130px_minmax(160px,1fr)_auto]">
-        <div className={`shrink-0 whitespace-nowrap ${cancelada ? 'text-gold/60' : 'text-gold'}`}>
-          {mostrarFecha && <span className="block text-[11px] text-text-muted">{formatoDia(cita.fecha)}</span>}
+        <div className="shrink-0 whitespace-nowrap text-gold">
+          {mostrarFecha && <span className="block text-xs text-text-muted">{formatoDia(cita.fecha)}</span>}
           {rangoHora(cita)}
         </div>
         <div className="shrink-0 whitespace-nowrap">
           <EstadoCita estado={cita.estado} etiqueta={cita.estado_etiqueta} />
+          <EtiquetaPorMarcar cita={cita} className="block pl-[18px]" />
         </div>
         <div className="min-w-[10rem] flex-1 md:min-w-0">
           <p className="truncate" title={cita.nombre}>{cita.nombre}</p>
-          {abogado && <p className="truncate text-[11px] text-text-muted" title={abogado}>{abogado}</p>}
-          {motivo && <p className="truncate text-[11px] text-text-muted" title={motivo}>{motivo}</p>}
+          {abogado && <p className="truncate text-xs text-text-muted" title={abogado}>{abogado}</p>}
         </div>
         <div className="shrink-0 whitespace-nowrap text-right">
-          {cita.solicitud_id && cita.codigo && !cita.caso_visible && <span className="text-text-muted">{cita.codigo}</span>}
-          {cita.solicitud_id && cita.codigo && cita.caso_visible && (
-            <Link
-              href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`}
-              onClick={(e) => e.stopPropagation()}
-              className="focus-gold whitespace-nowrap text-gold underline underline-offset-2"
-            >
-              {cita.codigo}
-            </Link>
-          )}
+          {codigo}
         </div>
       </div>
     </li>

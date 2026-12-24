@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CAPACIDAD_ASOCIADO_DEFECTO } from '@/lib/crm/config'
+import CabeceraPagina from '@/components/crm/CabeceraPagina'
 import Franja from '@/components/crm/Franja'
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/components/crm/estilos'
 
 export type UsuarioInicial = {
   id: string
@@ -28,8 +31,8 @@ type Props = {
 type Campos = Record<string, string>
 
 const CLASE_INPUT =
-  'focus-gold w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/50 focus:border-gold disabled:opacity-60'
-const CLASE_ETIQUETA = 'mb-1.5 block font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted'
+  'focus-gold w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/80 focus:border-gold disabled:opacity-60'
+const CLASE_ETIQUETA = 'mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted'
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: React.ReactNode }) {
   return (
@@ -54,6 +57,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
   const [ciudad, setCiudad] = useState(inicial?.ciudad ?? '')
   const [esAbogado, setEsAbogado] = useState(inicial?.es_abogado ?? false)
   const [matricula, setMatricula] = useState(inicial?.matricula ?? '')
+  const [capacidad, setCapacidad] = useState(String(CAPACIDAD_ASOCIADO_DEFECTO))
 
   const [errores, setErrores] = useState<Campos>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
@@ -68,6 +72,8 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
     setErrores({})
     setErrorGeneral(null)
     setGuardando(true)
+    // Al salir de la página el botón sigue en «Guardando…» hasta que cambie.
+    let saliendo = false
 
     let url = '/api/admin/crm/usuarios'
     let metodo = 'POST'
@@ -86,6 +92,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
       if (matricula.trim() !== (inicial.matricula ?? '')) cuerpo.matricula = matricula
     } else {
       cuerpo = { nombres, apellidos, correo, rol, telefono, ciudad, es_abogado: abogado, matricula }
+      if (rol === 'asociado') cuerpo.capacidad_maxima = capacidad.trim()
     }
 
     try {
@@ -105,12 +112,13 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
         }
         return
       }
+      saliendo = true
       router.push(editar && inicial ? `/admin/crm/personal/${inicial.id}?tab=acceso&aviso=editado` : '/admin/crm/personal?aviso=creado')
       router.refresh()
     } catch {
       setErrorGeneral('No se pudo conectar con el servidor.')
     } finally {
-      setGuardando(false)
+      if (!saliendo) setGuardando(false)
     }
   }
 
@@ -119,18 +127,14 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
 
   return (
     <form onSubmit={enviar} noValidate className="mx-auto max-w-2xl space-y-5 px-6 pb-16 pt-8">
-      <div className="border-b border-border pb-5">
-        <h1 className="font-cinzel text-2xl font-bold uppercase tracking-wider text-gold">
-          {editar ? 'Editar datos de la cuenta' : 'Nuevo miembro'}
-        </h1>
-        {editar && inicial && <p className="mt-2 font-montserrat text-xs text-text-muted">{inicial.nombres} {inicial.apellidos}</p>}
-        {!editar && (
-          <p className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">
-            Se crea la ficha de la persona. El envío de la invitación por correo para que defina su
-            contraseña se habilitará más adelante.
-          </p>
-        )}
-      </div>
+      <CabeceraPagina
+        titulo={editar ? 'Editar datos de la cuenta' : 'Nuevo miembro'}
+        subtitulo={
+          editar
+            ? (inicial ? `${inicial.nombres} ${inicial.apellidos}` : undefined)
+            : 'Se crea la ficha de la persona. El envío de la invitación por correo para que defina su contraseña se habilitará más adelante.'
+        }
+      />
 
       {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
@@ -155,7 +159,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           className={CLASE_INPUT}
           {...ariaError('correo')}
         />
-        {editar && <p className="mt-1 font-montserrat text-[11px] text-text-muted">El correo no se puede cambiar desde aquí.</p>}
+        {editar && <p className="mt-1 font-montserrat text-xs text-text-muted">El correo no se puede cambiar desde aquí.</p>}
       </Campo>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -189,17 +193,25 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
             checked={abogado}
             disabled={abogadoFijo}
             onChange={(e) => setEsAbogado(e.target.checked)}
-            className="focus-gold h-4 w-4 accent-[#C9A646]"
+            className="focus-gold h-4 w-4 accent-gold"
           />
           Es abogado/a{abogadoFijo && <span className="text-text-muted"> ({rol === 'asociado' ? 'siempre para un asociado' : 'nunca para un externo'})</span>}
         </label>
+      )}
+
+      {!editar && rol === 'asociado' && (
+        <Campo id={id('capacidad_maxima')} etiqueta="Capacidad máxima (casos como titular)" error={errores.capacidad_maxima}>
+          <input id={id('capacidad_maxima')} type="number" inputMode="numeric" min={1} step={1} value={capacidad} onChange={(e) => setCapacidad(e.target.value)}
+            placeholder="Sin límite" className={CLASE_INPUT} {...ariaError('capacidad_maxima')} />
+          <p className="mt-1 font-montserrat text-xs text-text-muted">Vacío significa sin límite.</p>
+        </Campo>
       )}
 
       <div className="flex gap-3 pt-2">
         <button
           type="submit"
           disabled={guardando}
-          className="focus-gold border border-gold bg-gold px-6 py-3 font-montserrat text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold-bright disabled:opacity-60"
+          className={BOTON_PRIMARIO}
         >
           {guardando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Crear miembro'}
         </button>
@@ -207,7 +219,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           type="button"
           onClick={() => router.back()}
           disabled={guardando}
-          className="focus-gold border border-border px-6 py-3 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted transition-colors hover:border-gold/50 hover:text-gold"
+          className={BOTON_SECUNDARIO}
         >
           Volver
         </button>
