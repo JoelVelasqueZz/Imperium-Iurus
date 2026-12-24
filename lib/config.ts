@@ -2,6 +2,7 @@
 // No importar este archivo desde client components.
 // Los client components deben importar desde lib/config-utils.ts.
 
+import { unstable_cache } from 'next/cache'
 import { supabase } from './supabase'
 import { CONFIG_DEFAULTS } from './config-utils'
 
@@ -41,14 +42,49 @@ export {
   isOfficeHours,
 } from './config-utils'
 
-export async function getSiteConfig() {
+export const CONFIG_CACHE_TAG = 'configuracion'
+
+type ConfigRow = { clave: string; valor: any }
+
+// Lanza si Supabase falla: unstable_cache no guarda errores, así un fallo
+// puntual no deja los textos por defecto en caché.
+async function fetchConfigRows(): Promise<ConfigRow[]> {
   const { data, error } = await supabase
     .from('configuracion')
     .select('clave, valor')
 
-  if (error || !data?.length) return CONFIG_DEFAULTS
+  if (error) throw new Error(`[config] ${error.message}`)
+  return data ?? []
+}
 
-  const map = Object.fromEntries(data.map((r) => [r.clave as string, r.valor]))
+// La URL va en la clave para no mezclar la config de desarrollo y producción.
+// El PATCH de /api/admin/configuracion invalida el tag; los 5 minutos cubren
+// los cambios hechos directamente en Supabase.
+const getCachedConfigRows = unstable_cache(
+  fetchConfigRows,
+  ['site-config', process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''],
+  { tags: [CONFIG_CACHE_TAG], revalidate: 300 },
+)
+
+/** Config del sitio, en caché. Para el sitio público. */
+export async function getSiteConfig() {
+  return buildConfig(await getCachedConfigRows().catch(logAndUseDefaults))
+}
+
+/** Config leída directamente de Supabase. Para el panel admin, que la edita. */
+export async function getFreshSiteConfig() {
+  return buildConfig(await fetchConfigRows().catch(logAndUseDefaults))
+}
+
+function logAndUseDefaults(error: unknown): ConfigRow[] {
+  console.error(error)
+  return []
+}
+
+function buildConfig(rows: ConfigRow[]) {
+  if (!rows.length) return CONFIG_DEFAULTS
+
+  const map = Object.fromEntries(rows.map((r) => [r.clave, r.valor]))
 
   return {
     contacto:         { ...CONFIG_DEFAULTS.contacto,         ...(map['contacto']          ?? {}) },
