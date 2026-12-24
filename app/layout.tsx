@@ -15,10 +15,11 @@ import { SITE_URL } from '@/lib/site'
 
 const DAYS_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 
+// Fuentes locales en woff2 (solo caracteres latinos) y solo con los pesos que usa el sitio.
+// Para usar otro peso: generar su .woff2 desde el .ttf/.otf de public/fonts y añadirlo aquí.
 const trajanPro = localFont({
   src: [
-    { path: '../public/fonts/trajan-pro/TrajanPro-Regular.ttf', weight: '400', style: 'normal' },
-    { path: '../public/fonts/trajan-pro/TrajanPro-Bold.otf',    weight: '700', style: 'normal' },
+    { path: '../public/fonts/trajan-pro/TrajanPro-Bold.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-trajan',
   display: 'swap',
@@ -27,16 +28,14 @@ const trajanPro = localFont({
 
 const cinzel = localFont({
   src: [
-    { path: '../public/fonts/cinzel/Cinzel-Regular.ttf',   weight: '400', style: 'normal' },
-    { path: '../public/fonts/cinzel/Cinzel-Medium.ttf',    weight: '500', style: 'normal' },
-    { path: '../public/fonts/cinzel/Cinzel-SemiBold.ttf',  weight: '600', style: 'normal' },
-    { path: '../public/fonts/cinzel/Cinzel-Bold.ttf',      weight: '700', style: 'normal' },
-    { path: '../public/fonts/cinzel/Cinzel-ExtraBold.ttf', weight: '800', style: 'normal' },
-    { path: '../public/fonts/cinzel/Cinzel-Black.ttf',     weight: '900', style: 'normal' },
+    { path: '../public/fonts/cinzel/Cinzel-Regular.woff2', weight: '400', style: 'normal' },
+    { path: '../public/fonts/cinzel/Cinzel-Medium.woff2', weight: '500', style: 'normal' },
+    { path: '../public/fonts/cinzel/Cinzel-SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: '../public/fonts/cinzel/Cinzel-Bold.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-cinzel',
   display: 'swap',
-  // Next.js solo preloads el primer archivo del array — Cinzel-Regular
+  // preload precarga todos los archivos del array, no solo el primero
   preload: true,
   adjustFontFallback: false,
 })
@@ -44,14 +43,12 @@ const cinzel = localFont({
 // Montserrat mantenido como fuente local — disponible vía font-montserrat
 const montserrat = localFont({
   src: [
-    { path: '../public/fonts/montserrat/Montserrat-Light.ttf',      weight: '300', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-Regular.ttf',    weight: '400', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-Medium.ttf',     weight: '500', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-SemiBold.ttf',   weight: '600', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-Bold.ttf',       weight: '700', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-ExtraBold.ttf',  weight: '800', style: 'normal' },
-    { path: '../public/fonts/montserrat/Montserrat-Italic.ttf',     weight: '400', style: 'italic' },
-    { path: '../public/fonts/montserrat/Montserrat-BoldItalic.ttf', weight: '700', style: 'italic' },
+    { path: '../public/fonts/montserrat/Montserrat-Light.woff2', weight: '300', style: 'normal' },
+    { path: '../public/fonts/montserrat/Montserrat-Regular.woff2', weight: '400', style: 'normal' },
+    { path: '../public/fonts/montserrat/Montserrat-Medium.woff2', weight: '500', style: 'normal' },
+    { path: '../public/fonts/montserrat/Montserrat-SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: '../public/fonts/montserrat/Montserrat-Bold.woff2', weight: '700', style: 'normal' },
+    { path: '../public/fonts/montserrat/Montserrat-Italic.woff2', weight: '400', style: 'italic' },
   ],
   variable: '--font-montserrat',
   display: 'swap',
