@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
 import { supabaseErrorResponse } from '@/lib/api-errors'
-import { revalidatePath } from 'next/cache'
+import { CONFIG_CACHE_TAG } from '@/lib/config'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 const CLAVES_VALIDAS = [
   'contacto',
@@ -74,7 +75,8 @@ export async function PATCH(request: NextRequest) {
 
   if (error) return supabaseErrorResponse('admin/configuracion PATCH', error, 'Error al guardar la configuración.')
 
-  // Invalidar caché del layout para que el nuevo config se propague
+  // Invalidar la config en caché y el layout para que el cambio se vea de inmediato
+  revalidateTag(CONFIG_CACHE_TAG)
   revalidatePath('/', 'layout')
 
   return NextResponse.json({ success: true })
