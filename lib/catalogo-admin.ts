@@ -10,6 +10,8 @@ const slug = z.string().min(3).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
 const nombre = z.string().trim().min(3).max(150)
 const numero = z.number().int().min(1).max(9999)
 const orden = z.number().int().min(0).max(9999)
+const objetoActuacion = z.string().trim().max(2000)
+const servicioOfrecido = z.string().trim().min(1).max(4000)
 
 export const idSchema = z.string().uuid()
 
@@ -26,18 +28,28 @@ export const servicioNuevoSchema = z.object({
   slug,
   numero,
   orden: orden.optional(),
-  objeto_actuacion: z.string().trim().max(2000).nullish(),
-  servicio_ofrecido: z.string().trim().min(1).max(4000),
+  objeto_actuacion: objetoActuacion.nullish(),
+  servicio_ofrecido: servicioOfrecido,
 }).strict()
 
-// Solo se pueden editar estos campos. slug, numero y el contenido del Word no se tocan.
-export const editarSchema = z.object({
+const hayCambios = (datos: Record<string, unknown>) => Object.values(datos).some((valor) => valor !== undefined)
+const sinCambios = { message: 'No hay nada que actualizar' }
+
+// Áreas: slug y numero no se editan porque identifican al registro.
+export const areaEditarSchema = z.object({
   nombre: nombre.optional(),
   orden: orden.optional(),
   activo: z.boolean().optional(),
-}).strict().refine((datos) => Object.values(datos).some((valor) => valor !== undefined), {
-  message: 'No hay nada que actualizar',
-})
+}).strict().refine(hayCambios, sinCambios)
+
+// Servicios: se puede editar.
+export const servicioEditarSchema = z.object({
+  nombre: nombre.optional(),
+  orden: orden.optional(),
+  activo: z.boolean().optional(),
+  objeto_actuacion: objetoActuacion.nullish(),
+  servicio_ofrecido: servicioOfrecido.optional(),
+}).strict().refine(hayCambios, sinCambios)
 
 export function invalidarCatalogo() {
   revalidateTag(CATALOGO_TAG)

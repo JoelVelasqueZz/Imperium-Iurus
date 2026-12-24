@@ -10,12 +10,16 @@ export default function ServicioFila({ servicio, alCambiar }: { servicio: Servic
   const [verInterno, setVerInterno] = useState(false)
   const [nombre, setNombre] = useState(servicio.nombre)
   const [orden, setOrden] = useState(String(servicio.orden))
+  const [objeto, setObjeto] = useState(servicio.objeto_actuacion ?? '')
+  const [textoServicio, setTextoServicio] = useState(servicio.servicio_ofrecido)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   function empezarEdicion() {
     setNombre(servicio.nombre)
     setOrden(String(servicio.orden))
+    setObjeto(servicio.objeto_actuacion ?? '')
+    setTextoServicio(servicio.servicio_ofrecido)
     setError(null)
     setEditando(true)
   }
@@ -24,7 +28,12 @@ export default function ServicioFila({ servicio, alCambiar }: { servicio: Servic
     e.preventDefault()
     setError(null)
     setGuardando(true)
-    const fallo = await enviar(`/api/admin/servicios/${servicio.id}`, 'PATCH', { nombre: nombre.trim(), orden: Number(orden) })
+    const fallo = await enviar(`/api/admin/servicios/${servicio.id}`, 'PATCH', {
+      nombre: nombre.trim(),
+      orden: Number(orden),
+      objeto_actuacion: objeto.trim() || null,
+      servicio_ofrecido: textoServicio.trim(),
+    })
     setGuardando(false)
     if (fallo) { setError(fallo); return }
     setEditando(false)
@@ -83,6 +92,16 @@ export default function ServicioFila({ servicio, alCambiar }: { servicio: Servic
                 onChange={(e) => setOrden(e.target.value)} />
             </label>
           </div>
+          <label className="block text-xs text-text-muted">
+            Objeto de la demanda o actuación (opcional, interno)
+            <textarea value={objeto} rows={2} maxLength={2000} className={`${inputClase} mt-1`}
+              onChange={(e) => setObjeto(e.target.value)} />
+          </label>
+          <label className="block text-xs text-text-muted">
+            Servicio que debe ofrecer Imperium Iuris (obligatorio, interno)
+            <textarea value={textoServicio} rows={3} required maxLength={4000} className={`${inputClase} mt-1`}
+              onChange={(e) => setTextoServicio(e.target.value)} />
+          </label>
           <div className="flex gap-3">
             <button type="submit" disabled={guardando} className={botonPrimario}>{guardando ? 'Guardando...' : 'Guardar'}</button>
             <button type="button" onClick={() => setEditando(false)} className={botonSecundario}>Cancelar</button>
@@ -92,7 +111,7 @@ export default function ServicioFila({ servicio, alCambiar }: { servicio: Servic
 
       {verInterno && (
         <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
-          <p className="text-[10px] uppercase tracking-widest text-gold/60">Contenido interno · solo lectura</p>
+          <p className="text-[10px] uppercase tracking-widest text-gold/60">Contenido interno · no se muestra en el sitio público</p>
           <div>
             <p className="font-semibold text-text-light">Objeto de la demanda o actuación</p>
             <p className="mt-1 whitespace-pre-line text-text-muted">{servicio.objeto_actuacion ?? 'Sin dato'}</p>

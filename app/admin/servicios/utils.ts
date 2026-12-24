@@ -1,3 +1,6 @@
+// El slug admite hasta 100 caracteres (lo exige la API).
+export const MAX_SLUG = 100
+
 export function slugify(texto: string) {
   return texto
     .toLowerCase()
@@ -7,6 +10,9 @@ export function slugify(texto: string) {
     .trim()
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, MAX_SLUG)
+    .replace(/-+$/, '')
 }
 
 export function dosDigitos(n: number) {
