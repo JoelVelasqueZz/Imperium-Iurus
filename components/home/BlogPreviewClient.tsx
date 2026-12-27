@@ -63,7 +63,7 @@ export default function BlogPreviewClient({ articulos }: { articulos: ArticuloPr
       >
         {(draft, setDraft) => (
           <div className="space-y-5">
-            <Field label="Eyebrow (texto pequeño superior)">
+            <Field label="Texto pequeño sobre el título">
               <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
             </Field>
             <Field label="Título">

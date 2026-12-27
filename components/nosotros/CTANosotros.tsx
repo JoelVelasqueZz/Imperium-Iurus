@@ -30,7 +30,7 @@ export default function CTANosotros() {
 
     <SectionEditModal
       clave="cta_nosotros"
-      title="Editar CTA final — Nosotros"
+      title="Editar cierre — Nosotros"
       value={cta_nosotros}
       open={modalOpen}
       onClose={() => setModalOpen(false)}

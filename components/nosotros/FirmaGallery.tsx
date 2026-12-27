@@ -154,7 +154,7 @@ export default function FirmaGallery() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input
               value={draft.galeria_nosotros_eyebrow}
               onChange={(e) => setDraft((p) => ({ ...p, galeria_nosotros_eyebrow: e.target.value }))}
@@ -169,7 +169,7 @@ export default function FirmaGallery() {
           <div className="space-y-4">
             {draft.galeria_nosotros.map((url, i) => (
               <ImageUploadField
-                key={url || `galeria-${i}`}
+                key={i}
                 label={`Imagen ${i + 1}`}
                 value={url}
                 carpeta="galeria"

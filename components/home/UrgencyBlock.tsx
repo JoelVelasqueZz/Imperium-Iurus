@@ -75,7 +75,7 @@ export default function UrgencyBlock() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <Field label="Título">
@@ -88,20 +88,20 @@ export default function UrgencyBlock() {
               onChange={(e) => setDraft((p) => ({ ...p, texto_principal: e.target.value }))}
             />
           </Field>
-          <Field label="Badge (línea dorada)">
+          <Field label="Frase destacada">
             <Input value={draft.badge} onChange={(e) => setDraft((p) => ({ ...p, badge: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Texto del botón CTA">
+            <Field label="Texto del botón">
               <Input value={draft.cta} onChange={(e) => setDraft((p) => ({ ...p, cta: e.target.value }))} />
             </Field>
-            <Field label="Texto footer">
+            <Field label="Línea final">
               <Input value={draft.footer} onChange={(e) => setDraft((p) => ({ ...p, footer: e.target.value }))} />
             </Field>
           </div>
           <div className="space-y-4">
             {draft.escenarios.map((esc, i) => (
-              <div key={esc.titulo || `escenario-${i}`} className="space-y-3 border border-border bg-card-bg p-4">
+              <div key={i} className="space-y-3 rounded-md border border-linea p-4">
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label="Título">
                     <Input
@@ -122,14 +122,14 @@ export default function UrgencyBlock() {
                     />
                   </Field>
                 </div>
-                <Field label="Lista de items">
+                <Field label="Lista de casos">
                   <ListEditor
                     items={esc.items}
                     onChange={(items) => setDraft((p) => ({
                       ...p,
                       escenarios: p.escenarios.map((x, idx) => (idx === i ? { ...x, items } : x)),
                     }))}
-                    placeholder="Agregar item..."
+                    placeholder="Agregar un caso"
                   />
                 </Field>
                 <Field label="Texto del botón">

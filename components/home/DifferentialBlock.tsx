@@ -82,7 +82,7 @@ export default function DifferentialBlock() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -97,21 +97,21 @@ export default function DifferentialBlock() {
             <Field label="Frase de cierre">
               <Input value={draft.closing} onChange={(e) => setDraft((p) => ({ ...p, closing: e.target.value }))} />
             </Field>
-            <Field label="Texto del botón CTA">
+            <Field label="Texto del botón">
               <Input value={draft.cta} onChange={(e) => setDraft((p) => ({ ...p, cta: e.target.value }))} />
             </Field>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            compacto
             onClick={() => { setTextModalOpen(false); setImagesModalOpen(true) }}
-            className="w-full border border-gold/50 px-4 py-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:border-gold hover:bg-gold/10"
           >
-            Editar imágenes de fondo →
-          </button>
+            Fotos de esta sección
+          </Button>
           <div className="space-y-4">
             {draft.items.map((diff, i) => (
-              <div key={differentialItems[i]?.title ?? `diferencial-${i}`} className="space-y-3 border border-border bg-card-bg p-4">
-                <p className="font-montserrat text-xs font-bold uppercase tracking-widest text-gold">
+              <div key={differentialItems[i]?.title ?? `diferencial-${i}`} className="space-y-3 rounded-md border border-linea p-4">
+                <p className="text-base font-semibold text-texto">
                   {differentialItems[i]?.title ?? `Diferencial ${i + 1}`}
                 </p>
                 <Field label="Título">
@@ -160,9 +160,10 @@ export default function DifferentialBlock() {
     >
       {(draft, setDraft) => (
         <div className="space-y-4">
+          <p className="text-base text-suave">Por ahora estas fotos no se muestran en la página. Se conservan para cuando haya fotos reales de la firma.</p>
           {differentialItems.map(({ title }, i) => (
-            <div key={title} className="border border-border bg-card-bg p-4">
-              <p className="mb-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold">
+            <div key={title} className="rounded-md border border-linea p-4">
+              <p className="mb-3 text-base font-semibold text-texto">
                 Slide {i + 1}: {title}
               </p>
               <ImageUploadField

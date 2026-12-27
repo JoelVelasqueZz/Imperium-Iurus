@@ -63,7 +63,7 @@ export default function TrustBlock() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -76,7 +76,7 @@ export default function TrustBlock() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {draft.tarjetas.map((tarjeta, i) => (
-              <div key={trustCards[i]?.title ?? `tarjeta-${i}`} className="space-y-2 border border-border bg-card-bg p-4">
+              <div key={trustCards[i]?.title ?? `tarjeta-${i}`} className="space-y-2 rounded-md border border-linea p-4">
                 <Input
                   value={tarjeta.title}
                   placeholder="Título de la tarjeta"
@@ -96,7 +96,7 @@ export default function TrustBlock() {
                 />
                 <Input
                   value={tarjeta.sub}
-                  placeholder="Línea de impacto (dorada)"
+                  placeholder="Frase final"
                   onChange={(e) => setDraft((p) => ({
                     ...p,
                     tarjetas: p.tarjetas.map((t, idx) => (idx === i ? { ...t, sub: e.target.value } : t)),

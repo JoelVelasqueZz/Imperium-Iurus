@@ -9,6 +9,7 @@ import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigPro
 import { BotonesUrgencia, useContactoUrgente } from '@/components/shared/ContactoUrgente'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
+import ImageUploadField from '@/components/admin/ImageUploadField'
 import { Field, Input, Textarea } from '@/components/admin/ConfigFormControls'
 
 /** La portada sin el modo edición. Una sola foto y sin animación: el título y el teléfono se ven al instante. */
@@ -57,6 +58,7 @@ export function PortadaVista({ hero, foto }: { hero: HeroConfig; foto: string })
 
 export default function HeroSection() {
   const [modalOpen, setModalOpen] = useState(false)
+  const [fotoOpen, setFotoOpen] = useState(false)
   const { hero, imagenes } = useSiteConfig()
   const updateConfig = useUpdateConfig()
   return (
@@ -67,7 +69,7 @@ export default function HeroSection() {
 
     <SectionEditModal
       clave="hero"
-      title="Editar Hero"
+      title="Editar portada"
       value={hero}
       open={modalOpen}
       onClose={() => setModalOpen(false)}
@@ -75,11 +77,14 @@ export default function HeroSection() {
     >
       {(draft, setDraft) => (
         <>
+          <Button variant="secondary" compacto onClick={() => { setModalOpen(false); setFotoOpen(true) }}>
+            Cambiar la foto
+          </Button>
           <div className="grid gap-5 md:grid-cols-3">
             <Field label="Título — parte 1">
               <Input value={draft.title_before} onChange={(e) => setDraft((p) => ({ ...p, title_before: e.target.value }))} />
             </Field>
-            <Field label="Palabra dorada (énfasis)">
+            <Field label="Título — parte 2 (dorada)">
               <Input value={draft.title_highlight} onChange={(e) => setDraft((p) => ({ ...p, title_highlight: e.target.value }))} />
             </Field>
             <Field label="Título — parte 3">
@@ -96,7 +101,7 @@ export default function HeroSection() {
             <Field label="Botón principal">
               <Input value={draft.cta_primary} onChange={(e) => setDraft((p) => ({ ...p, cta_primary: e.target.value }))} />
             </Field>
-            <Field label="Botón urgencia">
+            <Field label="Texto sobre el teléfono">
               <Input value={draft.cta_urgent} onChange={(e) => setDraft((p) => ({ ...p, cta_urgent: e.target.value }))} />
             </Field>
             <Field label="Botón agenda">
@@ -104,6 +109,25 @@ export default function HeroSection() {
             </Field>
           </div>
         </>
+      )}
+    </SectionEditModal>
+
+    {/* Guarda la clave `imagenes` completa: las otras dos fotos de la portada se conservan. */}
+    <SectionEditModal
+      clave="imagenes"
+      title="Foto de la portada"
+      value={imagenes}
+      open={fotoOpen}
+      onClose={() => setFotoOpen(false)}
+      onSaved={(v) => updateConfig('imagenes', v)}
+    >
+      {(draft, setDraft) => (
+        <ImageUploadField
+          label="Foto"
+          value={draft.hero_carousel[0] ?? ''}
+          carpeta="hero"
+          onChange={(url) => setDraft((p) => ({ ...p, hero_carousel: [url, ...p.hero_carousel.slice(1)] }))}
+        />
       )}
     </SectionEditModal>
     </>

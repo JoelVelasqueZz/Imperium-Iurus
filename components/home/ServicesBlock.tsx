@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import Button from '@/components/ui/Button'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useMediaQuery } from '@/components/ui/useMediaQuery'
 import { serviceBlocks } from '@/lib/constants'
@@ -91,7 +92,7 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -102,17 +103,17 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
               <Input value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
             </Field>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            compacto
             onClick={() => { setTextModalOpen(false); setImagesModalOpen(true) }}
-            className="w-full border border-gold/50 px-4 py-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:border-gold hover:bg-gold/10"
           >
-            Editar imágenes de fondo →
-          </button>
+            Fotos de esta sección
+          </Button>
           <div className="space-y-4">
             {draft.items.map((service, i) => (
-              <div key={serviceBlocks[i]?.title ?? `servicio-${i}`} className="space-y-3 border border-border bg-card-bg p-4">
-                <p className="font-montserrat text-xs font-bold uppercase tracking-widest text-gold">
+              <div key={serviceBlocks[i]?.title ?? `servicio-${i}`} className="space-y-3 rounded-md border border-linea p-4">
+                <p className="text-base font-semibold text-texto">
                   {serviceBlocks[i]?.title ?? `Área ${i + 1}`}
                 </p>
                 <Field label="Título">
@@ -180,9 +181,10 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
     >
       {(draft, setDraft) => (
         <div className="space-y-4">
+          <p className="text-base text-suave">Por ahora estas fotos no se muestran en la página. Se conservan para cuando haya fotos reales de la firma.</p>
           {serviceBlocks.map(({ id, title }, i) => (
-            <div key={id} className="border border-border bg-card-bg p-4">
-              <p className="mb-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold">{title}</p>
+            <div key={id} className="rounded-md border border-linea p-4">
+              <p className="mb-3 text-base font-semibold text-texto">{title}</p>
               <ImageUploadField
                 label="Imagen de fondo"
                 value={draft.servicios[id as keyof typeof draft.servicios]}

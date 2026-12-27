@@ -55,11 +55,11 @@ export default function ConfidencialidadSection() {
           <Field label="Subtítulo de la sección">
             <Textarea rows={2} value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
           </Field>
-          <Field label="Lista de items (5)">
+          <Field label="Lista de casos (5)">
             <ListEditor
               items={draft.items}
               onChange={(items) => setDraft((p) => ({ ...p, items }))}
-              placeholder="Agregar item..."
+              placeholder="Agregar un caso"
             />
           </Field>
           <Field label="Frase de cierre">

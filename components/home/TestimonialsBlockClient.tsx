@@ -49,7 +49,7 @@ export default function TestimonialsBlockClient({
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -60,12 +60,12 @@ export default function TestimonialsBlockClient({
               <Input value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
             </Field>
           </div>
-          <p className="text-[11px] text-text-muted/60">
+          <p className="text-sm text-suave">
             Estos testimonios se muestran solo mientras no haya testimonios aprobados en /admin/testimonios.
           </p>
           <div className="grid gap-4 md:grid-cols-3">
             {draft.testimonios.map((testimonio, i) => (
-              <div key={testimonio.texto || `testimonio-${i}`} className="space-y-2 border border-border bg-card-bg p-4">
+              <div key={i} className="space-y-2 rounded-md border border-linea p-4">
                 <Textarea
                   rows={3}
                   value={testimonio.texto}

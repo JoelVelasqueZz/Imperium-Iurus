@@ -57,7 +57,7 @@ export default function AperturaSection() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <Field label="Título">
@@ -69,7 +69,7 @@ export default function AperturaSection() {
           <Field label="Descripción de la firma">
             <Textarea rows={4} value={draft.descripcion} onChange={(e) => setDraft((p) => ({ ...p, descripcion: e.target.value }))} />
           </Field>
-          <Field label="Tagline (frase final)">
+          <Field label="Frase final">
             <Textarea rows={2} value={draft.tagline} onChange={(e) => setDraft((p) => ({ ...p, tagline: e.target.value }))} />
           </Field>
         </>

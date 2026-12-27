@@ -28,7 +28,7 @@ export default function FinalCTA() {
 
     <SectionEditModal
       clave="final_cta"
-      title="Editar CTA final"
+      title="Editar cierre"
       value={final_cta}
       open={modalOpen}
       onClose={() => setModalOpen(false)}

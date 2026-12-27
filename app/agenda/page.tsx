@@ -313,7 +313,7 @@ export default function AgendaPage() {
       >
         {(draft, setDraft) => (
           <>
-            <ConfigField label="Eyebrow (texto pequeño superior)">
+            <ConfigField label="Texto pequeño sobre el título">
               <ConfigInput value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
             </ConfigField>
             <ConfigField label="Título">

@@ -43,7 +43,7 @@ export default function VisionSection() {
           <Field label="Texto de la visión">
             <Textarea rows={4} value={draft.vision} onChange={(e) => setDraft((p) => ({ ...p, vision: e.target.value }))} />
           </Field>
-          <Field label="Tagline (frase final)">
+          <Field label="Frase final">
             <Input value={draft.vision_tagline} onChange={(e) => setDraft((p) => ({ ...p, vision_tagline: e.target.value }))} />
           </Field>
         </>
