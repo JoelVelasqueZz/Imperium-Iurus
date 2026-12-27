@@ -111,3 +111,42 @@ export async function crearEvento(evento: EventoCalendario): Promise<{ id: strin
   const data = (await res.json()) as { id: string; htmlLink?: string }
   return { id: data.id, url: data.htmlLink ?? null }
 }
+
+/** Intervalo de tiempo en milisegundos. */
+export type Intervalo = { inicio: number; fin: number }
+
+/** Devuelve los intervalos ocupados del calendario en un día de Ecuador (T10). */
+export async function consultarOcupados(fecha: string): Promise<Intervalo[]> {
+  const id = calendarioId()
+  const token = await obtenerTokenGoogle()
+  const inicioDia = instanteEcuador(fecha, '00:00')
+  const finDia = new Date(inicioDia.getTime() + 24 * 60 * 60_000)
+
+  const res = await fetch(`${API}/freeBusy`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      timeMin: inicioDia.toISOString(),
+      timeMax: finDia.toISOString(),
+      timeZone: ZONA,
+      items: [{ id }],
+    }),
+    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+  })
+
+  if (!res.ok) {
+    console.error('[google-calendar] Error al consultar disponibilidad:', await res.text())
+    throw new Error('No se pudo consultar la disponibilidad en Google Calendar')
+  }
+
+  const data = (await res.json()) as {
+    calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }>
+  }
+  // Google responde 200 aunque no pueda leer el calendario: el error viene dentro de cada uno
+  const calendario = data.calendars?.[id]
+  if (!calendario?.busy || calendario.errors?.length) {
+    console.error('[google-calendar] El calendario no se pudo leer:', calendario?.errors)
+    throw new Error('No se pudo consultar la disponibilidad en Google Calendar')
+  }
+  return calendario.busy.map((b) => ({ inicio: Date.parse(b.start), fin: Date.parse(b.end) }))
+}
