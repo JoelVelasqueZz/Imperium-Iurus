@@ -83,7 +83,7 @@ async function reservadosAjenos(incluir: string[]): Promise<string[]> {
   if (error) {
     if (esTablaAusente(error)) throw new CrmNoDisponibleError()
     console.error('[crm/citas] reservados', error.code)
-    return []
+    throw new Error('CRM_ERROR') // sin la lista no se puede excluir nada: mejor fallar que mostrar reservados
   }
   return (data ?? []).map((f) => (f as { id: string }).id)
 }

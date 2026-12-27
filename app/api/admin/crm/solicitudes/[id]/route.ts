@@ -5,6 +5,7 @@ import { jsonError, respuestaErrorBD, respuestaExcepcion, respuestaZod } from '@
 import { solicitudEditarSchema, uuidSchema } from '@/lib/crm/schemas'
 import { registrar } from '@/lib/crm/bitacora'
 import { avisarSolicitudCritica } from '@/lib/crm/avisos'
+import { alcancesDe, contactosVisiblesEntre } from '@/lib/crm/visibilidad'
 import { detalleSolicitud } from '@/lib/crm/detalles'
 import { COLUMNAS_SOLICITUD, type SolicitudFila } from '@/lib/crm/solicitudes'
 
@@ -68,6 +69,13 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     }
     // Cambiar el área sin indicar servicio: el servicio anterior ya no corresponde (R-15).
     if ('area_principal_id' in cambios && !('servicio_id' in cambios) && actual.servicio_id) cambios.servicio_id = null
+
+    // Vincular una empresa da acceso a su ficha: solo se vincula una que la persona ya puede ver (igual que al crear).
+    if (typeof cambios.empresa_id === 'string') {
+      const { contactos } = await alcancesDe(a.personal)
+      const visibles = await contactosVisiblesEntre([cambios.empresa_id], contactos)
+      if (!visibles.has(cambios.empresa_id)) return jsonError(404, 'No encontrado')
+    }
 
     // Reserva reforzada: marcar D, C y el asociado en sus casos; quitar solo Dirección.
     if (d.reserva_reforzada !== undefined && d.reserva_reforzada !== actual.reserva_reforzada) {

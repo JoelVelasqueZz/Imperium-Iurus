@@ -550,7 +550,15 @@ export async function actualizarTarea(
       if (cambio.vence_at) {
         const v = vencimiento(cambio.vence_at)
         if ('error' in v) campos.vence_at = v.error
-        else cambios.vence_at = v.iso
+        else {
+          cambios.vence_at = v.iso
+          // R-41: la verificación vale para la fecha revisada; con otra fecha, el plazo vuelve a «por verificar».
+          const cambiaFecha = !a.vence_at || Date.parse(a.vence_at) !== Date.parse(v.iso)
+          if (a.es_plazo_juridico && cambiaFecha) {
+            cambios.plazo_verificado_por = null
+            cambios.plazo_verificado_at = null
+          }
+        }
       }
       if (cambio.responsable_id && cambio.responsable_id !== a.responsable_id) {
         if (!c) campos.responsable_id = 'Esta tarea no pertenece a un caso'
