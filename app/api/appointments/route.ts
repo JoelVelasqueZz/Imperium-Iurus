@@ -231,8 +231,17 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
   })
 
   // Enviar emails
+  // Solo en desarrollo local: DISABLE_APPOINTMENT_EMAILS=true omite los correos
+  // de agenda para probar sin llamar a Resend. Con NODE_ENV distinto de
+  // 'development' (next build/start, Vercel) esta variable se ignora.
+  const correosDesactivados =
+    process.env.NODE_ENV === 'development' &&
+    process.env.DISABLE_APPOINTMENT_EMAILS === 'true'
+
   const toEmail = process.env.RESEND_TO_EMAIL
-  if (toEmail) {
+  if (correosDesactivados) {
+    console.info('[appointments] Correos de agenda desactivados (DISABLE_APPOINTMENT_EMAILS, solo desarrollo)')
+  } else if (toEmail) {
     const [notif, confirm] = await Promise.allSettled([
       resend.emails.send({
         from:    `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
