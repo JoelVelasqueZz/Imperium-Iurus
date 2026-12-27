@@ -9,7 +9,7 @@ import { EnHorarioProvider } from '@/components/shared/ContactoUrgente'
 import { useEditMode } from '@/components/providers/EditModeProvider'
 import { NAV_LINKS } from '@/lib/constants'
 
-const PORTAL = ['/login', '/chat', '/auth', '/mis-citas']
+const PORTAL = ['/login', '/chat', '/auth', '/mis-citas', '/registro', '/cuenta']
 
 export default function PublicShell({ enHorario, hayArticulos, children }: {
   enHorario: boolean
