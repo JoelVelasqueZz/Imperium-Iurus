@@ -22,7 +22,7 @@ const DESACTIVADO =
 export function claseBoton(variant: VarianteBoton = 'primary', compacto = false) {
   return `inline-flex items-center justify-center gap-2 rounded-md text-center font-inter text-base font-semibold leading-tight transition-colors ${
     compacto ? 'min-h-11 px-4 py-2' : 'min-h-12 px-5 py-3'
-  } ${variant === 'tertiary' ? '!px-1' : ''} ${VARIANTES[variant]} ${DESACTIVADO}`
+  } ${variant === 'tertiary' ? '!px-0' : ''} ${VARIANTES[variant]} ${DESACTIVADO}`
 }
 
 type ButtonProps = {

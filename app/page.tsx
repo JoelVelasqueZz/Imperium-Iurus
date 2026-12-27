@@ -15,9 +15,9 @@ export default function HomePage() {
   return (
     <main>
       <HeroSection />
+      <UrgencyBlock />
       <TrustBlock />
       <ServicesBlock />
-      <UrgencyBlock />
       <DifferentialBlock />
       <TestimonialsBlock />
       <BlogPreview />

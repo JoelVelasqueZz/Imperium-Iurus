@@ -1,9 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import Image from 'next/image'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { AnimatePresence, m } from 'framer-motion'
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { differentialItems } from '@/lib/constants'
@@ -14,144 +12,60 @@ import { Field, Input, Textarea } from '@/components/admin/ConfigFormControls'
 import ImageUploadField from '@/components/admin/ImageUploadField'
 import type { ImagenesConfig } from '@/lib/config-utils'
 
-const slideVariants = {
-  enter:  (d: number) => ({ opacity: 0, x: d * 50 }),
-  center: { opacity: 1, x: 0 },
-  exit:   (d: number) => ({ opacity: 0, x: d * -50 }),
-}
-
-const total = differentialItems.length
-
 export default function DifferentialBlock() {
-  const [current, setCurrent] = useState(0)
-  const [direction, setDirection] = useState(1)
+  // En el teléfono la explicación se despliega al tocar el título; en escritorio siempre se ve.
+  const [abierto, setAbierto] = useState<number | null>(null)
   const [textModalOpen, setTextModalOpen] = useState(false)
   const [imagesModalOpen, setImagesModalOpen] = useState(false)
   const { differential_block, imagenes } = useSiteConfig()
   const updateConfig = useUpdateConfig()
-  const slideImages = imagenes.diferencial_carousel
-
-  const prev = useCallback(() => {
-    setDirection(-1)
-    setCurrent((c) => (c - 1 + total) % total)
-  }, [])
-
-  const next = useCallback(() => {
-    setDirection(1)
-    setCurrent((c) => (c + 1) % total)
-  }, [])
-
-  const goTo = useCallback((i: number, cur: number) => {
-    setDirection(i > cur ? 1 : -1)
-    setCurrent(i)
-  }, [])
-
-  const { icon: Icon } = differentialItems[current]
-  const { title, text, impact } = differential_block.items[current] ?? differentialItems[current]
 
   return (
     <>
     <EditableSection onEdit={() => setTextModalOpen(true)} label="Editar textos">
-    <section className="relative overflow-hidden bg-stone px-4 py-24 sm:px-6 lg:px-8">
-      {/* IMG4 como textura de fondo de sección con overlay claro */}
-      <div className="absolute inset-0 -z-20">
-        <Image src="/IMG4.jpeg" alt="" fill sizes="100vw" className="object-cover" quality={60} loading="lazy" />
-      </div>
-      <div className="absolute inset-0 -z-10 bg-stone/92" />
-
-      <div className="mx-auto max-w-7xl">
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={differential_block.eyebrow}
           title={differential_block.titulo}
           subtitle={differential_block.subtitulo}
-          invert
         />
 
-        {/* Carrusel */}
-        <div className="relative mt-12 px-12 md:px-16">
-          {/* Flecha anterior */}
-          <button
-            type="button"
-            onClick={prev}
-            aria-label="Anterior"
-            className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-gold/60 bg-stone-light text-gold transition-colors hover:border-gold hover:bg-gold/10"
-          >
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-
-          {/* Flecha siguiente */}
-          <button
-            type="button"
-            onClick={next}
-            aria-label="Siguiente"
-            className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-gold/60 bg-stone-light text-gold transition-colors hover:border-gold hover:bg-gold/10"
-          >
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-
-          {/* Slides */}
-          <div className="overflow-hidden">
-            <AnimatePresence mode="wait" custom={direction}>
-              <m.article
-                key={current}
-                custom={direction}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.35, ease: 'easeInOut' }}
-                className="relative min-h-[280px] overflow-hidden border border-primary/15 bg-stone-light p-8 md:p-14"
-              >
-                {/* Imagen de fondo del slide actual */}
-                <Image
-                  src={slideImages[current] ?? '/IMG1.jpeg'}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1280px) 1280px, 100vw"
-                  className="object-cover opacity-10"
-                  priority={current === 0}
-                />
-                <div className="absolute inset-0 bg-stone-light/88" />
-
-                <div className="relative z-10">
-                  <div className="mb-6 flex h-14 w-14 items-center justify-center border border-gold bg-primary text-gold">
-                    <Icon size={24} aria-hidden="true" />
-                  </div>
-                  <h3 className="font-cinzel text-xl font-semibold uppercase tracking-wider text-primary md:text-2xl">
-                    {title}
+        {/* La frase de impacto manda; el título y el texto la explican. */}
+        <div className="divide-y divide-linea border-y border-linea">
+          {differentialItems.map(({ icon: Icon }, index) => {
+            const { title, text, impact } = differential_block.items[index] ?? differentialItems[index]
+            return (
+              <article key={index} className="grid gap-1 py-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-7">
+                <p className="text-balance text-xl font-semibold leading-snug text-texto lg:text-2xl">{impact}</p>
+                <div>
+                  <h3 className="text-base font-semibold text-gold">
+                    <button
+                      type="button"
+                      onClick={() => setAbierto(abierto === index ? null : index)}
+                      aria-expanded={abierto === index}
+                      aria-controls={`diferencial-${index}`}
+                      className="flex min-h-11 w-full items-center gap-2.5 text-left lg:hidden"
+                    >
+                      <Icon size={20} className="shrink-0" aria-hidden="true" />
+                      <span className="flex-1">{title}</span>
+                      <ChevronDown size={20} className={`shrink-0 transition-transform ${abierto === index ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                    <span className="hidden items-center gap-2.5 lg:flex">
+                      <Icon size={20} className="shrink-0" aria-hidden="true" />
+                      {title}
+                    </span>
                   </h3>
-                  <p className="mt-4 max-w-2xl font-inter text-base font-light leading-7 text-primary/65">
-                    {text}
-                  </p>
-                  <p className="mt-6 font-cinzel text-sm font-semibold uppercase tracking-widest text-gold">
-                    {impact}
-                  </p>
+                  <p id={`diferencial-${index}`} className={`mt-1.5 text-base leading-relaxed text-suave lg:block ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>{text}</p>
                 </div>
-              </m.article>
-            </AnimatePresence>
-          </div>
-
-          {/* Dots */}
-          <div className="mt-6 flex justify-center gap-2">
-            {differentialItems.map(({ title }, i) => (
-              <button
-                type="button"
-                key={title}
-                onClick={() => goTo(i, current)}
-                aria-label={`Diferencial ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === current ? 'w-8 bg-gold' : 'w-2 bg-primary/20 hover:bg-gold/40'
-                }`}
-              />
-            ))}
-          </div>
+              </article>
+            )
+          })}
         </div>
 
-        <div className="mt-14 text-center">
-          <p className="mb-5 font-cinzel text-lg font-semibold tracking-wide text-primary">
-            {differential_block.closing}
-          </p>
-          <Button href="/contacto">{differential_block.cta}</Button>
+        <div className="mt-8 flex flex-col items-start gap-4 lg:mt-12 lg:flex-row lg:items-center lg:justify-between">
+          <p className="titulo-fila">{differential_block.closing}</p>
+          <Button href="/contacto" variant="secondary" className="w-full sm:w-auto">{differential_block.cta}</Button>
         </div>
       </div>
     </section>

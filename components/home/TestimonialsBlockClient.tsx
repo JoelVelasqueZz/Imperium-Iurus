@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Reveal from '@/components/ui/Reveal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -21,23 +20,19 @@ export default function TestimonialsBlockClient({
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={testimonials_block.eyebrow}
           title={testimonials_block.titulo}
           subtitle={testimonials_block.subtitulo}
         />
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className={`grid gap-8 lg:gap-12 ${quotes.length > 1 ? 'lg:grid-cols-3' : ''}`}>
           {quotes.map((quote, index) => (
-            <Reveal key={quote.texto} delay={index * 0.08}>
-              <blockquote className="h-full border border-border bg-card-bg p-8">
-                <p className="font-inter text-lg font-light italic leading-8 text-text-light">&ldquo;{quote.texto}&rdquo;</p>
-                <footer className="mt-6 font-cinzel text-xs font-semibold uppercase tracking-[0.25em] text-gold">
-                  {quote.autor}
-                </footer>
-              </blockquote>
-            </Reveal>
+            <blockquote key={index} className="max-w-[44ch]">
+              <p className="text-xl font-medium leading-relaxed text-texto lg:text-[1.375rem]">&ldquo;{quote.texto}&rdquo;</p>
+              <footer className="mt-3 text-base text-suave">{quote.autor}</footer>
+            </blockquote>
           ))}
         </div>
       </div>

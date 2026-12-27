@@ -468,7 +468,7 @@ export const CONFIG_DEFAULTS: SiteConfig = {
     ],
   },
   footer: {
-    descripcion: 'Defensa penal estrategica para personas, empresas y funcionarios frente a escenarios juridicos complejos.',
+    descripcion: 'Defensa penal estratégica para personas, empresas y funcionarios frente a escenarios jurídicos complejos.',
   },
   por_que_block: {
     titulo: 'Defendemos lo que una investigación puede poner en riesgo',
@@ -540,6 +540,15 @@ export function buildWhatsAppUrl(whatsapp: string, mensaje: string): string {
 /** Falso si el teléfono sigue sin configurar (vacío o el "+593 XX XXX XXXX" por defecto). */
 export function telefonoValido(telefono: string): boolean {
   return !/x/i.test(telefono) && telefono.replace(/\D/g, '').length >= 7
+}
+
+/** Una red solo se muestra si lleva a un perfil, no a la portada de la red. */
+export function esPerfil(url: string): boolean {
+  try {
+    return new URL(url).pathname.replace(/\//g, '') !== ''
+  } catch {
+    return false
+  }
 }
 
 // ─── Foto de la portada ───────────────────────────────────────────────────────

@@ -2,9 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Input } from '@/components/admin/ConfigFormControls'
@@ -28,31 +26,27 @@ export default function BlogPreviewClient({ articulos }: { articulos: ArticuloPr
   return (
     <>
       <EditableSection onEdit={() => setModalOpen(true)}>
-        <section className="bg-stone px-4 py-24 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
+        <section className="bg-primary py-12 lg:py-20">
+          <div className="contenedor">
             <SectionHeader
               eyebrow={blog_preview.eyebrow}
               title={blog_preview.titulo}
               subtitle={blog_preview.subtitulo}
-              invert
             />
-            <div className="grid gap-6 md:grid-cols-3">
-              {articulos.map((art, index) => (
-                <Reveal key={art.slug} delay={index * 0.08}>
-                  <article className="h-full border border-primary/15 bg-stone-light p-7 transition-colors hover:border-gold">
-                    <p className="font-inter text-xs font-medium uppercase tracking-[0.25em] text-gold">
-                      {art.categoria} · {art.tiempo_lectura}
-                    </p>
-                    <h3 className="mt-5 font-cinzel text-xl font-semibold tracking-wide text-primary">{art.titulo}</h3>
-                    <p className="mt-4 font-inter text-sm font-light leading-7 text-primary/65">{art.resumen}</p>
-                    <Link
-                      href={`/blog/${art.slug}`}
-                      className="focus-gold mt-6 inline-flex items-center gap-2 font-inter text-xs font-bold uppercase tracking-widest text-gold hover:text-gold-bright"
-                    >
-                      Leer artículo <ArrowRight size={16} />
+            <div className="grid gap-8 lg:grid-cols-3 lg:gap-12">
+              {articulos.map((art) => (
+                <article key={art.slug}>
+                  <p className="text-sm text-suave">{art.categoria} · {art.tiempo_lectura}</p>
+                  <h3 className="titulo-fila mt-1">
+                    <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">
+                      {art.titulo}
                     </Link>
-                  </article>
-                </Reveal>
+                  </h3>
+                  <p className="mt-1 text-base leading-relaxed text-suave">{art.resumen}</p>
+                  <Link href={`/blog/${art.slug}`} className="inline-flex min-h-11 items-center text-base font-semibold text-gold underline underline-offset-4" aria-label={`Leer artículo: ${art.titulo}`}>
+                    Leer artículo
+                  </Link>
+                </article>
               ))}
             </div>
           </div>

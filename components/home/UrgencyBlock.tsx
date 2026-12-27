@@ -1,65 +1,65 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
+import { BotonesUrgencia, useContactoUrgente } from '@/components/shared/ContactoUrgente'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
-import { buildWhatsAppUrl } from '@/lib/config-utils'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Input, Textarea, ListEditor } from '@/components/admin/ConfigFormControls'
 
 export default function UrgencyBlock() {
   const [modalOpen, setModalOpen] = useState(false)
-  const { contacto, urgency_block } = useSiteConfig()
+  // En el teléfono la lista de cada caso se despliega; en escritorio siempre se ve.
+  const [abierto, setAbierto] = useState<number | null>(null)
+  const { urgency_block } = useSiteConfig()
+  const { waUrl } = useContactoUrgente()
   const updateConfig = useUpdateConfig()
-  const waUrl = buildWhatsAppUrl(contacto.whatsapp, contacto.whatsapp_mensaje)
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="border-y border-gold/50 bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={urgency_block.eyebrow}
           title={urgency_block.titulo}
           subtitle={urgency_block.texto_principal}
+          className="mb-4"
         />
-        <p className="mb-12 text-center font-cinzel text-xs font-semibold uppercase tracking-[0.3em] text-gold">
-          {urgency_block.badge}
-        </p>
-        <div className="grid gap-6 lg:grid-cols-3">
+        <p className="mb-6 max-w-[60ch] text-base font-semibold text-texto lg:mb-10">{urgency_block.badge}</p>
+
+        <div className="border-t border-linea lg:grid lg:grid-cols-3 lg:divide-x lg:divide-linea">
           {urgency_block.escenarios.map((item, index) => (
-            <Reveal key={item.titulo} delay={index * 0.08}>
-              <article className="h-full border border-border bg-card-bg p-7">
-                <h3 className="font-cinzel text-xl font-semibold tracking-wide text-text-light">{item.titulo}</h3>
-                <p className="mt-3 font-cinzel text-sm font-semibold tracking-wide text-gold">{item.subtitulo}</p>
-                <ul className="mt-6 space-y-2 font-inter text-sm font-light text-text-muted">
-                  {item.items.map((listItem) => (
-                    <li key={listItem} className="border-l border-gold/40 pl-3">{listItem}</li>
-                  ))}
-                </ul>
-                <Button
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  variant="secondary"
-                  className="mt-7 w-full px-4"
-                >
-                  {item.boton}
-                </Button>
-              </article>
-            </Reveal>
+            <article key={index} className="flex flex-col border-b border-linea py-6 lg:border-b-0 lg:px-8 lg:py-8 lg:first:pl-0 lg:last:pr-0">
+              <h3 className="titulo-fila text-balance">{item.titulo}</h3>
+              <p className="mt-1.5 text-base text-suave">{item.subtitulo}</p>
+              <button
+                type="button"
+                onClick={() => setAbierto(abierto === index ? null : index)}
+                aria-expanded={abierto === index}
+                aria-controls={`urgencia-${index}`}
+                className="mt-2 flex min-h-11 items-center gap-2 self-start text-base font-medium text-texto underline underline-offset-4 lg:hidden"
+              >
+                {abierto === index ? 'Ocultar casos' : 'Ver casos'}
+                <ChevronDown size={18} className={`transition-transform ${abierto === index ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              <ul id={`urgencia-${index}`} className={`mt-2 space-y-1.5 text-base text-texto lg:mt-5 lg:block lg:flex-1 ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>
+                {item.items.map((listItem) => <li key={listItem}>{listItem}</li>)}
+              </ul>
+              <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="mt-4 w-full lg:mt-7">
+                <IconoWhatsApp /> {item.boton}
+              </Button>
+            </article>
           ))}
         </div>
-        <div className="mt-12 text-center">
-          <Button href="/contacto?tipo=urgencia" className="animate-pulse-gold bg-gold-bright px-10 py-5 text-base">
-            {urgency_block.cta} <ArrowRight size={18} />
-          </Button>
-          <p className="mt-4 font-inter text-xs font-medium uppercase tracking-[0.24em] text-text-muted">
-            {urgency_block.footer}
-          </p>
+
+        <div className="mt-8 lg:mt-12">
+          <p className="titulo-fila">{urgency_block.cta}</p>
+          <BotonesUrgencia className="mt-3" />
+          <p className="mt-4 text-sm text-suave">{urgency_block.footer}</p>
         </div>
       </div>
     </section>

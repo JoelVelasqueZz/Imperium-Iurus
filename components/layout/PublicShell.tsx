@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import BarraUrgencia from '@/components/shared/BarraUrgencia'
 import UrgencyFloatingButton from '@/components/shared/UrgencyFloatingButton'
 import { EnHorarioProvider } from '@/components/shared/ContactoUrgente'
 
@@ -19,6 +20,7 @@ export default function PublicShell({ enHorario, children }: { enHorario: boolea
           <Navbar />
           {children}
           <Footer />
+          <BarraUrgencia />
           <UrgencyFloatingButton />
         </>
       )}
