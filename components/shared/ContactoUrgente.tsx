@@ -36,11 +36,11 @@ export function BotonesUrgencia({ className = '', compacto = false }: { classNam
   return (
     <div className={`flex gap-3 ${className}`}>
       {hayTelefono && (
-        <Button href={telUrl} variant={llamarPrimero ? 'primary' : 'secondary'} compacto={compacto} className="flex-1 sm:flex-none sm:px-8">
+        <Button href={telUrl} variant={llamarPrimero ? 'primary' : 'secondary'} compacto={compacto} className="flex-1 max-sm:px-3 sm:flex-none sm:px-8">
           <Phone size={20} aria-hidden="true" /> Llamar
         </Button>
       )}
-      <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant={llamarPrimero ? 'secondary' : 'primary'} compacto={compacto} className="flex-1 sm:flex-none sm:px-8">
+      <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant={llamarPrimero ? 'secondary' : 'primary'} compacto={compacto} className="flex-1 max-sm:px-3 sm:flex-none sm:px-8">
         <IconoWhatsApp /> WhatsApp
       </Button>
     </div>
