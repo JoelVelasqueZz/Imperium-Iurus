@@ -48,3 +48,19 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', 
 
 export const fechaHora = (iso: string) => FECHA_HORA.format(new Date(iso))
 export const fechaLarga = (iso: string) => FECHA.format(new Date(iso))
+
+/** Para los separadores del chat: "Hoy" · "Ayer" · "Lunes 4 de enero". */
+export function etiquetaDiaCorta(fecha: string, hoy: string): string {
+  if (fecha === hoy) return 'Hoy'
+  if (fecha === sumarDias(hoy, -1)) return 'Ayer'
+  return etiquetaDia(fecha, hoy)
+}
+
+/** Para listas: la hora si es de hoy, "Ayer" o la fecha corta. */
+export function fechaRelativa(iso: string, ahora: Date = new Date()): string {
+  const m = momentoGuayaquil(new Date(iso))
+  const hoy = momentoGuayaquil(ahora).slice(0, 10)
+  if (m.slice(0, 10) === hoy) return m.slice(11)
+  if (m.slice(0, 10) === sumarDias(hoy, -1)) return 'Ayer'
+  return new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', day: 'numeric', month: 'short' }).format(new Date(iso))
+}

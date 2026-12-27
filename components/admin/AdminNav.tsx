@@ -113,7 +113,7 @@ export default function AdminNav({ ocultarBarra = false }: { ocultarBarra?: bool
       {/* Escritorio */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r border-linea bg-barra lg:flex">
         <div className="flex items-center gap-2.5 px-5 py-5">
-          <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-9 w-auto" />
+          <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-9 w-auto" priority />
           <span className="font-trajan text-sm font-bold leading-tight text-acento">Imperium Iuris</span>
         </div>
         <nav aria-label="Panel" className="flex-1 space-y-1 px-2">
@@ -128,7 +128,7 @@ export default function AdminNav({ ocultarBarra = false }: { ocultarBarra?: bool
         <>
           {/* Teléfono y tableta: título arriba, secciones abajo */}
           <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2.5 border-b border-linea bg-barra px-4 lg:hidden">
-            <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-7 w-auto" />
+            <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-7 w-auto" priority />
             <p className="font-trajan text-lg font-bold text-texto">{seccion}</p>
           </header>
 
