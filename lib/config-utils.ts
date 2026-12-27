@@ -272,7 +272,7 @@ export const CONFIG_DEFAULTS: SiteConfig = {
     whatsapp:  '+593 985 222 635',
     whatsapp_mensaje: 'Hola, necesito asistencia legal urgente de IMPERIUM IURIS',
     telefono:  '+593 XX XXX XXXX',
-    correo:    'contacto@imperiumiuris.ec',
+    correo:    '', // sin correo inventado: si está vacío, el sitio no lo muestra
     direccion: 'Guayaquil, Ecuador',
     horas:     'Lun-Vie 08:00-18:00',
     emergencia:'24/7 para urgencias penales',

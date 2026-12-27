@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import CorreoContacto from '@/components/shared/CorreoContacto'
 import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -287,10 +288,7 @@ export default function CookiesPage() {
                 Si tiene preguntas sobre nuestra Política de Cookies, puede contactarnos en:
               </p>
               <p className="text-sm font-light text-text-light">
-                Correo electrónico:{' '}
-                <a href="mailto:contacto@imperiumiuris.ec" className="text-gold underline-offset-4 hover:underline">
-                  contacto@imperiumiuris.ec
-                </a>
+                <CorreoContacto con="Correo electrónico: " sin="Escríbanos por el " />
               </p>
             </div>
           </article>

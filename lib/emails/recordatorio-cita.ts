@@ -1,4 +1,12 @@
-type DatosRecordatorio = { nombre: string; fecha: string; hora: string }
+import { buildWhatsAppUrl, type ContactoConfig } from '../config-utils'
+
+type DatosRecordatorio = {
+  nombre: string
+  fecha: string
+  hora: string
+  /** Pasar el contacto de getSiteConfig(): el WhatsApp sale de la configuración. */
+  contacto: Pick<ContactoConfig, 'whatsapp' | 'whatsapp_mensaje'>
+}
 
 // Copiada de app/api/appointments/route.ts (líneas 86 a 88)
 function esc(str: string): string {
@@ -59,7 +67,7 @@ export function emailRecordatorioCita(datos: DatosRecordatorio): string {
         </div>
         <p class="texto" style="font-size:15px;line-height:1.7;color:#444;margin:0 0 16px">
           Si necesita reprogramar o no puede asistir, contáctenos por WhatsApp al
-          <a href="https://wa.me/593985222635" style="color:#1a1a2e;font-weight:600;white-space:nowrap">+593 985 222 635</a>.
+          <a href="${esc(buildWhatsAppUrl(datos.contacto.whatsapp, datos.contacto.whatsapp_mensaje))}" style="color:#1a1a2e;font-weight:600;white-space:nowrap">${esc(datos.contacto.whatsapp)}</a>.
         </p>
         <p style="margin:24px 0 0;font-size:12px;color:#888;border-top:1px solid #f0f0f0;padding-top:18px">
           Correo automático de recordatorio — no responder.<br>

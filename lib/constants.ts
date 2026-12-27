@@ -16,28 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 
-// ─── Identidad y contacto ─────────────────────────────────────────────────────
-
-const CONTACT = {
-  phone: '+593 XX XXX XXXX',
-  whatsapp: '+593 985 222 635',
-  email: 'contacto@imperiumiuris.ec',
-  address: 'Guayaquil, Ecuador',
-  hours: 'Lun-Vie 08:00-18:00',
-  emergency: '24/7 para urgencias penales',
-  social: ['LinkedIn', 'Instagram', 'Facebook'],
-}
-
-// ─── WhatsApp 24/7 ────────────────────────────────────────────────────────────
-// El número real vive en NEXT_PUBLIC_WHATSAPP_NUMBER (.env.local) para poder
-// cambiarlo sin tocar código.
-
-const WHATSAPP_EMERGENCY_MESSAGE = 'Hola, necesito asistencia legal urgente de IMPERIUM IURIS'
-
-function getWhatsAppUrl(message: string = WHATSAPP_EMERGENCY_MESSAGE) {
-  const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || CONTACT.whatsapp).replace(/\D/g, '')
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
-}
+// ─── Identidad ─────────────────────────────────────────────────────
 
 export const BRAND = {
   name: 'IMPERIUM IURIS',

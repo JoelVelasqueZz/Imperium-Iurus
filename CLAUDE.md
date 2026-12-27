@@ -211,7 +211,7 @@ ADMIN_EMAIL=              # Email del admin (fallback si app_metadata.role no es
 # Web Push — notificaciones al admin (chat, consultas, citas)
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
-VAPID_SUBJECT=mailto:contacto@imperiumiuris.ec
+VAPID_SUBJECT=            # mailto: seguido del correo real de contacto
 ```
 
 Generar el par de claves VAPID con `npx web-push generate-vapid-keys`.

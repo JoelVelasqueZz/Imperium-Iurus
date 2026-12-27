@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import CorreoContacto from '@/components/shared/CorreoContacto'
 import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -80,11 +81,7 @@ export default function PrivacidadPage() {
               </p>
               <div className="rounded-sm border border-gold/15 bg-secondary/40 p-5 text-sm font-light text-text-muted space-y-1">
                 <p><span className="text-text-light">Razón Social:</span> Imperium Iuris</p>
-                <p><span className="text-text-light">Correo de contacto:</span>{' '}
-                  <a href="mailto:contacto@imperiumiuris.ec" className="text-gold hover:underline underline-offset-4">
-                    contacto@imperiumiuris.ec
-                  </a>
-                </p>
+                <p><CorreoContacto con={<><span className="text-text-light">Correo de contacto:</span> </>} sin={<><span className="text-text-light">Contacto:</span> </>} /></p>
                 <p><span className="text-text-light">Ciudad:</span> Guayaquil, Ecuador</p>
                 <p><span className="text-text-light">Marco legal aplicable:</span> LOPDP (Ley Orgánica de Protección de Datos Personales, R.O. Suplemento N.° 459, 26 de mayo de 2021)</p>
               </div>
@@ -337,10 +334,8 @@ export default function PrivacidadPage() {
                   Cómo ejercer sus derechos
                 </p>
                 <p className="mt-3 text-sm font-light leading-7 text-text-muted">
-                  Para ejercer cualquiera de los derechos anteriores, envíe un correo electrónico a{' '}
-                  <a href="mailto:contacto@imperiumiuris.ec" className="text-gold underline-offset-4 hover:underline">
-                    contacto@imperiumiuris.ec
-                  </a>{' '}
+                  Para ejercer cualquiera de los derechos anteriores,{' '}
+                  <CorreoContacto con="envíe un correo electrónico a " sin="use nuestro " />{' '}
                   indicando su nombre completo, el derecho que desea ejercer y, en su caso, la información adicional necesaria para atender su solicitud. Responderemos en un plazo máximo de{' '}
                   <strong className="font-medium text-text-light">15 días hábiles</strong> conforme al Art. 10 de la LOPDP.
                 </p>
@@ -389,10 +384,8 @@ export default function PrivacidadPage() {
             </h2>
             <div className="space-y-4 border-l border-gold/20 pl-6">
               <p className="text-sm font-light leading-8 text-text-muted">
-                El Portal no está dirigido a menores de 18 años. No recopilamos conscientemente datos personales de menores de edad. Si usted es padre, madre o tutor legal y detecta que un menor ha proporcionado datos personales a través del Portal, le rogamos que lo comunique a{' '}
-                <a href="mailto:contacto@imperiumiuris.ec" className="text-gold underline-offset-4 hover:underline">
-                  contacto@imperiumiuris.ec
-                </a>{' '}
+                El Portal no está dirigido a menores de 18 años. No recopilamos conscientemente datos personales de menores de edad. Si usted es padre, madre o tutor legal y detecta que un menor ha proporcionado datos personales a través del Portal, le rogamos que lo comunique{' '}
+                <CorreoContacto con="a " sin="a través del " />{' '}
                 para proceder a su inmediata eliminación.
               </p>
             </div>
@@ -423,10 +416,7 @@ export default function PrivacidadPage() {
                 Para cualquier consulta, reclamación o solicitud relacionada con el tratamiento de sus datos personales:
               </p>
               <p className="text-sm font-light text-text-light">
-                Correo electrónico:{' '}
-                <a href="mailto:contacto@imperiumiuris.ec" className="text-gold underline-offset-4 hover:underline">
-                  contacto@imperiumiuris.ec
-                </a>
+                <CorreoContacto con="Correo electrónico: " sin="Escríbanos por el " />
               </p>
               <p className="text-sm font-light text-text-muted">
                 Dirección: Guayaquil, Ecuador

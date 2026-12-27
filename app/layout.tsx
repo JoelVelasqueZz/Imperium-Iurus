@@ -134,7 +134,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               description: 'Firma jurídica de defensa penal estratégica en Guayaquil, Ecuador.',
               url: SITE_URL,
               telephone: contacto.whatsapp,
-              email: contacto.correo,
+              ...(contacto.correo ? { email: contacto.correo } : {}),
               address: {
                 '@type': 'PostalAddress',
                 addressLocality: 'Guayaquil',
