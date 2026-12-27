@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Inter, Cormorant_Garamond } from 'next/font/google'
 import './globals.css'
@@ -9,6 +9,7 @@ import MotionProvider from '@/components/providers/MotionProvider'
 import { getSiteConfig } from '@/lib/config'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
+import { isOfficeHours } from '@/lib/config-utils'
 import { BRAND } from '@/lib/constants'
 import { SITE_URL } from '@/lib/site'
 
@@ -34,8 +35,8 @@ const cinzel = localFont({
   ],
   variable: '--font-cinzel',
   display: 'swap',
-  // preload precarga todos los archivos del array, no solo el primero
-  preload: true,
+  // Ya no se usa en los títulos del sitio: se descarga solo donde haga falta.
+  preload: false,
   adjustFontFallback: false,
 })
 
@@ -101,6 +102,13 @@ export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
 }
 
+export const viewport: Viewport = {
+  themeColor: '#0D1624',
+  viewportFit: 'cover',
+  // El teclado encoge la página en vez de tapar los botones fijos (Chrome Android).
+  interactiveWidget: 'resizes-content',
+}
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const config = await getSiteConfig()
   const { contacto, horario_atencion } = config
@@ -149,7 +157,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ConfigProvider config={config}>
           <EditModeProvider isAdmin={isAdmin}>
             <MotionProvider>
-              <PublicShell>{children}</PublicShell>
+              <PublicShell enHorario={isOfficeHours(horario_atencion)}>{children}</PublicShell>
             </MotionProvider>
           </EditModeProvider>
         </ConfigProvider>

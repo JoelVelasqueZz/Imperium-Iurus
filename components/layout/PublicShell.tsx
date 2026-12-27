@@ -4,20 +4,24 @@ import { usePathname } from 'next/navigation'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import UrgencyFloatingButton from '@/components/shared/UrgencyFloatingButton'
+import { EnHorarioProvider } from '@/components/shared/ContactoUrgente'
 
-export default function PublicShell({ children }: { children: React.ReactNode }) {
+const PORTAL = ['/login', '/chat', '/auth', '/mis-citas']
+
+export default function PublicShell({ enHorario, children }: { enHorario: boolean; children: React.ReactNode }) {
   const pathname = usePathname()
-  const isAdmin  = pathname.startsWith('/admin')
-  const isPortal = pathname.startsWith('/login') || pathname.startsWith('/chat') || pathname.startsWith('/auth') || pathname.startsWith('/mis-citas')
-
-  if (isAdmin || isPortal) return <>{children}</>
+  const sinMenu = pathname.startsWith('/admin') || PORTAL.some((ruta) => pathname.startsWith(ruta))
 
   return (
-    <>
-      <Navbar />
-      {children}
-      <Footer />
-      <UrgencyFloatingButton />
-    </>
+    <EnHorarioProvider enHorario={enHorario}>
+      {sinMenu ? children : (
+        <>
+          <Navbar />
+          {children}
+          <Footer />
+          <UrgencyFloatingButton />
+        </>
+      )}
+    </EnHorarioProvider>
   )
 }

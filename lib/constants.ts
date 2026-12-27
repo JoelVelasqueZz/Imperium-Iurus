@@ -1,20 +1,19 @@
 import {
   BadgeCheck,
   Building2,
-  Eye,
-  FileWarning,
+  FileSearch,
   Gavel,
   Landmark,
   Laptop,
   Lock,
   MapPin,
+  Newspaper,
   Scale,
-  Shield,
+  ShieldCheck,
   Siren,
   Sparkles,
   User,
   Users,
-  Zap,
 } from 'lucide-react'
 
 // ─── Identidad y contacto ─────────────────────────────────────────────────────
@@ -173,7 +172,7 @@ const NOSOTROS = {
 
 export const trustCards = [
   {
-    icon: Shield,
+    icon: Scale,
     title: '+15 años de experiencia en litigación penal estratégica',
     body: 'Defendemos personas, empresarios, compañías y funcionarios frente a investigaciones penales complejas.',
     sub: 'Experiencia en delitos económicos, patrimoniales, corporativos y criminalidad organizada.',
@@ -203,7 +202,7 @@ export const trustCards = [
     sub: 'Cada caso requiere más que abogados.',
   },
   {
-    icon: Zap,
+    icon: ShieldCheck,
     title: 'Prevención legal + defensa inmediata',
     body: 'Compliance penal · Investigaciones internas · Prevención corporativa · Defensa procesal · Litigación penal',
     sub: 'Prevención inteligente. Defensa contundente.',
@@ -269,7 +268,7 @@ export const serviceBlocks = [
   },
   {
     id: 'mediaticos',
-    icon: Eye,
+    icon: Newspaper,
     title: 'Casos de Alta Exposición Mediática',
     headline: 'Protección legal y reputacional en crisis públicas',
     desc: 'Intervenimos en casos donde el riesgo jurídico viene con presión mediática y daño reputacional.',
@@ -331,7 +330,7 @@ const urgencyCases = [
 
 export const differentialItems = [
   {
-    icon: FileWarning,
+    icon: FileSearch,
     title: 'Diagnóstico Estratégico Inmediato',
     text: 'Analizamos riesgo penal, exposición patrimonial, impacto empresarial y consecuencias reputacionales.',
     impact: 'Cada minuto sin estrategia aumenta el riesgo.',

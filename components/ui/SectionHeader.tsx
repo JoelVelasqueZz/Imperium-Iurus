@@ -1,30 +1,24 @@
-  import GoldDivider from './GoldDivider'
-
-  export default function SectionHeader({
-    eyebrow,
-    title,
-    subtitle,
-    invert = false,
-  }: {
-    eyebrow?: string
-    title: string
-    subtitle?: string
-    invert?: boolean
-  }) {
-    return (
-      <div className="mx-auto mb-12 max-w-3xl text-center">
-        {eyebrow ? (
-          <p className={`mb-3 font-cinzel text-xs font-semibold uppercase tracking-[0.35em] ${invert ? 'text-primary/70' : 'text-gold'}`}>
-            {eyebrow}
-          </p>
-        ) : null}
-        <h2 className={`font-cinzel text-3xl font-bold tracking-wider md:text-4xl ${invert ? 'text-primary' : 'text-gold'}`}>{title}</h2>
-        <GoldDivider />
-        {subtitle ? (
-          <p className={`font-inter text-base font-light leading-relaxed md:text-lg ${invert ? 'text-primary/70' : 'text-text-muted'}`}>
-            {subtitle}
-          </p>
-        ) : null}
-      </div>
-    )
-  }
+export default function SectionHeader({
+  eyebrow,
+  title,
+  subtitle,
+  as: Titulo = 'h2',
+  invert = false,
+  className = 'mb-8 lg:mb-12',
+}: {
+  eyebrow?: string
+  title: string
+  subtitle?: string
+  as?: 'h1' | 'h2'
+  /** Para franjas beige que todavía no usan la clase .sobre-piedra. */
+  invert?: boolean
+  className?: string
+}) {
+  return (
+    <div className={`max-w-3xl ${invert ? 'sobre-piedra' : ''} ${className}`}>
+      {eyebrow ? <p className="antetitulo mb-2">{eyebrow}</p> : null}
+      <Titulo className={Titulo === 'h1' ? 'titulo-pagina' : 'titulo-seccion'}>{title}</Titulo>
+      {subtitle ? <p className="entrada mt-3 lg:mt-4">{subtitle}</p> : null}
+    </div>
+  )
+}

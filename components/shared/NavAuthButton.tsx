@@ -5,11 +5,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
-import { CalendarDays, LayoutDashboard, LogOut, MessageCircle, PencilLine, Shield, User } from 'lucide-react'
+import { CalendarDays, ChevronDown, LayoutDashboard, LogOut, MessageCircle, PencilLine, Shield, User } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { useEditMode } from '@/components/providers/EditModeProvider'
 
-export default function NavAuthButton({ mobile = false }: { mobile?: boolean }) {
+export default function NavAuthButton({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   const router      = useRouter()
   const supabase    = createSupabaseBrowserClient()
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -46,6 +46,7 @@ export default function NavAuthButton({ mobile = false }: { mobile?: boolean }) 
 
   async function cerrarSesion() {
     setOpen(false)
+    onNavigate?.()
     await supabase.auth.signOut()
     router.push('/')
     router.refresh()
@@ -56,20 +57,13 @@ export default function NavAuthButton({ mobile = false }: { mobile?: boolean }) 
 
   // ── No logueado ────────────────────────────────────────────────
   if (!user) {
-    if (mobile) {
-      return (
-        <Link
-          href="/login"
-          className="focus-gold border-b border-border/50 py-4 font-cinzel text-sm font-medium uppercase tracking-widest text-gold/70 transition-colors hover:text-gold"
-        >
-          Iniciar sesión
-        </Link>
-      )
-    }
     return (
       <Link
         href="/login"
-        className="focus-gold relative font-cinzel text-[11px] font-medium uppercase tracking-[0.2em] text-gold/60 transition-colors duration-200 hover:text-gold"
+        onClick={onNavigate}
+        className={mobile
+          ? 'flex min-h-12 items-center border-b border-linea py-3 font-inter text-lg font-medium text-texto'
+          : 'flex min-h-11 items-center px-2 font-inter text-sm font-medium text-texto transition-colors hover:text-gold-bright'}
       >
         Iniciar sesión
       </Link>
@@ -83,73 +77,55 @@ export default function NavAuthButton({ mobile = false }: { mobile?: boolean }) 
   const avatar = user.user_metadata?.avatar_url as string | undefined
   const isGoogleUser = user.app_metadata?.provider === 'google' || user.app_metadata?.providers?.includes('google')
 
+  const cerrar = () => { setOpen(false); onNavigate?.() }
+  const fila = mobile
+    ? 'flex min-h-12 w-full items-center gap-3 text-left font-inter text-base font-medium text-texto'
+    : 'flex min-h-11 w-full items-center gap-3 px-4 text-left font-inter text-sm font-medium text-texto transition-colors hover:bg-texto/10'
+
+  const retrato = avatar ? (
+    <Image src={avatar} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
+  ) : (
+    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-linea text-texto">
+      <User size={16} aria-hidden="true" />
+    </span>
+  )
+
+  const opciones = (
+    <>
+      {!isAdmin && (
+        <Link href="/chat" onClick={cerrar} className={fila}>
+          <MessageCircle size={18} aria-hidden="true" /> Chat con su abogado
+        </Link>
+      )}
+      <Link href="/mis-citas" onClick={cerrar} className={fila}>
+        <CalendarDays size={18} aria-hidden="true" /> Mis citas
+      </Link>
+      {!isAdmin && !isGoogleUser && (
+        <Link href="/cuenta/seguridad" onClick={cerrar} className={fila}>
+          <Shield size={18} aria-hidden="true" /> Seguridad (2FA)
+        </Link>
+      )}
+      {isAdmin && (
+        <>
+          <Link href="/admin/agenda" onClick={cerrar} className={fila}>
+            <LayoutDashboard size={18} aria-hidden="true" /> Panel admin
+          </Link>
+          <button type="button" aria-pressed={editMode} onClick={() => { toggleEditMode(); cerrar() }} className={fila}>
+            <PencilLine size={18} aria-hidden="true" /> {editMode ? 'Salir del modo edición' : 'Modo edición'}
+          </button>
+        </>
+      )}
+      <button type="button" onClick={cerrarSesion} className={`${fila} ${mobile ? '' : 'border-t border-linea'}`}>
+        <LogOut size={18} aria-hidden="true" /> Cerrar sesión
+      </button>
+    </>
+  )
+
   if (mobile) {
     return (
-      <div className="border-b border-border/50 py-4">
-        <div className="mb-3 flex items-center gap-3">
-          {avatar ? (
-            <Image src={avatar} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
-          ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-gold/40 bg-gold/10">
-              <User size={14} className="text-gold" />
-            </div>
-          )}
-          <span className="font-montserrat text-sm text-gold/90">{firstName}</span>
-        </div>
-        <div className="flex flex-col gap-3">
-          {!isAdmin && (
-            <Link
-              href="/chat"
-              className="flex items-center gap-2 font-montserrat text-xs font-medium uppercase tracking-widest text-gold transition-colors hover:text-gold/80"
-            >
-              <MessageCircle size={14} />
-              Chat con su abogado
-            </Link>
-          )}
-          <Link
-            href="/mis-citas"
-            className="flex items-center gap-2 font-montserrat text-xs font-medium uppercase tracking-widest text-gold/80 transition-colors hover:text-gold"
-          >
-            <CalendarDays size={14} />
-            Mis citas
-          </Link>
-          {!isAdmin && !isGoogleUser && (
-            <Link
-              href="/cuenta/seguridad"
-              className="flex items-center gap-2 font-montserrat text-xs font-medium uppercase tracking-widest text-gold/80 transition-colors hover:text-gold"
-            >
-              <Shield size={14} />
-              Seguridad (2FA)
-            </Link>
-          )}
-          {isAdmin && (
-            <>
-              <Link
-                href="/admin/agenda"
-                className="flex items-center gap-2 font-montserrat text-xs font-medium uppercase tracking-widest text-gold/80 transition-colors hover:text-gold"
-              >
-                <LayoutDashboard size={14} />
-                Panel Admin
-              </Link>
-              <button
-                type="button"
-                onClick={toggleEditMode}
-                className="flex items-center gap-2 font-montserrat text-xs font-medium uppercase tracking-widest text-gold/80 transition-colors hover:text-gold"
-              >
-                <PencilLine size={14} />
-                Modo Edición {editMode ? '(activo)' : ''}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={cerrarSesion}
-            className="flex items-center gap-2 font-montserrat text-xs uppercase tracking-widest text-text-muted/70 transition-colors hover:text-red-400"
-          >
-            <LogOut size={14} />
-            Cerrar sesión
-          </button>
-        </div>
+      <div className="border-b border-linea py-3">
+        <p className="flex min-h-11 items-center gap-3 font-inter text-base font-semibold text-texto">{retrato}{firstName}</p>
+        {opciones}
       </div>
     )
   }
@@ -160,90 +136,16 @@ export default function NavAuthButton({ mobile = false }: { mobile?: boolean }) 
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-haspopup="menu"
-        className="focus-gold flex items-center gap-2 rounded-full border border-gold/30 py-1 pl-1 pr-3 transition-colors hover:border-gold/60 hover:bg-gold/5"
+        className="flex min-h-11 items-center gap-2 rounded-md px-2 font-inter text-sm font-medium text-texto transition-colors hover:bg-texto/10"
       >
-        {avatar ? (
-          <Image src={avatar} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
-        ) : (
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-gold/40 bg-gold/10">
-            <User size={13} className="text-gold" />
-          </div>
-        )}
-        <span className="font-montserrat text-[11px] font-medium tracking-widest text-gold/90">
-          {firstName}
-        </span>
+        {retrato}
+        <span className="max-w-[8rem] truncate">{firstName}</span>
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
 
       {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full mt-2 w-56 border border-border bg-[#0F1115] py-1 shadow-lg shadow-black/50"
-        >
-          {!isAdmin && (
-            <Link
-              href="/chat"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-gold/90 transition-colors hover:bg-gold/10 hover:text-gold"
-            >
-              <MessageCircle size={14} />
-              Chat con su abogado
-            </Link>
-          )}
-          <Link
-            href="/mis-citas"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-gold/70 transition-colors hover:bg-gold/10 hover:text-gold"
-          >
-            <CalendarDays size={14} />
-            Mis citas
-          </Link>
-          {!isAdmin && !isGoogleUser && (
-            <Link
-              href="/cuenta/seguridad"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-gold/70 transition-colors hover:bg-gold/10 hover:text-gold"
-            >
-              <Shield size={14} />
-              Seguridad (2FA)
-            </Link>
-          )}
-          {isAdmin && (
-            <>
-              <div className="mx-3 border-t border-border/60" />
-              <Link
-                href="/admin/agenda"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-gold/90 transition-colors hover:bg-gold/10 hover:text-gold"
-              >
-                <LayoutDashboard size={14} />
-                Panel Admin
-              </Link>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => { toggleEditMode(); setOpen(false) }}
-                className="flex w-full items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-gold/70 transition-colors hover:bg-gold/10 hover:text-gold"
-              >
-                <PencilLine size={14} />
-                Modo Edición {editMode ? '(activo)' : ''}
-              </button>
-            </>
-          )}
-          <div className="mx-3 border-t border-border/60" />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={cerrarSesion}
-            className="flex w-full items-center gap-3 px-4 py-3 font-montserrat text-xs uppercase tracking-widest text-text-muted transition-colors hover:bg-red-950/30 hover:text-red-400"
-          >
-            <LogOut size={14} />
-            Cerrar sesión
-          </button>
+        <div className="absolute right-0 top-full mt-2 w-60 animate-aparecer overflow-hidden rounded-[10px] border border-linea bg-panel py-1">
+          {opciones}
         </div>
       )}
     </div>

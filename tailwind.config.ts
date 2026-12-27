@@ -25,6 +25,23 @@ const config: Config = {
 
         // Estructura
         border: '#2B3445', // Líneas divisorias
+
+        // Tokens por función: cambian solos dentro de .sobre-piedra (franjas
+        // beige) y del tema claro del panel. Los valores están en globals.css.
+        fondo:           'rgb(var(--fondo) / <alpha-value>)',
+        panel:           'rgb(var(--panel) / <alpha-value>)',
+        barra:           'rgb(var(--barra) / <alpha-value>)',
+        texto:           'rgb(var(--texto) / <alpha-value>)',
+        suave:           'rgb(var(--suave) / <alpha-value>)',
+        acento:          'rgb(var(--acento) / <alpha-value>)',
+        linea:           'rgb(var(--linea) / <alpha-value>)',
+        campo:           'rgb(var(--campo) / <alpha-value>)',
+        peligro:         'rgb(var(--peligro) / <alpha-value>)',
+        'peligro-fondo': 'rgb(var(--peligro-fondo) / <alpha-value>)',
+      },
+      fontSize: {
+        portada: ['clamp(1.75rem, 8.2vw, 2rem)', { lineHeight: '1.12' }],
+        'portada-lg': ['clamp(2.75rem, 4.1vw, 3.5rem)', { lineHeight: '1.08' }],
       },
       fontFamily: {
         trajan:    ['var(--font-trajan)',     'serif'],
@@ -34,19 +51,13 @@ const config: Config = {
         // mantenido para compatibilidad con clases existentes
         montserrat:['var(--font-montserrat)','sans-serif'],
       },
-      animation: {
-        'pulse-gold':  'pulseGold 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'fade-in-up':  'fadeInUp 0.6s ease-out forwards',
-      },
       keyframes: {
-        pulseGold: {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(201, 166, 70, 0.4)' },
-          '70%':      { boxShadow: '0 0 0 10px rgba(201, 166, 70, 0)' },
-        },
-        fadeInUp: {
-          '0%':   { opacity: '0', transform: 'translateY(24px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
+        aparecer:  { from: { opacity: '0' }, to: { opacity: '1' } },
+        subir:     { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
+      },
+      animation: {
+        aparecer: 'aparecer 150ms ease-out',
+        subir:    'subir 200ms ease-out',
       },
     },
   },
