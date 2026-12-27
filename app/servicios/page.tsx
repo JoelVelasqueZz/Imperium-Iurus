@@ -24,7 +24,7 @@ export default async function ServiciosPage() {
   return (
     <main>
       <CatalogoServicios areas={areas} />
-      <ServicesBlock />
+      <ServicesBlock centrado />
       <FinalCTA />
     </main>
   )

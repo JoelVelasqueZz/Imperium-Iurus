@@ -67,25 +67,34 @@ export default async function AreaPage({ params }: Props) {
             <span aria-current="page">{area.nombre}</span>
           </nav>
 
-          <h1 className="titulo-pagina max-w-[24ch]">{area.nombre}</h1>
+          <div className="mx-auto mb-8 max-w-4xl text-center lg:mb-12">
+            <p className="antetitulo mb-2">Área {String(area.numero).padStart(2, '0')}</p>
+            <h1 className="titulo-pagina !text-gold">{area.nombre}</h1>
+            <div className="mx-auto mt-4 h-0.5 w-16 bg-gold" />
+          </div>
 
           {area.servicios.length === 0 ? (
-            <p className="entrada mt-5">Los servicios de esta área estarán disponibles próximamente.</p>
+            <p className="entrada mx-auto text-center">Los servicios de esta área estarán disponibles próximamente.</p>
           ) : (
-            <ul className="mt-6 grid border-t border-linea sm:grid-cols-2 sm:gap-x-14 lg:mt-10">
+            <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
               {area.servicios.map((servicio) => (
-                <li key={servicio.slug} className="border-b border-linea py-3.5">
-                  <h2 className="font-inter text-base font-medium text-texto lg:text-lg">{servicio.nombre}</h2>
+                <li key={servicio.slug} className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel p-3 lg:p-5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-gold/70 bg-primary font-trajan text-base font-bold text-gold" aria-hidden="true">
+                    {String(servicio.numero).padStart(2, '0')}
+                  </span>
+                  <h2 className="font-inter text-base font-medium leading-snug text-texto lg:text-lg">{servicio.nombre}</h2>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <BotonesUrgencia />
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:mt-12">
+            <BotonesUrgencia className="w-full sm:w-auto" />
             <Button href="/agenda" variant="tertiary" className="sm:ml-3">Agendar una cita</Button>
           </div>
-          <Button href="/servicios" variant="tertiary" className="mt-3"><ArrowLeft size={18} aria-hidden="true" /> Todas las áreas</Button>
+          <p className="mt-3 text-center">
+            <Button href="/servicios" variant="tertiary"><ArrowLeft size={18} aria-hidden="true" /> Todas las áreas</Button>
+          </p>
         </div>
       </section>
       <FinalCTA />
