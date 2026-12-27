@@ -221,6 +221,33 @@ Si responde `success: false`, el mensaje real de Google aparece en la terminal d
 
 **En producción la ruta devuelve 404.** La ruta `app/api/dev/google-eventos/route.ts` comprueba `process.env.NODE_ENV === 'production'` y en ese caso responde `404`. Para comprobarlo en local: detener `npm run dev`, ejecutar `npm run build` y luego `npm start`, y abrir la misma dirección. Debe responder `404` con `{"success":false,"error":"No encontrado"}`.
 
+## Crear eventos (T09)
+
+`POST /api/ia/calendario/crear-evento` — solo para el administrador con sesión iniciada en el panel.
+
+```json
+{
+  "titulo": "Reunión Imperium Iuris",
+  "fecha": "2027-01-20",
+  "hora": "10:00",
+  "duracion": 30,
+  "descripcion": "Opcional, sin datos del caso",
+  "enlace": "https://ejemplo.com/opcional"
+}
+```
+
+- `fecha` y `hora` son de Ecuador (`America/Guayaquil`); `duracion` va en minutos.
+- `enlace` es un vínculo cualquiera: se agrega al final de la descripción. No crea un Google Meet.
+- Las reglas de validación están en `eventoCalendarioSchema` (`lib/schemas.ts`, T11).
+
+| Respuesta | Cuándo |
+| --- | --- |
+| `201` | Evento creado: `{ "success": true, "data": { "id", "url" } }` |
+| `400` | El cuerpo no es JSON |
+| `401` | Sin sesión de administrador |
+| `422` | Datos inválidos; `issues` indica qué corregir en cada campo |
+| `502` | Google rechazó la petición o no respondió; el detalle queda en la terminal |
+
 ## Mantenimiento: el token vence cada 7 días
 
 Mientras la app esté en **Prueba (Testing)**, Google invalida el refresh token de los usuarios de prueba a los 7 días. El síntoma es el error `invalid_grant` en la terminal. Solución: repetir el **Paso 6** y reemplazar `GOOGLE_REFRESH_TOKEN` en `.env.local`.
