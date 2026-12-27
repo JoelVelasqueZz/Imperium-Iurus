@@ -9,7 +9,6 @@ import MotionProvider from '@/components/providers/MotionProvider'
 import { getSiteConfig } from '@/lib/config'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
-import { hayArticulos } from '@/lib/blog'
 import { isOfficeHours } from '@/lib/config-utils'
 import { BRAND } from '@/lib/constants'
 import { SITE_URL } from '@/lib/site'
@@ -111,7 +110,7 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [config, conBlog] = await Promise.all([getSiteConfig(), hayArticulos()])
+  const config = await getSiteConfig()
   const { contacto, horario_atencion } = config
 
   const user = await getUser()
@@ -158,7 +157,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ConfigProvider config={config}>
           <EditModeProvider isAdmin={isAdmin}>
             <MotionProvider>
-              <PublicShell enHorario={isOfficeHours(horario_atencion)} hayArticulos={conBlog}>{children}</PublicShell>
+              <PublicShell enHorario={isOfficeHours(horario_atencion)}>{children}</PublicShell>
             </MotionProvider>
           </EditModeProvider>
         </ConfigProvider>

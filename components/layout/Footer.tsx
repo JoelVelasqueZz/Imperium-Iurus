@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Facebook, Instagram, Linkedin } from 'lucide-react'
 import { BRAND, type NAV_LINKS } from '@/lib/constants'
-import { esPerfil, telefonoValido } from '@/lib/config-utils'
+import { telefonoValido } from '@/lib/config-utils'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -20,7 +20,7 @@ export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
     { href: redes_sociales.linkedin,  Icon: Linkedin,  label: 'LinkedIn'  },
     { href: redes_sociales.instagram, Icon: Instagram, label: 'Instagram' },
     { href: redes_sociales.facebook,  Icon: Facebook,  label: 'Facebook'  },
-  ].filter((s) => esPerfil(s.href))
+  ].filter((s) => s.href)
 
   const enlace = 'inline-flex min-h-11 items-center text-base text-suave transition-colors hover:text-gold-bright hover:underline hover:underline-offset-4'
 
@@ -36,7 +36,7 @@ export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
             <span className="font-trajan text-lg font-bold text-gold">{BRAND.name}</span>
           </div>
           <p className="mt-4 max-w-[45ch] text-base leading-relaxed text-suave">{footer.descripcion}</p>
-          <p className="mt-3 text-sm text-suave">{BRAND.location}</p>
+          <p className="mt-3 text-base font-medium text-gold">{BRAND.location}</p>
           {socialLinks.length > 0 && (
             <div className="mt-3 flex gap-2">
               {socialLinks.map(({ href, Icon, label }) => (
@@ -56,8 +56,8 @@ export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
         </div>
 
         <nav aria-label="Pie de página">
-          <h2 className="mb-1 text-base font-semibold text-texto">Navegación</h2>
-          <ul className="grid grid-cols-2">
+          <h2 className="mb-1 text-lg font-semibold text-gold">Navegación</h2>
+          <ul className="grid grid-cols-2 md:grid-cols-1">
             {enlaces.map((link) => (
               <li key={link.href}><Link href={link.href} className={enlace}>{link.label}</Link></li>
             ))}
@@ -65,17 +65,16 @@ export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
         </nav>
 
         <div>
-          <h2 className="mb-1 text-base font-semibold text-texto">Contacto</h2>
+          <h2 className="mb-1 text-lg font-semibold text-gold">Contacto</h2>
           <ul className="text-base text-suave">
+            <li className="py-2">{contacto.direccion}</li>
             {telefonoValido(contacto.telefono) && (
               <li><a href={`tel:${contacto.telefono.replace(/[^\d+]/g, '')}`} className={`${enlace} !text-texto`}>{contacto.telefono}</a></li>
             )}
             {contacto.correo && (
               <li><a href={`mailto:${contacto.correo}`} className={`${enlace} break-all`}>{contacto.correo}</a></li>
             )}
-            <li className="py-1.5">{contacto.direccion}</li>
-            <li className="py-1.5">{contacto.horas}</li>
-            <li className="py-1.5">{contacto.emergencia}</li>
+            <li className="py-2">{contacto.horas} | {contacto.emergencia}</li>
           </ul>
         </div>
       </div>

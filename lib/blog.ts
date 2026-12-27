@@ -20,8 +20,8 @@ const consultar = unstable_cache(
 )
 
 /**
- * ¿Hay al menos un artículo publicado? Mientras no lo haya, el blog no sale en el menú,
- * el pie ni el mapa del sitio. Si la consulta falla responde que sí, para no esconder uno que existe.
+ * ¿Hay al menos un artículo publicado? Mientras no lo haya, el blog sigue en el menú pero
+ * no se ofrece a los buscadores ni sale en el mapa del sitio. Si la consulta falla responde que sí, para no esconder uno que existe.
  */
 export async function hayArticulos(): Promise<boolean> {
   try {

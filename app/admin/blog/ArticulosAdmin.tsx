@@ -70,7 +70,7 @@ export default function ArticulosAdmin({ articulos: initial }: { articulos: Arti
     return (
       <EstadoVacio
         icono={Newspaper}
-        texto="Escriba el primer artículo. Mientras no haya ninguno publicado, el blog no aparece en el menú del sitio."
+        texto="Escriba el primer artículo. Mientras no haya ninguno publicado, la página del blog avisa que está vacía."
         accion={<Button href="/admin/blog/nuevo" compacto><Plus size={18} aria-hidden="true" /> Nuevo artículo</Button>}
       />
     )
@@ -91,7 +91,7 @@ export default function ArticulosAdmin({ articulos: initial }: { articulos: Arti
   return (
     <>
       {!articulos.some((a) => a.publicado) && (
-        <p className="mb-5 text-base text-suave">Ninguno está publicado, así que el blog no aparece en el menú del sitio.</p>
+        <p className="mb-5 text-base text-suave">Ninguno está publicado, así que la página del blog avisa que está vacía.</p>
       )}
       <ul className="divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel">
         {articulos.map((art) => (

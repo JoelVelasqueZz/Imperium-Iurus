@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Button from '@/components/ui/Button'
+import { ArrowRight } from 'lucide-react'
 import BlogHeader from '@/components/blog/BlogHeader'
 import { hayArticulos } from '@/lib/blog'
 import { supabase } from '@/lib/supabase'
@@ -61,55 +61,38 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       <div className="contenedor">
         <BlogHeader />
 
-        {categorias.length > 1 && (
-          <nav aria-label="Categorías" className="mb-6 flex flex-wrap gap-2">
-            {categorias.map((categoria) => (
-              <Link
-                key={categoria}
-                href={categoria === 'Todos' ? '/blog' : `/blog?categoria=${encodeURIComponent(categoria)}`}
-                aria-current={selected === categoria ? 'true' : undefined}
-                className={`inline-flex min-h-11 items-center rounded-md border px-4 text-base ${
-                  selected === categoria ? 'border-gold font-semibold text-gold' : 'border-campo text-texto hover:border-suave'
-                }`}
-              >
-                {categoria}
-              </Link>
-            ))}
-          </nav>
-        )}
+        <nav aria-label="Categorías" className="mb-8 flex flex-wrap justify-center gap-2.5 lg:mb-10">
+          {categorias.map((categoria) => (
+            <Link
+              key={categoria}
+              href={categoria === 'Todos' ? '/blog' : `/blog?categoria=${encodeURIComponent(categoria)}`}
+              aria-current={selected === categoria ? 'true' : undefined}
+              className={`inline-flex min-h-11 items-center rounded-md border px-4 text-base ${
+                selected === categoria ? 'border-gold bg-gold font-semibold text-primary' : 'border-campo text-texto hover:border-gold hover:text-gold'
+              }`}
+            >
+              {categoria}
+            </Link>
+          ))}
+        </nav>
 
         {articulos.length === 0 ? (
-          <div className="max-w-xl border-t border-linea pt-6">
-            <h2 className="titulo-fila">
-              {selected === 'Todos' ? 'Todavía no hay artículos publicados.' : `No hay artículos en "${selected}".`}
-            </h2>
-            <p className="lectura mt-2">Mientras tanto, puede revisar nuestros servicios o escribirnos sobre su caso.</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Button href="/servicios" variant="secondary">Ver servicios</Button>
-              <Button href="/contacto" variant="secondary">Ir a Contacto</Button>
-            </div>
-          </div>
+          <p className="py-14 text-center text-lg text-texto lg:py-20">No hay artículos publicados{selected !== 'Todos' ? ` en "${selected}"` : ''} aún.</p>
         ) : (
-          <ul>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {articulos.map((art) => (
-              <li key={art.slug} className="gap-10 border-t border-linea py-6 lg:grid lg:grid-cols-[14rem_1fr] lg:py-8">
-                <p className="text-sm leading-relaxed text-suave lg:pt-1">
-                  <span className="font-semibold text-texto">{art.categoria}</span><br />
-                  {fmtDate(art.created_at)}<br />
-                  {art.tiempo_lectura} de lectura
-                </p>
-                <article className="mt-3 lg:mt-0">
-                  <h2 className="text-xl font-semibold leading-snug text-texto lg:text-2xl">
-                    <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">{art.titulo}</Link>
-                  </h2>
-                  <p className="lectura mt-1">{art.resumen}</p>
-                  <Link href={`/blog/${art.slug}`} aria-label={`Leer artículo: ${art.titulo}`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-gold underline underline-offset-4">
-                    Leer artículo
-                  </Link>
-                </article>
-              </li>
+              <article key={art.slug} className="flex flex-col rounded-[10px] border border-linea bg-panel p-5 transition-colors hover:border-gold lg:p-7">
+                <p className="text-sm font-medium text-gold">{art.categoria} · {fmtDate(art.created_at)} · {art.tiempo_lectura}</p>
+                <h2 className="titulo-fila mt-2">
+                  <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">{art.titulo}</Link>
+                </h2>
+                <p className="mt-2 flex-1 text-base leading-relaxed text-suave">{art.resumen}</p>
+                <Link href={`/blog/${art.slug}`} aria-label={`Leer artículo: ${art.titulo}`} className="mt-3 inline-flex min-h-11 items-center gap-2 self-start font-semibold text-gold hover:text-gold-bright hover:underline hover:underline-offset-4">
+                  Leer artículo <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </article>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </main>

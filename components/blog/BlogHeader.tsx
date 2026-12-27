@@ -20,6 +20,7 @@ export default function BlogHeader() {
           eyebrow={blog_page.eyebrow}
           title={blog_page.titulo}
           subtitle={blog_page.subtitulo}
+          centrado
         />
       </EditableSection>
 
