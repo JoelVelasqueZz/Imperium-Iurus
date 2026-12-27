@@ -57,7 +57,7 @@ Mismo criterio que en Inicio: estructura, orden y textos publicados; solo cambia
 ### Datos de ejemplo para la vista local
 
 - En la base de desarrollo: un artículo, 5 citas, 3 consultas y 3 chats ficticios. Se cargan con `presentacion/ejemplos.mjs` y se quitan con `presentacion/quitar-ejemplos.sql`.
-- Registros «[PRUEBA]»: borrados los testimonios y artículos. Las 4 citas y 4 consultas solo están ocultas en la vista local; la base no deja borrarlas desde el servidor y falta ejecutar `presentacion/borrar-en-supabase.sql`.
+- Registros «[PRUEBA]»: borrados los testimonios y artículos. Las 4 citas y 4 consultas, más 3 consultas y 11 mensajes simulados que quedaron repetidos, solo están ocultos en la vista local; la base no deja borrarlos desde el servidor y falta ejecutar `presentacion/borrar-en-supabase.sql`.
 - Tres testimonios inventados (Juan Pérez, María Torres, Carlos Mendoza): existen **solo en la vista local** (`presentacion/datos.cjs`). No publicarlos: el sitio real necesita testimonios de clientes reales que los autoricen.
 - El artículo «¿Qué hacer si lo detienen?» debe revisarlo el abogado antes de publicarse en el sitio real.
 
@@ -112,5 +112,8 @@ Las pantallas del panel y del portal se revisaron **con datos ficticios en una p
 
 ## Para retomar
 
+- **Estado al 27/12/2026:** páginas públicas y panel terminados en la rama `rediseno/interfaz`, sin subir. Siguen dos reuniones, primero con Mariux y después con Frey; lo que pidan se aplica en esta rama.
+- **Antes de cada reunión**, desde esta carpeta: `node --env-file=.env.local presentacion/ejemplos.mjs` (pone las citas en fechas próximas) y `node presentacion/iniciar.mjs` (abre el sitio en http://localhost:3000).
+- `presentacion/` no está en git: existe solo en esta PC.
 - Carpeta `Imperium-Iuris-Rediseno`. Su `.env.local` apunta a `imperium-iuris-dev` y tiene una clave de Resend inválida a propósito.
 - Capturas en `docs/capturas/` (no se confirman). Abrir `antes-y-despues.html`.
