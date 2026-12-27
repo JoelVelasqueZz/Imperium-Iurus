@@ -14,25 +14,24 @@ export default function AperturaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
-    <section className="bajo-cabecera bg-barra pb-12 lg:pb-20">
-      <div className="contenedor">
-        {nosotros_page.eyebrow && <p className="antetitulo mb-2">{nosotros_page.eyebrow}</p>}
-        <h1 className="titulo-pagina max-w-[22ch]">{nosotros_page.titulo}</h1>
-        <p className="entrada mt-5 lg:mt-6">
+    <section className="bajo-cabecera bg-card-bg pb-12 lg:pb-20">
+      <div className="contenedor text-center">
+        {nosotros_page.eyebrow && <p className="antetitulo mb-3 lg:text-base">{nosotros_page.eyebrow}</p>}
+        <h1 className="titulo-pagina mx-auto max-w-5xl uppercase max-[359px]:text-[1.625rem] lg:text-[3.5rem] lg:tracking-[0.03em]">{nosotros_page.titulo}</h1>
+        <div className="mx-auto mt-5 h-0.5 w-24 bg-gold" />
+        <p className="entrada mx-auto mt-6">
           <Highlight
             text={nosotros_page.intro}
             phrases={['libertad', 'el patrimonio', 'la reputación', 'la continuidad empresarial']}
             className="font-semibold text-texto"
           />
         </p>
-        <div className="mt-6 grid gap-4 border-t border-linea pt-6 lg:mt-10 lg:grid-cols-2 lg:gap-14 lg:pt-8">
-          <p className="lectura">
-            <Highlight text={nosotros_page.descripcion} phrases={['derecho penal estratégico']} className="font-semibold text-gold" />
-          </p>
-          <p className="lectura">
-            <Highlight text={nosotros_page.tagline} phrases={['respuesta inmediata']} className="font-semibold text-texto" />
-          </p>
-        </div>
+        <p className="lectura mx-auto mt-6 !text-texto lg:text-lg">
+          <Highlight text={nosotros_page.descripcion} phrases={['derecho penal estratégico']} className="font-semibold text-gold" />
+        </p>
+        <p className="lectura mx-auto mt-4 lg:text-lg">
+          <Highlight text={nosotros_page.tagline} phrases={['respuesta inmediata']} className="font-semibold text-texto" />
+        </p>
       </div>
     </section>
     </EditableSection>

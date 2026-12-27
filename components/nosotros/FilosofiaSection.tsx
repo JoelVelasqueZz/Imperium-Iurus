@@ -19,16 +19,19 @@ export default function FilosofiaSection() {
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-primary py-12 lg:py-20">
       <div className="contenedor">
-        <SectionHeader title={nosotros_page.filosofia_titulo} subtitle={nosotros_page.filosofia_subtitulo} />
-        <div className="grid gap-y-6 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-linea">
+        <SectionHeader title={nosotros_page.filosofia_titulo} subtitle={nosotros_page.filosofia_subtitulo} centrado />
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 lg:gap-5">
           {nosotros_page.pilares.map((pillar, index) => (
-            <article key={index} className="lg:px-7 lg:first:pl-0 lg:last:pr-0">
-              <h3 className="titulo-fila">{pillar.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-suave">{pillar.text}</p>
+            <article key={index} className="flex gap-4 rounded-[10px] border border-linea bg-panel p-5 lg:block lg:p-6">
+              <p className="w-10 shrink-0 font-trajan text-3xl font-bold leading-none text-gold lg:w-auto lg:text-4xl" aria-hidden="true">{ROMANOS[index]}</p>
+              <div>
+                <h3 className="titulo-fila lg:mt-5">{pillar.title}</h3>
+                <p className="mt-1.5 text-base leading-relaxed text-suave lg:mt-3">{pillar.text}</p>
+              </div>
             </article>
           ))}
         </div>
-        <p className="titulo-fila mt-8 text-gold lg:mt-12">{nosotros_page.filosofia_closing}</p>
+        <p className="cierre mt-8 lg:mt-12">{nosotros_page.filosofia_closing}</p>
       </div>
     </section>
     </EditableSection>

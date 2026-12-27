@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Highlight from '@/components/ui/Highlight'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -15,17 +16,17 @@ export default function PorQueSection() {
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-barra py-12 lg:py-20">
-      <div className="contenedor lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
-        <div>
-          <SectionHeader title={por_que_block.titulo} subtitle={por_que_block.subtitulo} className="mb-5" />
-          <p className="lectura">{por_que_block.texto}</p>
-        </div>
-        <ul className="mt-8 divide-y divide-linea border-y border-linea lg:mt-0 lg:self-start">
+      <div className="contenedor">
+        <SectionHeader title={por_que_block.titulo} subtitle={por_que_block.subtitulo} centrado />
+        <ul className="flex flex-wrap justify-center gap-2.5 lg:grid lg:grid-cols-5 lg:gap-4">
           {por_que_block.items.map((risk, index) => (
-            <li key={index} className="titulo-fila py-3 lg:py-4">{risk}</li>
+            <li key={index} className="flex min-h-12 items-center justify-center rounded-md border border-linea bg-panel px-4 py-3 text-center text-base font-semibold leading-snug text-gold lg:min-h-20 lg:text-lg">{risk}</li>
           ))}
         </ul>
-        <p className="titulo-fila mt-8 text-gold lg:col-span-2 lg:mt-12">{por_que_block.closing}</p>
+        <p className="lectura mx-auto mt-8 text-center lg:mt-10 lg:text-lg">
+          <Highlight text={por_que_block.texto} phrases={['antes de que una crisis jurídica genere daños irreversibles']} className="font-semibold text-texto" />
+        </p>
+        <p className="mt-6 text-balance text-center font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-8 lg:text-[1.75rem] lg:tracking-[0.04em]">{por_que_block.closing}</p>
       </div>
     </section>
     </EditableSection>

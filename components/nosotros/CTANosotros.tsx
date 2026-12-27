@@ -15,10 +15,11 @@ export default function CTANosotros() {
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-card-bg py-12 lg:py-20">
-      <div className="contenedor">
-        <h2 className="titulo-pagina max-w-[20ch]">{cta_nosotros.titulo}</h2>
-        <p className="entrada mt-3 lg:mt-4">{cta_nosotros.subtitulo}</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+      <div className="contenedor text-center">
+        <h2 className="titulo-pagina mx-auto max-w-4xl uppercase max-[359px]:text-[1.625rem]">{cta_nosotros.titulo}</h2>
+        <div className="mx-auto mt-5 h-0.5 w-24 bg-gold" />
+        <p className="entrada mx-auto mt-5">{cta_nosotros.subtitulo}</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:mt-9">
           <Button href="/contacto">{cta_nosotros.boton_primary}</Button>
           <Button href="/contacto?tipo=urgencia" variant="secondary">{cta_nosotros.boton_secondary}</Button>
         </div>

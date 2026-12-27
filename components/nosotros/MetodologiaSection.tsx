@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -14,22 +15,29 @@ export default function MetodologiaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="sobre-piedra bg-stone-light py-12 lg:py-20">
-      <div className="contenedor">
-        <SectionHeader title={metodologia_block.titulo} subtitle={metodologia_block.subtitulo} />
-        {/* Los números se quedan: aquí sí son pasos en orden. */}
-        <ol className="grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-3 lg:gap-x-14">
-          {metodologia_block.pasos.map(({ titulo, texto }, index) => (
-            <li key={index} className="group relative flex gap-4 pb-7 last:pb-0 lg:pb-9">
-              <span className="absolute bottom-0 left-[1.1875rem] top-10 w-px bg-linea group-last:hidden lg:group-[&:nth-child(3n)]:hidden" aria-hidden="true" />
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-inter text-lg font-semibold text-gold" aria-hidden="true">{index + 1}</span>
-              <div className="pt-1.5">
-                <h3 className="titulo-fila">{titulo}</h3>
-                <p className="mt-1.5 text-base leading-relaxed text-suave">{texto}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+    <section className="sobre-piedra relative overflow-hidden bg-stone py-12 lg:py-20">
+      {/* Águila de la firma como marca de agua */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <Image src="/isotipo-aguila.png" alt="" width={700} height={636} className="h-[80%] w-auto max-w-[90%] select-none object-contain opacity-[0.08]" />
+      </div>
+
+      <div className="contenedor relative">
+        <SectionHeader title={metodologia_block.titulo} subtitle={metodologia_block.subtitulo} centrado />
+        <div className="relative mx-auto max-w-4xl">
+          <div className="absolute bottom-0 left-2.5 top-0 w-0.5 -translate-x-1/2 bg-gold md:left-1/2" aria-hidden="true" />
+          <ol className="space-y-4 md:space-y-6">
+            {metodologia_block.pasos.map(({ titulo, texto }, index) => (
+              <li key={index} className="relative pl-9 md:grid md:grid-cols-2 md:gap-14 md:pl-0">
+                <span className="absolute left-2.5 top-6 h-5 w-5 -translate-x-1/2 rounded-full border-[3px] border-gold bg-primary md:left-1/2" aria-hidden="true" />
+                <div className={`rounded-[10px] border border-linea bg-panel p-5 lg:p-6 ${index % 2 === 0 ? 'md:col-start-2' : 'md:text-right'}`}>
+                  <p className="text-sm font-semibold text-suave">Paso {index + 1}</p>
+                  <h3 className="titulo-fila mt-1">{titulo}</h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-texto">{texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
     </EditableSection>

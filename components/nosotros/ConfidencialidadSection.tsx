@@ -17,12 +17,16 @@ export default function ConfidencialidadSection() {
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-primary py-12 lg:py-20">
       <div className="contenedor">
-        <Lock className="mb-4 text-gold" size={32} aria-hidden="true" />
-        <SectionHeader title={confidencialidad_block.titulo} subtitle={confidencialidad_block.subtitulo} className="mb-6 lg:mb-8" />
-        <ul className="max-w-3xl space-y-2 text-lg font-medium text-texto sm:columns-2 sm:gap-x-10">
-          {confidencialidad_block.items.map((item, index) => <li key={index}>{item}</li>)}
+        <SectionHeader title={confidencialidad_block.titulo} subtitle={confidencialidad_block.subtitulo} centrado />
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
+          {confidencialidad_block.items.map((item, index) => (
+            <li key={index} className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel px-5 py-3.5 text-lg font-medium leading-snug text-texto lg:flex-col lg:gap-3 lg:px-3 lg:py-6 lg:text-center">
+              <Lock className="shrink-0 text-gold" size={26} aria-hidden="true" />
+              {item}
+            </li>
+          ))}
         </ul>
-        <p className="titulo-fila mt-8 text-gold lg:mt-10">{confidencialidad_block.closing}</p>
+        <p className="cierre mt-8 lg:mt-12">{confidencialidad_block.closing}</p>
       </div>
     </section>
     </EditableSection>

@@ -32,17 +32,17 @@ export default function FirmaGallery() {
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-primary py-12 lg:py-20">
       <div className="contenedor">
-        <SectionHeader eyebrow={imagenes.galeria_nosotros_eyebrow} title={imagenes.galeria_nosotros_titulo} />
-        <div className="grid grid-cols-2 gap-2 lg:gap-3">
+        <SectionHeader eyebrow={imagenes.galeria_nosotros_eyebrow} title={imagenes.galeria_nosotros_titulo} centrado />
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
           {galleryImages.map(({ src, alt }, i) => (
             <button
               type="button"
               key={i}
               onClick={() => setLightbox(i)}
-              className="relative aspect-[3/2] overflow-hidden"
+              className="relative aspect-[3/2] overflow-hidden rounded-md border border-linea transition-colors hover:border-gold"
               aria-label={`Ampliar foto: ${alt}`}
             >
-              <Image src={src} alt={alt} fill sizes="(min-width: 1152px) 560px, 50vw" className="object-cover" />
+              <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 270px, 50vw" className="object-cover" />
             </button>
           ))}
         </div>
