@@ -242,7 +242,9 @@ export default function SeguridadPage() {
               <div className="mb-6 flex justify-center">
                 <div className="rounded-lg bg-white p-4 shadow-lg">
                   {qrCode && (
-                    <Image src={qrCode} alt="Código QR para 2FA" width={192} height={192} className="h-48 w-48" unoptimized />
+                    // QR como data URI SVG generado por Supabase: next/image no admite este src.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={qrCode} alt="Código QR para 2FA" width={192} height={192} className="h-48 w-48" />
                   )}
                 </div>
               </div>
