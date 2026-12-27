@@ -6,11 +6,11 @@ import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Servicios',
-  description: 'Defensa penal para personas, empresas, funcionarios públicos y casos mediáticos en Ecuador. Estrategia jurídica integral con cobertura nacional.',
+  description: 'Asesoría y defensa jurídica en Ecuador para personas y empresas. Conozca nuestras áreas de práctica y servicios.',
   alternates: { canonical: `${SITE_URL}/servicios` },
   openGraph: {
     title: 'Servicios | Imperium Iuris',
-    description: 'Defensa penal estratégica para personas, empresas y funcionarios en Ecuador.',
+    description: 'Asesoría y defensa jurídica en Ecuador para personas y empresas. Conozca nuestras áreas de práctica y servicios.',
     url: `${SITE_URL}/servicios`,
   },
 }
