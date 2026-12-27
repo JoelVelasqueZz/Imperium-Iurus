@@ -14,15 +14,10 @@ export default function VisionSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-stone px-4 py-24 text-center sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <SectionHeader title={nosotros_page.vision_titulo} invert />
-        <p className="text-lg font-light leading-8 text-primary/70">
-          {nosotros_page.vision}
-        </p>
-        <p className="mt-8 font-trajan text-2xl font-bold uppercase tracking-[0.1em] text-primary">
-          {nosotros_page.vision_tagline}
-        </p>
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={nosotros_page.vision_titulo} subtitle={nosotros_page.vision} className="mb-6" />
+        <p className="titulo-fila">{nosotros_page.vision_tagline}</p>
       </div>
     </section>
     </EditableSection>

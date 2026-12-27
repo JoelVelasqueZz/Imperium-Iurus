@@ -76,6 +76,9 @@ body {
 @layer components {
   .contenedor { @apply mx-auto w-full max-w-6xl px-4 min-[430px]:px-5 lg:px-8; }
 
+  /* Primera sección de cada página: deja libre la cabecera fija (60 y 72 px). */
+  .bajo-cabecera { @apply pt-[calc(60px+2rem)] lg:pt-[calc(72px+4rem)]; }
+
   .titulo-pagina  { @apply text-balance font-trajan text-[1.875rem] font-bold leading-[1.15] text-texto lg:text-[2.75rem]; }
   .titulo-seccion { @apply text-balance font-trajan text-[1.375rem] font-bold leading-[1.2] text-texto lg:text-[2.125rem]; }
   .titulo-fila    { @apply font-inter text-lg font-semibold leading-snug text-texto lg:text-xl; }

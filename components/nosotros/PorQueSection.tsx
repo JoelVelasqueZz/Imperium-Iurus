@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -15,27 +14,18 @@ export default function PorQueSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-secondary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <SectionHeader
-          title={por_que_block.titulo}
-          subtitle={por_que_block.subtitulo}
-        />
-        <div className="grid gap-4 md:grid-cols-5">
-          {por_que_block.items.map((risk, index) => (
-            <Reveal key={risk} delay={index * 0.06}>
-              <div className="border border-border bg-card-bg p-5 text-center font-cinzel text-sm font-semibold uppercase tracking-wider text-gold-light">
-                {risk}
-              </div>
-            </Reveal>
-          ))}
+    <section className="bg-barra py-12 lg:py-20">
+      <div className="contenedor lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+        <div>
+          <SectionHeader title={por_que_block.titulo} subtitle={por_que_block.subtitulo} className="mb-5" />
+          <p className="lectura">{por_que_block.texto}</p>
         </div>
-        <p className="mx-auto mt-10 max-w-3xl text-center text-base font-light leading-8 text-text-muted">
-          {por_que_block.texto}
-        </p>
-        <p className="mt-6 text-center font-trajan text-2xl font-bold uppercase tracking-[0.12em] text-white">
-          {por_que_block.closing}
-        </p>
+        <ul className="mt-8 divide-y divide-linea border-y border-linea lg:mt-0 lg:self-start">
+          {por_que_block.items.map((risk, index) => (
+            <li key={index} className="titulo-fila py-3 lg:py-4">{risk}</li>
+          ))}
+        </ul>
+        <p className="titulo-fila mt-8 text-gold lg:col-span-2 lg:mt-12">{por_que_block.closing}</p>
       </div>
     </section>
     </EditableSection>

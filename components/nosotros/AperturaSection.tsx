@@ -14,35 +14,25 @@ export default function AperturaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
-    <section className="premium-surface px-4 pb-20 pt-36 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl text-center">
-        <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold-light">
-          {nosotros_page.eyebrow}
-        </p>
-        <h1 className="mt-6 font-trajan text-4xl font-bold uppercase tracking-[0.08em] text-white md:text-6xl">
-          {nosotros_page.titulo}
-        </h1>
-        <p className="mx-auto mt-7 max-w-3xl text-lg font-light leading-8 text-text-muted">
+    <section className="bajo-cabecera bg-barra pb-12 lg:pb-20">
+      <div className="contenedor">
+        {nosotros_page.eyebrow && <p className="antetitulo mb-2">{nosotros_page.eyebrow}</p>}
+        <h1 className="titulo-pagina max-w-[22ch]">{nosotros_page.titulo}</h1>
+        <p className="entrada mt-5 lg:mt-6">
           <Highlight
             text={nosotros_page.intro}
             phrases={['libertad', 'el patrimonio', 'la reputación', 'la continuidad empresarial']}
-            className="font-semibold text-text-light"
+            className="font-semibold text-texto"
           />
         </p>
-        <p className="mx-auto mt-8 max-w-4xl text-base font-light leading-8 text-text-light">
-          <Highlight
-            text={nosotros_page.descripcion}
-            phrases={['derecho penal estratégico']}
-            className="font-semibold text-gold"
-          />
-        </p>
-        <p className="mx-auto mt-4 max-w-4xl text-base font-light leading-8 text-text-muted">
-          <Highlight
-            text={nosotros_page.tagline}
-            phrases={['respuesta inmediata']}
-            className="font-semibold text-text-light"
-          />
-        </p>
+        <div className="mt-6 grid gap-4 border-t border-linea pt-6 lg:mt-10 lg:grid-cols-2 lg:gap-14 lg:pt-8">
+          <p className="lectura">
+            <Highlight text={nosotros_page.descripcion} phrases={['derecho penal estratégico']} className="font-semibold text-gold" />
+          </p>
+          <p className="lectura">
+            <Highlight text={nosotros_page.tagline} phrases={['respuesta inmediata']} className="font-semibold text-texto" />
+          </p>
+        </div>
       </div>
     </section>
     </EditableSection>

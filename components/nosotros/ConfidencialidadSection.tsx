@@ -15,26 +15,14 @@ export default function ConfidencialidadSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <SectionHeader
-          title={confidencialidad_block.titulo}
-          subtitle={confidencialidad_block.subtitulo}
-        />
-        <div className="grid gap-4 md:grid-cols-5">
-          {confidencialidad_block.items.map((item) => (
-            <div
-              key={item}
-              className="border border-gold/20 bg-card-bg p-5 text-center transition-colors hover:border-gold"
-            >
-              <Lock className="mx-auto mb-4 text-gold" size={24} aria-hidden="true" />
-              <p className="font-inter text-sm font-medium text-text-light">{item}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-10 text-center font-cinzel text-xl font-semibold text-gold">
-          {confidencialidad_block.closing}
-        </p>
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
+        <Lock className="mb-4 text-gold" size={32} aria-hidden="true" />
+        <SectionHeader title={confidencialidad_block.titulo} subtitle={confidencialidad_block.subtitulo} className="mb-6 lg:mb-8" />
+        <ul className="max-w-3xl space-y-2 text-lg font-medium text-texto sm:columns-2 sm:gap-x-10">
+          {confidencialidad_block.items.map((item, index) => <li key={index}>{item}</li>)}
+        </ul>
+        <p className="titulo-fila mt-8 text-gold lg:mt-10">{confidencialidad_block.closing}</p>
       </div>
     </section>
     </EditableSection>

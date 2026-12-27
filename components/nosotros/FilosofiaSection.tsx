@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { philosophyPillars } from '@/lib/constants'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -18,26 +17,18 @@ export default function FilosofiaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          title={nosotros_page.filosofia_titulo}
-          subtitle={nosotros_page.filosofia_subtitulo}
-        />
-        <div className="grid gap-6 md:grid-cols-4">
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={nosotros_page.filosofia_titulo} subtitle={nosotros_page.filosofia_subtitulo} />
+        <div className="grid gap-y-6 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-linea">
           {nosotros_page.pilares.map((pillar, index) => (
-            <Reveal key={pillar.title} delay={index * 0.08}>
-              <article className="h-full border border-border bg-card-bg p-7">
-                <p className="font-trajan text-4xl font-bold text-gold">{ROMANOS[index]}</p>
-                <h3 className="mt-5 font-cinzel text-xl font-semibold text-text-light">{pillar.title}</h3>
-                <p className="mt-4 font-inter text-sm font-light leading-7 text-text-muted">{pillar.text}</p>
-              </article>
-            </Reveal>
+            <article key={index} className="lg:px-7 lg:first:pl-0 lg:last:pr-0">
+              <h3 className="titulo-fila">{pillar.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-suave">{pillar.text}</p>
+            </article>
           ))}
         </div>
-        <p className="mt-12 text-center font-cinzel text-xl font-semibold tracking-wide text-gold">
-          {nosotros_page.filosofia_closing}
-        </p>
+        <p className="titulo-fila mt-8 text-gold lg:mt-12">{nosotros_page.filosofia_closing}</p>
       </div>
     </section>
     </EditableSection>

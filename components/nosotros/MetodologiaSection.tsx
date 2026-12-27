@@ -1,9 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -16,48 +14,22 @@ export default function MetodologiaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="relative overflow-hidden bg-stone px-4 py-24 sm:px-6 lg:px-8">
-
-      {/* ─── Isotipo águila — marca de agua ───── */}
-      <div
-        className="pointer-events-none absolute inset-0 flex items-center justify-center"
-        aria-hidden="true"
-      >
-        <Image
-          src="/isotipo-aguila.png"
-          alt=""
-          width={700}
-          height={636}
-          className="h-[80%] w-auto max-w-[90%] select-none object-contain"
-          style={{ opacity: 0.08 }}
-        />
-      </div>
-
-      <div className="relative mx-auto max-w-4xl">
-        <SectionHeader
-          title={metodologia_block.titulo}
-          subtitle={metodologia_block.subtitulo}
-          invert
-        />
-        <div className="relative">
-          <div className="absolute bottom-0 left-5 top-0 w-px bg-gold/50 md:left-1/2" />
-          <div className="space-y-8">
-            {metodologia_block.pasos.map(({ titulo, texto }, index) => (
-              <Reveal key={titulo} delay={index * 0.06}>
-                <article className={`relative grid gap-4 md:grid-cols-2 ${index % 2 === 0 ? '' : 'md:text-right'}`}>
-                  <div className={`${index % 2 === 0 ? 'md:col-start-2' : ''} ml-14 border border-primary/20 bg-stone-light p-6 shadow-sm md:ml-0`}>
-                    <span className="absolute left-3 top-6 flex h-5 w-5 items-center justify-center rounded-full border border-gold bg-stone-light md:left-1/2 md:-ml-2.5" />
-                    <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.25em] text-gold">
-                      Paso {index + 1}
-                    </p>
-                    <h3 className="mt-3 font-cinzel text-xl font-semibold text-primary">{titulo}</h3>
-                    <p className="mt-3 font-inter text-sm font-light text-primary/70">{texto}</p>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
+    <section className="sobre-piedra bg-stone-light py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={metodologia_block.titulo} subtitle={metodologia_block.subtitulo} />
+        {/* Los números se quedan: aquí sí son pasos en orden. */}
+        <ol className="grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-3 lg:gap-x-14">
+          {metodologia_block.pasos.map(({ titulo, texto }, index) => (
+            <li key={index} className="group relative flex gap-4 pb-7 last:pb-0 lg:pb-9">
+              <span className="absolute bottom-0 left-[1.1875rem] top-10 w-px bg-linea group-last:hidden lg:group-[&:nth-child(3n)]:hidden" aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-inter text-lg font-semibold text-gold" aria-hidden="true">{index + 1}</span>
+              <div className="pt-1.5">
+                <h3 className="titulo-fila">{titulo}</h3>
+                <p className="mt-1.5 text-base leading-relaxed text-suave">{texto}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
     </EditableSection>
