@@ -49,6 +49,11 @@ Mismo criterio que en Inicio: estructura, orden y textos publicados; solo cambia
 
 **Vista de presentación** (carpeta `presentacion/`, sin confirmar en git): `node presentacion/iniciar.mjs` abre el sitio con los textos, el contacto, las redes y los testimonios publicados. Oculta los registros `[PRUEBA]`. Los formularios escriben en la base de desarrollo.
 
+### Animaciones y panel (después de las páginas públicas)
+
+- **Animaciones** (`b384774`): los bloques aparecen al bajar, la línea dorada se dibuja bajo los títulos, la foto de portada se acerca despacio, las tarjetas con enlace se levantan un poco. Lo hace `components/shared/AparecerAlBajar.tsx` con CSS de `app/globals.css`; sin JavaScript o con «reducir movimiento» todo se ve de una vez.
+- **Panel** (commit `feat(admin)` siguiente): vuelven los títulos originales, los filtros a la vista con su cantidad (`components/admin/ui/Filtros.tsx`), los testimonios en tarjetas y los números de área en recuadro dorado. Se mantiene lo pedido en el encargo: citas próximas y pasadas, chat en dos columnas, Configuración por temas y uso en teléfono.
+
 ## Comprobado
 
 - Tipos, lint y build sin errores.
