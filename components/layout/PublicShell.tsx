@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import AparecerAlBajar from '@/components/shared/AparecerAlBajar'
 import BarraUrgencia from '@/components/shared/BarraUrgencia'
 import UrgencyFloatingButton from '@/components/shared/UrgencyFloatingButton'
 import { EnHorarioProvider } from '@/components/shared/ContactoUrgente'
@@ -24,6 +25,7 @@ export default function PublicShell({ enHorario, children }: {
           <Navbar enlaces={NAV_LINKS} />
           {children}
           <Footer enlaces={NAV_LINKS} />
+          <AparecerAlBajar />
           <BarraUrgencia />
           <UrgencyFloatingButton />
         </>

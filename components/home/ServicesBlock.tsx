@@ -33,7 +33,7 @@ export default function ServicesBlock({ bottomButton = false, centrado = false }
           subtitle={services_block.subtitulo}
           centrado={centrado}
         />
-        <div className="border-t border-linea lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_1fr] lg:border-t-0">
+        <div data-aparece="" className="border-t border-linea lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_1fr] lg:border-t-0">
           {serviceBlocks.map(({ id, icon: Icon }, index) => {
             const { title, headline, desc, services, impact } = services_block.items[index] ?? serviceBlocks[index]
             const visible = abierta === id
@@ -59,7 +59,7 @@ export default function ServicesBlock({ bottomButton = false, centrado = false }
                 <div
                   id={`area-${id}`}
                   className={`pb-6 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:py-2 lg:pl-12 ${
-                    visible ? 'animate-aparecer' : porDefecto ? 'hidden lg:block' : 'hidden'
+                    visible ? 'animate-subir' : porDefecto ? 'hidden lg:block' : 'hidden'
                   }`}
                 >
                   <p className="max-w-[28ch] text-xl font-semibold leading-snug text-texto lg:text-2xl">{headline}</p>

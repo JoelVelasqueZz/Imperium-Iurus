@@ -130,6 +130,36 @@ body {
 
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 
+/* ── Movimiento ── lo activa components/shared/AparecerAlBajar.tsx ── */
+@keyframes surgir { from { opacity: 0; translate: 0 28px; } }
+@keyframes crecer { from { scale: 1 0; } }
+@keyframes trazar { from { scale: 0 1; } }
+@keyframes pulso {
+  from { box-shadow: 0 0 0 0 rgb(201 166 70 / 0.5); }
+  70%, to { box-shadow: 0 0 0 14px rgb(201 166 70 / 0); }
+}
+
+@media screen {
+  [data-visto='no'] { opacity: 0; }
+}
+[data-visto='si'] { animation: surgir 600ms ease-out var(--retraso, 0ms) backwards; }
+/* La línea de la metodología se dibuja hacia abajo. */
+[data-aparece='crece'][data-visto='si'] { transform-origin: top; animation: crecer 1600ms ease-out backwards; }
+
+/* Línea dorada bajo los títulos: se dibuja desde el centro. */
+.raya { @apply mx-auto h-0.5 bg-gold; animation: trazar 800ms ease-out 350ms backwards; }
+[data-visto='no'] .raya { animation: none; }
+
+/* Tres pulsos dorados y se detiene: llama la atención sin distraer de la lectura. */
+.pulso { animation: pulso 1800ms ease-out 1500ms 3; }
+[data-visto='no'] .pulso { animation: none; }
+
+/* Tarjetas que llevan a otra página. */
+.alza { transition: transform 250ms ease-out, border-color 250ms ease-out, box-shadow 250ms ease-out; }
+@media (hover: hover) {
+  .alza:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+}
+
 /* ── Texto de los artículos y del editor ── */
 .prose { @apply font-inter text-base leading-relaxed text-suave; }
 .prose h2 { @apply mb-3 mt-10 font-inter text-xl font-semibold text-texto lg:text-2xl; }

@@ -20,15 +20,15 @@ export default function EquipoSection() {
         <SectionHeader title={equipo_block.titulo} subtitle={equipo_block.subtitulo} centrado />
         <ul className="grid gap-2.5 min-[360px]:grid-cols-2 min-[360px]:gap-3 lg:grid-cols-4 lg:gap-5">
           {equipo_block.especialistas.map((name, index) => (
-            <li key={index} className="rounded-[10px] border border-linea bg-panel px-4 py-3 max-[359px]:flex max-[359px]:items-center max-[359px]:gap-4 min-[360px]:px-2 min-[360px]:py-5 min-[360px]:text-center lg:px-5 lg:py-7">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold bg-primary text-gold min-[360px]:mx-auto min-[360px]:mb-3 lg:mb-4 lg:h-16 lg:w-16">
+            <li key={index} data-aparece="" className="group rounded-[10px] border border-linea bg-panel px-4 py-3 max-[359px]:flex max-[359px]:items-center max-[359px]:gap-4 min-[360px]:px-2 min-[360px]:py-5 min-[360px]:text-center lg:px-5 lg:py-7">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold bg-primary text-gold transition-transform duration-300 group-hover:scale-110 min-[360px]:mx-auto min-[360px]:mb-3 lg:mb-4 lg:h-16 lg:w-16">
                 <UserRound className="h-6 w-6 lg:h-7 lg:w-7" aria-hidden="true" />
               </span>
               <h3 className="font-inter text-base font-semibold leading-snug text-texto lg:text-lg">{name}</h3>
             </li>
           ))}
         </ul>
-        <p className="cierre mt-8 lg:mt-12">{equipo_block.closing}</p>
+        <p data-aparece="" className="cierre mt-8 lg:mt-12">{equipo_block.closing}</p>
       </div>
     </section>
     </EditableSection>

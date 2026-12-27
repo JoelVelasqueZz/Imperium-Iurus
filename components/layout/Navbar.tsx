@@ -65,8 +65,8 @@ export default function Navbar({ enlaces }: { enlaces: typeof NAV_LINKS }) {
                 key={link.href}
                 href={link.href}
                 aria-current={activo ? 'page' : undefined}
-                className={`flex min-h-11 items-center border-b-2 px-3 font-inter text-sm transition-colors ${
-                  activo ? 'border-gold font-semibold text-gold' : 'border-transparent font-medium text-texto hover:text-gold-bright'
+                className={`relative flex min-h-11 items-center px-3 font-inter text-sm transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-gold after:transition-transform after:duration-300 ${
+                  activo ? 'font-semibold text-gold' : 'font-medium text-texto after:scale-x-0 hover:text-gold-bright hover:after:scale-x-100'
                 }`}
               >
                 {link.label}

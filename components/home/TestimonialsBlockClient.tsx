@@ -30,7 +30,7 @@ export default function TestimonialsBlockClient({
         />
         <div className={`mx-auto grid gap-4 lg:gap-6 ${quotes.length > 1 ? 'lg:grid-cols-3' : 'max-w-2xl'}`}>
           {quotes.map((quote, index) => (
-            <blockquote key={index} className="flex flex-col rounded-[10px] border border-linea bg-panel p-6 lg:p-8">
+            <blockquote key={index} data-aparece="" className="flex flex-col rounded-[10px] border border-linea bg-panel p-6 transition-colors hover:border-gold lg:p-8">
               <p className="flex-1 text-lg italic leading-relaxed text-texto lg:text-xl lg:leading-relaxed">&ldquo;{quote.texto}&rdquo;</p>
               <footer className="mt-4 text-base font-semibold text-gold">{quote.autor}</footer>
             </blockquote>

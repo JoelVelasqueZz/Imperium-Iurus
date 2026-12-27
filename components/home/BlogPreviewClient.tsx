@@ -36,7 +36,7 @@ export default function BlogPreviewClient({ articulos }: { articulos: ArticuloPr
             />
             <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
               {articulos.map((art) => (
-                <article key={art.slug} className="rounded-[10px] border border-linea bg-panel p-5 lg:p-7">
+                <article key={art.slug} data-aparece="" className="alza rounded-[10px] border border-linea bg-panel p-5 lg:p-7">
                   <p className="text-sm text-suave">{art.categoria} · {art.tiempo_lectura}</p>
                   <h3 className="titulo-fila mt-1">
                     <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:underline hover:underline-offset-4">

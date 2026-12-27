@@ -50,7 +50,7 @@ export default function UrgencyFloatingButton() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="contacto-urgente"
-        className={`${claseBoton('primary')} shadow-lg shadow-primary/40`}
+        className={`${claseBoton('primary')} ${open ? '' : 'pulso'} shadow-lg shadow-primary/40`}
       >
         {open ? <X size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}
         {open ? 'Cerrar' : 'Atención 24/7'}

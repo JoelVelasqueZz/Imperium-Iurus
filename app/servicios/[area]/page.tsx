@@ -68,9 +68,9 @@ export default async function AreaPage({ params }: Props) {
           </nav>
 
           <div className="mx-auto mb-8 max-w-4xl text-center lg:mb-12">
-            <p className="antetitulo mb-2">Área {String(area.numero).padStart(2, '0')}</p>
-            <h1 className="titulo-pagina !text-gold">{area.nombre}</h1>
-            <div className="mx-auto mt-4 h-0.5 w-16 bg-gold" />
+            <p className="antetitulo mb-2 animate-entrar">Área {String(area.numero).padStart(2, '0')}</p>
+            <h1 style={{ animationDelay: '120ms' }} className="titulo-pagina animate-entrar !text-gold">{area.nombre}</h1>
+            <div className="raya mt-4 w-16" />
           </div>
 
           {area.servicios.length === 0 ? (
@@ -78,7 +78,7 @@ export default async function AreaPage({ params }: Props) {
           ) : (
             <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
               {area.servicios.map((servicio) => (
-                <li key={servicio.slug} className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel p-3 lg:p-5">
+                <li key={servicio.slug} data-aparece="" className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold p-3 lg:p-5">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-gold/70 bg-primary font-trajan text-base font-bold text-gold" aria-hidden="true">
                     {String(servicio.numero).padStart(2, '0')}
                   </span>

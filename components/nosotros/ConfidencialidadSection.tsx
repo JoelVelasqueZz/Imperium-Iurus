@@ -20,13 +20,13 @@ export default function ConfidencialidadSection() {
         <SectionHeader title={confidencialidad_block.titulo} subtitle={confidencialidad_block.subtitulo} centrado />
         <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
           {confidencialidad_block.items.map((item, index) => (
-            <li key={index} className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel px-5 py-3.5 text-lg font-medium leading-snug text-texto lg:flex-col lg:gap-3 lg:px-3 lg:py-6 lg:text-center">
-              <Lock className="shrink-0 text-gold" size={26} aria-hidden="true" />
+            <li key={index} data-aparece="" className="group flex items-center gap-4 rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold px-5 py-3.5 text-lg font-medium leading-snug text-texto lg:flex-col lg:gap-3 lg:px-3 lg:py-6 lg:text-center">
+              <Lock className="shrink-0 text-gold transition-transform duration-300 group-hover:scale-110" size={26} aria-hidden="true" />
               {item}
             </li>
           ))}
         </ul>
-        <p className="cierre mt-8 lg:mt-12">{confidencialidad_block.closing}</p>
+        <p data-aparece="" className="cierre mt-8 lg:mt-12">{confidencialidad_block.closing}</p>
       </div>
     </section>
     </EditableSection>

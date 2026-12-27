@@ -38,8 +38,8 @@ export default function TrustBlock() {
           {trustCards.map(({ icon: Icon }, index) => {
             const { title, body, sub } = trust_block.tarjetas[index] ?? trustCards[index]
             return (
-              <article key={index} className="flex gap-4 md:block md:rounded-[10px] md:border md:border-linea md:bg-panel md:p-7 md:transition-colors md:hover:border-gold">
-                <Icon className="mt-0.5 h-7 w-7 shrink-0 text-gold md:mb-5 md:mt-0 md:h-8 md:w-8" aria-hidden="true" />
+              <article key={index} data-aparece="" className="group flex gap-4 md:block md:rounded-[10px] md:border md:border-linea md:bg-panel md:p-7 md:transition-colors md:hover:border-gold">
+                <Icon className="mt-0.5 h-7 w-7 shrink-0 text-gold transition-transform duration-300 group-hover:scale-110 md:mb-5 md:mt-0 md:h-8 md:w-8" aria-hidden="true" />
                 <div>
                   <h3 className="titulo-fila text-balance">{title}</h3>
                   <p className="mt-2 text-base leading-relaxed text-suave md:mt-3">

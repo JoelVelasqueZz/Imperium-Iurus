@@ -17,12 +17,16 @@ export default function SectionHeader({
   centrado?: boolean
   className?: string
 }) {
+  // El encabezado de la página entra al cargar; los demás, al llegar a ellos.
+  const pagina = Titulo === 'h1'
+  const entra = (orden: number) => (pagina ? { style: { animationDelay: `${orden * 120}ms` } } : {})
+  const clase = pagina ? 'animate-entrar' : ''
   return (
-    <div className={`max-w-3xl ${centrado ? 'mx-auto text-center' : ''} ${invert ? 'sobre-piedra' : ''} ${className}`}>
-      {eyebrow ? <p className="antetitulo mb-2">{eyebrow}</p> : null}
-      <Titulo className={`${Titulo === 'h1' ? 'titulo-pagina' : 'titulo-seccion'} ${centrado ? '!text-acento' : ''}`}>{title}</Titulo>
-      {centrado ? <div className="mx-auto mt-4 h-0.5 w-16 bg-gold" /> : null}
-      {subtitle ? <p className={`entrada mt-3 lg:mt-4 ${centrado ? 'mx-auto' : ''}`}>{subtitle}</p> : null}
+    <div {...(pagina ? {} : { 'data-aparece': '' })} className={`max-w-3xl ${centrado ? 'mx-auto text-center' : ''} ${invert ? 'sobre-piedra' : ''} ${className}`}>
+      {eyebrow ? <p {...entra(0)} className={`antetitulo mb-2 ${clase}`}>{eyebrow}</p> : null}
+      <Titulo {...entra(1)} className={`${pagina ? 'titulo-pagina' : 'titulo-seccion'} ${clase} ${centrado ? '!text-acento' : ''}`}>{title}</Titulo>
+      {centrado ? <div className="raya mt-4 w-16" /> : null}
+      {subtitle ? <p {...entra(3)} className={`entrada ${clase} mt-3 lg:mt-4 ${centrado ? 'mx-auto' : ''}`}>{subtitle}</p> : null}
     </div>
   )
 }

@@ -81,14 +81,14 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {articulos.map((art) => (
-              <article key={art.slug} className="flex flex-col rounded-[10px] border border-linea bg-panel p-5 transition-colors hover:border-gold lg:p-7">
+              <article key={art.slug} data-aparece="" className="alza flex flex-col rounded-[10px] border border-linea bg-panel p-5 hover:border-gold lg:p-7">
                 <p className="text-sm font-medium text-gold">{art.categoria} · {fmtDate(art.created_at)} · {art.tiempo_lectura}</p>
                 <h2 className="titulo-fila mt-2">
                   <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">{art.titulo}</Link>
                 </h2>
                 <p className="mt-2 flex-1 text-base leading-relaxed text-suave">{art.resumen}</p>
-                <Link href={`/blog/${art.slug}`} aria-label={`Leer artículo: ${art.titulo}`} className="mt-3 inline-flex min-h-11 items-center gap-2 self-start font-semibold text-gold hover:text-gold-bright hover:underline hover:underline-offset-4">
-                  Leer artículo <ArrowRight size={18} aria-hidden="true" />
+                <Link href={`/blog/${art.slug}`} aria-label={`Leer artículo: ${art.titulo}`} className="group mt-3 inline-flex min-h-11 items-center gap-2 self-start font-semibold text-gold hover:text-gold-bright hover:underline hover:underline-offset-4">
+                  Leer artículo <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                 </Link>
               </article>
             ))}

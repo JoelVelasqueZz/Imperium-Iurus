@@ -24,10 +24,10 @@ export default function MetodologiaSection() {
       <div className="contenedor relative">
         <SectionHeader title={metodologia_block.titulo} subtitle={metodologia_block.subtitulo} centrado />
         <div className="relative mx-auto max-w-4xl">
-          <div className="absolute bottom-0 left-2.5 top-0 w-0.5 -translate-x-1/2 bg-gold md:left-1/2" aria-hidden="true" />
+          <div data-aparece="crece" className="absolute bottom-0 left-2.5 top-0 w-0.5 -translate-x-1/2 bg-gold md:left-1/2" aria-hidden="true" />
           <ol className="space-y-4 md:space-y-6">
             {metodologia_block.pasos.map(({ titulo, texto }, index) => (
-              <li key={index} className="relative pl-9 md:grid md:grid-cols-2 md:gap-14 md:pl-0">
+              <li key={index} data-aparece="" className="relative pl-9 md:grid md:grid-cols-2 md:gap-14 md:pl-0">
                 <span className="absolute left-2.5 top-6 h-5 w-5 -translate-x-1/2 rounded-full border-[3px] border-gold bg-primary md:left-1/2" aria-hidden="true" />
                 <div className={`rounded-[10px] border border-linea bg-panel p-5 lg:p-6 ${index % 2 === 0 ? 'md:col-start-2' : 'md:text-right'}`}>
                   <p className="text-sm font-semibold text-suave">Paso {index + 1}</p>

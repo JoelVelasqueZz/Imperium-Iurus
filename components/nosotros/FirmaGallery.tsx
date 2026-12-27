@@ -38,11 +38,12 @@ export default function FirmaGallery() {
             <button
               type="button"
               key={i}
+              data-aparece=""
               onClick={() => setLightbox(i)}
-              className="relative aspect-[3/2] overflow-hidden rounded-md border border-linea transition-colors hover:border-gold"
+              className="group relative aspect-[3/2] overflow-hidden rounded-md border border-linea transition-colors hover:border-gold"
               aria-label={`Ampliar foto: ${alt}`}
             >
-              <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 270px, 50vw" className="object-cover" />
+              <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 270px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
             </button>
           ))}
         </div>

@@ -100,7 +100,7 @@ export default function ContactInfoBlock() {
   return (
     <>
       <EditableSection onEdit={() => setModalOpen(true)}>
-        <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+        <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
           <h2 className="titulo-fila">Información de contacto</h2>
           <ul className="mt-3 text-base text-texto">
             <li className="flex min-h-11 items-center gap-3"><MapPin size={20} className="shrink-0" aria-hidden="true" />{contacto.direccion}</li>

@@ -34,7 +34,7 @@ export default function UrgencyBlock() {
 
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {urgency_block.escenarios.map((item, index) => (
-            <article key={index} className="flex flex-col rounded-[10px] border border-linea bg-panel p-5 lg:p-7">
+            <article key={index} data-aparece="" className="flex flex-col rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold p-5 lg:p-7">
               <h3 className="titulo-fila text-balance">{item.titulo}</h3>
               <p className="mt-2 text-base font-medium text-gold">{item.subtitulo}</p>
               <button
@@ -57,8 +57,8 @@ export default function UrgencyBlock() {
           ))}
         </div>
 
-        <div className="mt-8 text-center lg:mt-12">
-          <BotonAtencion titulo={urgency_block.cta} className="w-full sm:w-auto sm:px-10">
+        <div data-aparece="" className="mt-8 text-center lg:mt-12">
+          <BotonAtencion titulo={urgency_block.cta} className="pulso w-full sm:w-auto sm:px-10">
             {urgency_block.cta} <ArrowRight size={18} aria-hidden="true" />
           </BotonAtencion>
           <p className="mt-4 text-base text-suave">{urgency_block.footer}</p>

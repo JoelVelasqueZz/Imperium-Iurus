@@ -18,10 +18,10 @@ export default function VisionSection() {
     <section className="sobre-piedra bg-stone py-12 lg:py-20">
       <div className="contenedor text-center">
         <SectionHeader title={nosotros_page.vision_titulo} centrado className="mb-5 lg:mb-6" />
-        <p className="entrada mx-auto">
+        <p data-aparece="" className="entrada mx-auto">
           <Highlight text={nosotros_page.vision} phrases={['más confiable, sofisticada e innovadora']} className="font-semibold text-texto" />
         </p>
-        <p className="mx-auto mt-7 max-w-4xl text-balance font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-9 lg:text-[1.75rem] lg:tracking-[0.03em]">{nosotros_page.vision_tagline}</p>
+        <p data-aparece="" className="mx-auto mt-7 max-w-4xl text-balance font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-9 lg:text-[1.75rem] lg:tracking-[0.03em]">{nosotros_page.vision_tagline}</p>
       </div>
     </section>
     </EditableSection>

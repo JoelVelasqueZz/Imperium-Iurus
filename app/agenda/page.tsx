@@ -235,7 +235,7 @@ export default function AgendaPage() {
 
           <EditableSection onEdit={() => setSidebarModalOpen(true)} bottomButton>
             <aside className="space-y-5">
-              <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+              <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
                 <h2 className="titulo-fila">{agenda_page.horario_titulo}</h2>
                 <p className="mt-3 flex items-start gap-2.5 text-base font-semibold text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto1}</p>
                 <p className="mt-1.5 flex items-start gap-2.5 text-base text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto2}</p>
@@ -246,7 +246,7 @@ export default function AgendaPage() {
                   <IconoWhatsApp /> WhatsApp urgencias
                 </Button>
               </div>
-              <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+              <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
                 <h2 className="titulo-fila">{agenda_page.pasos_titulo}</h2>
                 <ol className="mt-4 space-y-3.5 text-base leading-snug text-texto">
                   {agenda_page.pasos.map((step, i) => (

@@ -10,7 +10,7 @@ export default function TarjetaArea({ area }: { area: AreaConServicios }) {
   const [abierta, setAbierta] = useState(false)
   const lista = `servicios-${area.slug}`
   return (
-    <article className="flex h-full flex-col rounded-[10px] border border-linea bg-panel p-4 transition-colors hover:border-gold sm:p-6 lg:p-7">
+    <article data-aparece="" className="alza flex h-full flex-col rounded-[10px] border border-linea bg-panel p-4 hover:border-gold sm:p-6 lg:p-7">
       <div className="flex items-center gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-gold/70 bg-primary font-trajan text-lg font-bold text-gold" aria-hidden="true">
           {String(area.numero).padStart(2, '0')}
@@ -43,9 +43,9 @@ export default function TarjetaArea({ area }: { area: AreaConServicios }) {
         <Link
           href={`/servicios/${area.slug}`}
           aria-label={`Ver el área: ${area.nombre}`}
-          className="flex min-h-11 items-center gap-2 text-base font-semibold text-gold hover:text-gold-bright hover:underline hover:underline-offset-4 sm:w-full sm:justify-between"
+          className="group flex min-h-11 items-center gap-2 text-base font-semibold text-gold hover:text-gold-bright hover:underline hover:underline-offset-4 sm:w-full sm:justify-between"
         >
-          Ver área <ArrowRight size={18} aria-hidden="true" />
+          Ver área <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
         </Link>
       </div>
     </article>

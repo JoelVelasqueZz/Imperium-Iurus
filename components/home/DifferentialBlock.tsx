@@ -50,7 +50,7 @@ export default function DifferentialBlock() {
           centrado
         />
 
-        <div role="group" aria-roledescription="carrusel" aria-label={differential_block.titulo}>
+        <div data-aparece="" role="group" aria-roledescription="carrusel" aria-label={differential_block.titulo}>
           <div className="flex items-center gap-5">
             {flecha(-1, 'hidden lg:flex')}
             {/* Todas las láminas ocupan la misma celda: la altura no salta al cambiar. */}
@@ -72,7 +72,7 @@ export default function DifferentialBlock() {
                   <article
                     key={index}
                     aria-label={`${index + 1} de ${total}`}
-                    className={`relative col-start-1 row-start-1 flex flex-col transition-[opacity,visibility] duration-300 lg:min-h-[24rem] lg:justify-center ${visible ? 'visible opacity-100' : 'invisible opacity-0'}`}
+                    className={`relative col-start-1 row-start-1 flex flex-col transition-[opacity,visibility,transform] duration-500 ease-out lg:min-h-[24rem] lg:justify-center ${visible ? 'visible opacity-100' : 'invisible translate-x-8 opacity-0'}`}
                   >
                     <div className="relative h-44 shrink-0 sm:h-60 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:h-auto">
                       {(visible || usado) && (
@@ -117,7 +117,7 @@ export default function DifferentialBlock() {
           </div>
         </div>
 
-        <div className="mt-8 text-center lg:mt-10">
+        <div data-aparece="" className="mt-8 text-center lg:mt-10">
           <p className="titulo-fila text-balance">{differential_block.closing}</p>
           <Button href="/contacto" className="mt-5 w-full sm:w-auto">{differential_block.cta}</Button>
         </div>

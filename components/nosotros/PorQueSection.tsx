@@ -20,13 +20,13 @@ export default function PorQueSection() {
         <SectionHeader title={por_que_block.titulo} subtitle={por_que_block.subtitulo} centrado />
         <ul className="flex flex-wrap justify-center gap-2.5 lg:grid lg:grid-cols-5 lg:gap-4">
           {por_que_block.items.map((risk, index) => (
-            <li key={index} className="flex min-h-12 items-center justify-center rounded-md border border-linea bg-panel px-4 py-3 text-center text-base font-semibold leading-snug text-gold lg:min-h-20 lg:text-lg">{risk}</li>
+            <li key={index} data-aparece="" className="flex min-h-12 items-center justify-center rounded-md border border-linea bg-panel px-4 py-3 text-center transition-colors hover:border-gold text-base font-semibold leading-snug text-gold lg:min-h-20 lg:text-lg">{risk}</li>
           ))}
         </ul>
-        <p className="lectura mx-auto mt-8 text-center lg:mt-10 lg:text-lg">
+        <p data-aparece="" className="lectura mx-auto mt-8 text-center lg:mt-10 lg:text-lg">
           <Highlight text={por_que_block.texto} phrases={['antes de que una crisis jurídica genere daños irreversibles']} className="font-semibold text-texto" />
         </p>
-        <p className="mt-6 text-balance text-center font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-8 lg:text-[1.75rem] lg:tracking-[0.04em]">{por_que_block.closing}</p>
+        <p data-aparece="" className="mt-6 text-balance text-center font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-8 lg:text-[1.75rem] lg:tracking-[0.04em]">{por_que_block.closing}</p>
       </div>
     </section>
     </EditableSection>

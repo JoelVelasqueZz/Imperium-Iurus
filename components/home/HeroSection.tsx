@@ -46,7 +46,7 @@ export default function HeroSection() {
     <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
     <section className="relative isolate flex min-h-[100svh] items-center overflow-hidden bg-card-bg pb-28 pt-[calc(60px+2rem)] md:pb-16 lg:pt-[calc(72px+2.5rem)]">
       {fotos.map((src, i) => (i === 0 || todas) && (
-        <div key={i} className={`absolute inset-0 -z-20 transition-opacity duration-1000 ease-in-out ${i === actual ? 'opacity-100' : 'opacity-0'}`}>
+        <div key={i} className={`absolute inset-0 -z-20 [transition:opacity_1000ms_ease-in-out,transform_7000ms_ease-out] ${i === actual ? 'opacity-100' : 'opacity-0'} ${i === actual && todas ? 'motion-safe:scale-[1.06]' : ''}`}>
           <Image src={src} alt="" fill sizes="100vw" className="object-cover" priority={i === 0} quality={75} />
         </div>
       ))}
@@ -65,7 +65,7 @@ export default function HeroSection() {
         </h1>
 
         <div {...entra(5)}>
-          <div className="mx-auto mt-6 h-0.5 w-24 bg-gold" />
+          <div className="raya mt-6 w-24" />
           <p className="mx-auto mt-6 max-w-2xl text-balance text-lg leading-relaxed text-texto lg:text-xl">{hero.subtitle}</p>
         </div>
 
