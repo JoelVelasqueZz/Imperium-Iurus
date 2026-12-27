@@ -41,13 +41,13 @@ export default function Navbar({ enlaces }: { enlaces: typeof NAV_LINKS }) {
   }, [open])
 
   const botonUrgencia = (clase: string) => (
-    <Button href={hayTelefono ? telUrl : '/contacto?tipo=urgencia'} variant="secondary" compacto className={clase}>
+    <Button href={hayTelefono ? telUrl : '/contacto?tipo=urgencia'} variant="secondary" compacto className={`!border-gold bg-peligro-fondo !text-gold-bright hover:!bg-peligro-fondo hover:!border-gold-bright ${clase}`}>
       <Phone size={18} aria-hidden="true" /> Urgencia 24/7
     </Button>
   )
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-linea bg-barra">
+    <header className="fixed inset-x-0 top-0 z-50 border-b-2 border-gold/60 bg-barra shadow-lg shadow-black/50">
       <nav
         aria-label="Principal"
         className="mx-auto flex h-[60px] max-w-[1400px] items-center justify-between gap-4 px-4 min-[430px]:px-5 lg:h-[72px] lg:px-8"
