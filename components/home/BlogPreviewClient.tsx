@@ -26,24 +26,25 @@ export default function BlogPreviewClient({ articulos }: { articulos: ArticuloPr
   return (
     <>
       <EditableSection onEdit={() => setModalOpen(true)}>
-        <section className="bg-primary py-12 lg:py-20">
+        <section className="sobre-piedra bg-stone py-12 lg:py-20">
           <div className="contenedor">
             <SectionHeader
               eyebrow={blog_preview.eyebrow}
               title={blog_preview.titulo}
               subtitle={blog_preview.subtitulo}
+              centrado
             />
-            <div className="grid gap-8 lg:grid-cols-3 lg:gap-12">
+            <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
               {articulos.map((art) => (
-                <article key={art.slug}>
+                <article key={art.slug} className="rounded-[10px] border border-linea bg-panel p-5 lg:p-7">
                   <p className="text-sm text-suave">{art.categoria} · {art.tiempo_lectura}</p>
                   <h3 className="titulo-fila mt-1">
-                    <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">
+                    <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:underline hover:underline-offset-4">
                       {art.titulo}
                     </Link>
                   </h3>
                   <p className="mt-1 text-base leading-relaxed text-suave">{art.resumen}</p>
-                  <Link href={`/blog/${art.slug}`} className="inline-flex min-h-11 items-center text-base font-semibold text-gold underline underline-offset-4" aria-label={`Leer artículo: ${art.titulo}`}>
+                  <Link href={`/blog/${art.slug}`} className="inline-flex min-h-11 items-center text-base font-semibold text-acento underline underline-offset-4" aria-label={`Leer artículo: ${art.titulo}`}>
                     Leer artículo
                   </Link>
                 </article>

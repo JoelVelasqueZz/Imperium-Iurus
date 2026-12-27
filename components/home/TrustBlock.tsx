@@ -31,19 +31,21 @@ export default function TrustBlock() {
           eyebrow={trust_block.eyebrow}
           title={trust_block.titulo}
           subtitle={trust_block.subtitulo}
+          centrado
         />
-        <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2 lg:gap-y-12">
+        {/* Seis tarjetas de 3 en 3; en el teléfono, filas sin caja para no alargar la página. */}
+        <div className="grid gap-y-8 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
           {trustCards.map(({ icon: Icon }, index) => {
             const { title, body, sub } = trust_block.tarjetas[index] ?? trustCards[index]
             return (
-              <article key={index} className="flex gap-4 lg:gap-5">
-                <Icon className="mt-0.5 shrink-0 text-gold" size={26} aria-hidden="true" />
+              <article key={index} className="flex gap-4 md:block md:rounded-[10px] md:border md:border-linea md:bg-panel md:p-7 md:transition-colors md:hover:border-gold">
+                <Icon className="mt-0.5 h-7 w-7 shrink-0 text-gold md:mb-5 md:mt-0 md:h-8 md:w-8" aria-hidden="true" />
                 <div>
                   <h3 className="titulo-fila text-balance">{title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-suave">
+                  <p className="mt-2 text-base leading-relaxed text-suave md:mt-3">
                     <Highlight text={body} phrases={BODY_HIGHLIGHTS[index] ?? []} className="font-semibold text-texto" />
                   </p>
-                  <p className="mt-2 text-base font-medium text-gold">{sub}</p>
+                  {sub && <p className="mt-2 text-base font-medium text-gold md:mt-5 md:border-t md:border-linea md:pt-4">{sub}</p>}
                 </div>
               </article>
             )

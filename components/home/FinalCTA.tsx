@@ -15,10 +15,11 @@ export default function FinalCTA() {
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
     <section className="bg-card-bg py-12 lg:py-20">
-      <div className="contenedor">
-        <h2 className="titulo-pagina max-w-[18ch]">{final_cta.titulo}</h2>
-        <p className="entrada mt-3 lg:mt-4">{final_cta.subtitulo}</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+      <div className="contenedor text-center">
+        <h2 className="titulo-pagina uppercase">{final_cta.titulo}</h2>
+        <div className="mx-auto mt-5 h-0.5 w-24 bg-gold" />
+        <p className="entrada mx-auto mt-5">{final_cta.subtitulo}</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:mt-9">
           <Button href={final_cta.boton_url}>{final_cta.boton}</Button>
           <Button href={final_cta.boton2_url} variant="secondary">{final_cta.boton2}</Button>
         </div>

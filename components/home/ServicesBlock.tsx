@@ -13,7 +13,7 @@ import { Field, Input, Textarea, ListEditor } from '@/components/admin/ConfigFor
 import ImageUploadField from '@/components/admin/ImageUploadField'
 import type { ImagenesConfig } from '@/lib/config-utils'
 
-export default function ServicesBlock({ bottomButton = false }: { bottomButton?: boolean }) {
+export default function ServicesBlock({ bottomButton = false, centrado = false }: { bottomButton?: boolean; centrado?: boolean }) {
   // Teléfono: acordeón, todo cerrado. Escritorio: lista a la izquierda y siempre un área a la derecha.
   const [abierta, setAbierta] = useState<string | null>(null)
   const escritorio = useMediaQuery('(min-width: 1024px)')
@@ -31,6 +31,7 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
           eyebrow={services_block.eyebrow}
           title={services_block.titulo}
           subtitle={services_block.subtitulo}
+          centrado={centrado}
         />
         <div className="border-t border-linea lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_1fr] lg:border-t-0">
           {serviceBlocks.map(({ id, icon: Icon }, index) => {

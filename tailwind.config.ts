@@ -53,10 +53,12 @@ const config: Config = {
       },
       keyframes: {
         aparecer:  { from: { opacity: '0' }, to: { opacity: '1' } },
+        entrar:    { from: { transform: 'translateY(28px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
         subir:     { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
       },
       animation: {
         aparecer: 'aparecer 150ms ease-out',
+        entrar:   'entrar 700ms ease-out both',
         subir:    'subir 200ms ease-out',
       },
     },

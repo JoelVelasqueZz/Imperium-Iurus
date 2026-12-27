@@ -20,18 +20,19 @@ export default function TestimonialsBlockClient({
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+    <section className="bg-primary py-12 lg:py-20">
       <div className="contenedor">
         <SectionHeader
           eyebrow={testimonials_block.eyebrow}
           title={testimonials_block.titulo}
           subtitle={testimonials_block.subtitulo}
+          centrado
         />
-        <div className={`grid gap-8 lg:gap-12 ${quotes.length > 1 ? 'lg:grid-cols-3' : ''}`}>
+        <div className={`mx-auto grid gap-4 lg:gap-6 ${quotes.length > 1 ? 'lg:grid-cols-3' : 'max-w-2xl'}`}>
           {quotes.map((quote, index) => (
-            <blockquote key={index} className="max-w-[44ch]">
-              <p className="text-xl font-medium leading-relaxed text-texto lg:text-[1.375rem]">&ldquo;{quote.texto}&rdquo;</p>
-              <footer className="mt-3 text-base text-suave">{quote.autor}</footer>
+            <blockquote key={index} className="flex flex-col rounded-[10px] border border-linea bg-panel p-6 lg:p-8">
+              <p className="flex-1 text-lg italic leading-relaxed text-texto lg:text-xl lg:leading-relaxed">&ldquo;{quote.texto}&rdquo;</p>
+              <footer className="mt-4 text-base font-semibold text-gold">{quote.autor}</footer>
             </blockquote>
           ))}
         </div>

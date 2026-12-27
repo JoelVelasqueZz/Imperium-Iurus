@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
 import SectionHeader from '@/components/ui/SectionHeader'
-import { BotonesUrgencia, useContactoUrgente } from '@/components/shared/ContactoUrgente'
+import { BotonAtencion, useContactoUrgente } from '@/components/shared/ContactoUrgente'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -21,21 +21,22 @@ export default function UrgencyBlock() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+    <section className="border-y border-gold/50 bg-primary py-12 lg:py-20">
       <div className="contenedor">
         <SectionHeader
           eyebrow={urgency_block.eyebrow}
           title={urgency_block.titulo}
           subtitle={urgency_block.texto_principal}
-          className="mb-4"
+          centrado
+          className="mb-5"
         />
-        <p className="mb-6 max-w-[60ch] text-base font-semibold text-texto lg:mb-10">{urgency_block.badge}</p>
+        <p className="mx-auto mb-8 max-w-[60ch] text-balance text-center text-base font-semibold text-gold lg:mb-10">{urgency_block.badge}</p>
 
-        <div className="border-t border-linea lg:grid lg:grid-cols-3 lg:divide-x lg:divide-linea">
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {urgency_block.escenarios.map((item, index) => (
-            <article key={index} className="flex flex-col border-b border-linea py-6 lg:border-b-0 lg:px-8 lg:py-8 lg:first:pl-0 lg:last:pr-0">
+            <article key={index} className="flex flex-col rounded-[10px] border border-linea bg-panel p-5 lg:p-7">
               <h3 className="titulo-fila text-balance">{item.titulo}</h3>
-              <p className="mt-1.5 text-base text-suave">{item.subtitulo}</p>
+              <p className="mt-2 text-base font-medium text-gold">{item.subtitulo}</p>
               <button
                 type="button"
                 onClick={() => setAbierto(abierto === index ? null : index)}
@@ -46,8 +47,8 @@ export default function UrgencyBlock() {
                 {abierto === index ? 'Ocultar casos' : 'Ver casos'}
                 <ChevronDown size={18} className={`transition-transform ${abierto === index ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
-              <ul id={`urgencia-${index}`} className={`mt-2 space-y-1.5 text-base text-texto lg:mt-5 lg:block lg:flex-1 ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>
-                {item.items.map((listItem) => <li key={listItem}>{listItem}</li>)}
+              <ul id={`urgencia-${index}`} className={`mt-2 space-y-2 text-base text-texto lg:mt-6 lg:block lg:flex-1 ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>
+                {item.items.map((listItem) => <li key={listItem} className="border-l-2 border-gold/50 pl-3">{listItem}</li>)}
               </ul>
               <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="mt-4 w-full lg:mt-7">
                 <IconoWhatsApp /> {item.boton}
@@ -56,10 +57,11 @@ export default function UrgencyBlock() {
           ))}
         </div>
 
-        <div className="mt-8 lg:mt-12">
-          <p className="titulo-fila">{urgency_block.cta}</p>
-          <BotonesUrgencia className="mt-3" />
-          <p className="mt-4 text-sm text-suave">{urgency_block.footer}</p>
+        <div className="mt-8 text-center lg:mt-12">
+          <BotonAtencion titulo={urgency_block.cta} className="w-full sm:w-auto sm:px-10">
+            {urgency_block.cta} <ArrowRight size={18} aria-hidden="true" />
+          </BotonAtencion>
+          <p className="mt-4 text-base text-suave">{urgency_block.footer}</p>
         </div>
       </div>
     </section>

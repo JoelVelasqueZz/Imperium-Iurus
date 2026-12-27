@@ -1,9 +1,10 @@
 'use client'
 
-import { createContext, use, type ReactNode } from 'react'
+import { createContext, use, useState, type ReactNode } from 'react'
 import { Phone } from 'lucide-react'
-import Button from '@/components/ui/Button'
+import Button, { type VarianteBoton } from '@/components/ui/Button'
 import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
+import Ventana from '@/components/ui/Ventana'
 import { useSiteConfig } from '@/components/providers/ConfigProvider'
 import { buildWhatsAppUrl, telefonoValido } from '@/lib/config-utils'
 
@@ -44,5 +45,32 @@ export function BotonesUrgencia({ className = '', compacto = false }: { classNam
         <IconoWhatsApp /> WhatsApp
       </Button>
     </div>
+  )
+}
+
+/** Un botón con el texto del abogado que abre las dos formas de contacto inmediato. */
+export function BotonAtencion({ titulo, variant, className, children }: {
+  titulo: string
+  variant?: VarianteBoton
+  className?: string
+  children: ReactNode
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const { enHorario, hayTelefono, telefono, telUrl, mensajeFuera } = useContactoUrgente()
+  return (
+    <>
+      <Button variant={variant} className={className} onClick={() => setAbierto(true)} aria-haspopup="dialog">{children}</Button>
+      {abierto && (
+        <Ventana titulo={titulo} hoja estrecha onClose={() => setAbierto(false)}>
+          {hayTelefono && (
+            <a href={telUrl} className="inline-flex min-h-11 items-center whitespace-nowrap text-[1.75rem] font-semibold tabular-nums text-gold hover:text-gold-bright">
+              {telefono}
+            </a>
+          )}
+          <BotonesUrgencia className="mt-2" />
+          {!enHorario && mensajeFuera && <p className="mt-4 text-base text-suave">{mensajeFuera}</p>}
+        </Ventana>
+      )}
+    </>
   )
 }

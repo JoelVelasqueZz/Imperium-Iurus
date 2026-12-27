@@ -551,17 +551,6 @@ export function esPerfil(url: string): boolean {
   }
 }
 
-// ─── Foto de la portada ───────────────────────────────────────────────────────
-// La portada usa un recorte de IMG1 (la vista al río, sin persona ni letreros).
-// Para volver a la foto completa, poner USAR_RECORTE_PORTADA en false.
-// Si el administrador sube otra foto desde el modo edición, se usa esa.
-const USAR_RECORTE_PORTADA = true
-
-export function fotoPortada(imagenes: ImagenesConfig): string {
-  const foto = imagenes.hero_carousel[0] ?? '/IMG1.jpeg'
-  return USAR_RECORTE_PORTADA && foto === '/IMG1.jpeg' ? '/portada-guayaquil.jpg' : foto
-}
-
 export function generateSlots(cfg: HorarioCitasConfig): string[] {
   const [sh, sm] = cfg.hora_inicio.split(':').map(Number)
   const [eh, em] = cfg.hora_fin.split(':').map(Number)

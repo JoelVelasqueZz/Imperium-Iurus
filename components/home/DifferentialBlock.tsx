@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useRef, useState } from 'react'
+import Image from 'next/image'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { differentialItems } from '@/lib/constants'
@@ -12,60 +13,113 @@ import { Field, Input, Textarea } from '@/components/admin/ConfigFormControls'
 import ImageUploadField from '@/components/admin/ImageUploadField'
 import type { ImagenesConfig } from '@/lib/config-utils'
 
+const total = differentialItems.length
+
 export default function DifferentialBlock() {
-  // En el teléfono la explicación se despliega al tocar el título; en escritorio siempre se ve.
-  const [abierto, setAbierto] = useState<number | null>(null)
+  const [actual, setActual] = useState(0)
+  // Las demás fotos se cargan al usar el carrusel por primera vez.
+  const [usado, setUsado] = useState(false)
+  const inicioToque = useRef<number | null>(null)
   const [textModalOpen, setTextModalOpen] = useState(false)
   const [imagesModalOpen, setImagesModalOpen] = useState(false)
   const { differential_block, imagenes } = useSiteConfig()
   const updateConfig = useUpdateConfig()
 
+  const ir = (i: number) => { setUsado(true); setActual((i + total) % total) }
+
+  const flecha = (paso: 1 | -1, clase: string) => (
+    <button
+      type="button"
+      onClick={() => ir(actual + paso)}
+      aria-label={paso === 1 ? 'Siguiente' : 'Anterior'}
+      className={`h-11 w-11 shrink-0 items-center justify-center rounded-md border border-campo bg-panel text-texto transition-colors hover:border-texto hover:bg-texto hover:text-text-light ${clase}`}
+    >
+      {paso === 1 ? <ChevronRight size={22} aria-hidden="true" /> : <ChevronLeft size={22} aria-hidden="true" />}
+    </button>
+  )
+
   return (
     <>
     <EditableSection onEdit={() => setTextModalOpen(true)} label="Editar textos">
-    <section className="bg-primary py-12 lg:py-20">
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
       <div className="contenedor">
         <SectionHeader
           eyebrow={differential_block.eyebrow}
           title={differential_block.titulo}
           subtitle={differential_block.subtitulo}
+          centrado
         />
 
-        {/* La frase de impacto manda; el título y el texto la explican. */}
-        <div className="divide-y divide-linea border-y border-linea">
-          {differentialItems.map(({ icon: Icon }, index) => {
-            const { title, text, impact } = differential_block.items[index] ?? differentialItems[index]
-            return (
-              <article key={index} className="grid gap-1 py-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-7">
-                <p className="text-balance text-xl font-semibold leading-snug text-texto lg:text-2xl">{impact}</p>
-                <div>
-                  <h3 className="text-base font-semibold text-gold">
-                    <button
-                      type="button"
-                      onClick={() => setAbierto(abierto === index ? null : index)}
-                      aria-expanded={abierto === index}
-                      aria-controls={`diferencial-${index}`}
-                      className="flex min-h-11 w-full items-center gap-2.5 text-left lg:hidden"
-                    >
-                      <Icon size={20} className="shrink-0" aria-hidden="true" />
-                      <span className="flex-1">{title}</span>
-                      <ChevronDown size={20} className={`shrink-0 transition-transform ${abierto === index ? 'rotate-180' : ''}`} aria-hidden="true" />
-                    </button>
-                    <span className="hidden items-center gap-2.5 lg:flex">
-                      <Icon size={20} className="shrink-0" aria-hidden="true" />
-                      {title}
-                    </span>
-                  </h3>
-                  <p id={`diferencial-${index}`} className={`mt-1.5 text-base leading-relaxed text-suave lg:block ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>{text}</p>
-                </div>
-              </article>
-            )
-          })}
+        <div role="group" aria-roledescription="carrusel" aria-label={differential_block.titulo}>
+          <div className="flex items-center gap-5">
+            {flecha(-1, 'hidden lg:flex')}
+            {/* Todas las láminas ocupan la misma celda: la altura no salta al cambiar. */}
+            <div
+              className="grid min-w-0 flex-1 overflow-hidden rounded-[10px] border border-linea bg-panel"
+              aria-live="polite"
+              onTouchStart={(e) => { inicioToque.current = e.touches[0].clientX }}
+              onTouchEnd={(e) => {
+                if (inicioToque.current === null) return
+                const dx = e.changedTouches[0].clientX - inicioToque.current
+                inicioToque.current = null
+                if (Math.abs(dx) > 50) ir(actual + (dx < 0 ? 1 : -1))
+              }}
+            >
+              {differentialItems.map(({ icon: Icon }, index) => {
+                const { title, text, impact } = differential_block.items[index] ?? differentialItems[index]
+                const visible = index === actual
+                return (
+                  <article
+                    key={index}
+                    aria-label={`${index + 1} de ${total}`}
+                    className={`relative col-start-1 row-start-1 flex flex-col transition-[opacity,visibility] duration-300 lg:min-h-[24rem] lg:justify-center ${visible ? 'visible opacity-100' : 'invisible opacity-0'}`}
+                  >
+                    <div className="relative h-44 shrink-0 sm:h-60 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:h-auto">
+                      {(visible || usado) && (
+                        <Image src={imagenes.diferencial_carousel[index] ?? '/IMG1.jpeg'} alt="" fill sizes="(min-width: 1024px) 600px, 100vw" className="object-cover" quality={75} />
+                      )}
+                      {/* En escritorio la foto ocupa la derecha y se funde con el lado del texto. */}
+                      <div className="absolute inset-0 hidden bg-gradient-to-r from-stone-light to-stone-light/0 to-30% lg:block" />
+                    </div>
+                    <div className="relative p-5 lg:w-[48%] lg:py-12 lg:pl-12 lg:pr-3">
+                      <span className="-mt-12 mb-4 flex h-14 w-14 items-center justify-center rounded-md border border-gold bg-primary text-gold lg:mb-6 lg:mt-0">
+                        <Icon size={26} aria-hidden="true" />
+                      </span>
+                      <h3 className="text-balance font-inter text-xl font-semibold leading-snug text-texto lg:text-2xl">{title}</h3>
+                      <p className="mt-3 text-base leading-relaxed text-texto lg:text-lg lg:leading-relaxed">{text}</p>
+                      <p className="mt-4 text-base font-bold text-texto lg:mt-5 lg:text-lg">{impact}</p>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+            {flecha(1, 'hidden lg:flex')}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between lg:justify-center">
+            {flecha(-1, 'flex lg:hidden')}
+            <p className="text-base font-medium text-texto sm:hidden">{actual + 1} de {total}</p>
+            <div className="hidden sm:flex">
+              {differentialItems.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => ir(i)}
+                  aria-label={`Diferencial ${i + 1} de ${total}`}
+                  aria-current={i === actual || undefined}
+                  className="group flex h-11 w-11 items-center justify-center"
+                >
+                  <span className={`h-2 rounded-full transition-all duration-300 ${i === actual ? 'w-6 bg-texto' : 'w-2 bg-campo group-hover:bg-texto'}`} />
+                </button>
+              ))}
+            </div>
+            {flecha(1, 'flex lg:hidden')}
+          </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start gap-4 lg:mt-12 lg:flex-row lg:items-center lg:justify-between">
-          <p className="titulo-fila">{differential_block.closing}</p>
-          <Button href="/contacto" variant="secondary" className="w-full sm:w-auto">{differential_block.cta}</Button>
+        <div className="mt-8 text-center lg:mt-10">
+          <p className="titulo-fila text-balance">{differential_block.closing}</p>
+          <Button href="/contacto" className="mt-5 w-full sm:w-auto">{differential_block.cta}</Button>
         </div>
       </div>
     </section>
@@ -160,11 +214,10 @@ export default function DifferentialBlock() {
     >
       {(draft, setDraft) => (
         <div className="space-y-4">
-          <p className="text-base text-suave">Por ahora estas fotos no se muestran en la página. Se conservan para cuando haya fotos reales de la firma.</p>
           {differentialItems.map(({ title }, i) => (
             <div key={title} className="rounded-md border border-linea p-4">
               <p className="mb-3 text-base font-semibold text-texto">
-                Slide {i + 1}: {title}
+                Foto {i + 1}: {title}
               </p>
               <ImageUploadField
                 label="Imagen de fondo"

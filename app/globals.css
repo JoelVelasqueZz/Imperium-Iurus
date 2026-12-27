@@ -83,6 +83,7 @@ body {
   html { scroll-behavior: auto; }
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -108,6 +109,12 @@ body {
   .campo:hover { @apply border-suave; }
   .campo[aria-invalid='true'] { @apply border-2 border-peligro; }
   .campo:disabled { @apply cursor-not-allowed border-linea bg-linea text-suave; }
+
+  /* Portada: carbón de la paleta sobre las fotos. */
+  .velo-portada { background: rgb(15 17 21 / 0.8); }
+  @media (min-width: 1024px) {
+    .velo-portada { background: radial-gradient(ellipse 62% 75% at 50% 52%, rgb(15 17 21 / 0.8) 45%, rgb(15 17 21 / 0.5) 100%); }
+  }
 
   .focus-gold:focus-visible { outline: 2px solid rgb(var(--foco)); outline-offset: 2px; }
 
