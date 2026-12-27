@@ -248,6 +248,30 @@ Si responde `success: false`, el mensaje real de Google aparece en la terminal d
 | `422` | Datos inválidos; `issues` indica qué corregir en cada campo |
 | `502` | Google rechazó la petición o no respondió; el detalle queda en la terminal |
 
+## Horas libres (T10)
+
+`GET /api/ia/calendario/disponibilidad?fecha=2027-01-20` — solo para el administrador.
+
+```json
+{ "success": true, "data": { "fecha": "2027-01-20", "slots": ["08:00", "08:30"] } }
+```
+
+Parte del horario de citas configurado en `/admin/configuracion` y descarta:
+
+1. Los festivos y los días sin atención (devuelve `slots` vacío).
+2. Las citas registradas que no estén canceladas.
+3. Lo que esté ocupado en Google Calendar, aunque solo cubra una parte del turno.
+4. Si la fecha es hoy, las horas que ya pasaron o empiezan en 30 minutos o menos.
+
+Cada turno dura lo que indique `intervalo` en el horario de citas. Si la base de datos o Google fallan responde `502`: no devuelve horas que no pudo comprobar.
+
+| Respuesta | Cuándo |
+| --- | --- |
+| `200` | Lista de horas libres (puede estar vacía) |
+| `401` | Sin sesión de administrador |
+| `422` | Falta la fecha, no es válida o ya pasó |
+| `502` | Falló la base de datos o Google Calendar |
+
 ## Mantenimiento: el token vence cada 7 días
 
 Mientras la app esté en **Prueba (Testing)**, Google invalida el refresh token de los usuarios de prueba a los 7 días. El síntoma es el error `invalid_grant` en la terminal. Solución: repetir el **Paso 6** y reemplazar `GOOGLE_REFRESH_TOKEN` en `.env.local`.
