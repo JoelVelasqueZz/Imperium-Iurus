@@ -34,119 +34,6 @@ export const NAV_LINKS = [
   { href: '/contacto', label: 'Contacto' },
 ]
 
-// ─── Texto de secciones — HOME ────────────────────────────────────────────────
-// Fuente única de verdad para todo el texto del home. Los componentes no
-// deben tener strings literales de contenido: deben referenciar estas claves.
-
-const HOME = {
-  hero: {
-    titleBefore: 'Defensa Penal',
-    titleHighlight: 'Estratégica',
-    titleAfter: 'de Alto Nivel',
-    subtitle:
-      'Protegemos tu libertad, patrimonio, reputación y futuro mediante estrategias jurídicas multidisciplinarias diseñadas para casos complejos.',
-    emotional: 'Cada minuto importa cuando tu libertad está en riesgo.',
-    ctas: {
-      primary: 'Solicitar consulta confidencial',
-      urgent: 'Atención inmediata 24/7',
-      tertiary: 'Agendar cita',
-    },
-  },
-  trust: {
-    eyebrow: 'Confianza inmediata',
-    title: 'Solidez, confidencialidad y capacidad real',
-    subtitle:
-      'Una estructura jurídica diseñada para intervenir en escenarios donde la improvisación no es una opción.',
-  },
-  services: {
-    eyebrow: 'Áreas de práctica',
-    title: '¿En qué podemos ayudarte?',
-    subtitle:
-      'Identifique rápidamente el tipo de riesgo y active una respuesta jurídica proporcional a la amenaza.',
-  },
-  urgency: {
-    eyebrow: 'Intervención inmediata',
-    title: '¿Enfrenta una situación penal urgente?',
-    subtitle:
-      'Actuamos de manera inmediata cuando su libertad, patrimonio, empresa o reputación están en riesgo.',
-    badge: 'Atención confidencial. Respuesta estratégica. Intervención inmediata.',
-    cta: 'Hablar con abogado ahora',
-    footer: 'Respuesta confidencial | Atención inmediata | Cobertura nacional',
-  },
-  differential: {
-    eyebrow: 'No somos un despacho penal tradicional',
-    title: '¿Por qué IMPERIUM IURIS es diferente?',
-    subtitle:
-      'Combinamos defensa penal estratégica, inteligencia jurídica y protección integral para casos de alta complejidad.',
-    closing: 'Casos complejos requieren estructuras superiores',
-    cta: 'Solicitar evaluación confidencial',
-  },
-  testimonials: {
-    eyebrow: 'Prueba social',
-    title: 'Reserva absoluta en cada caso',
-    subtitle: 'Testimonios anónimos de clientes que confiaron asuntos sensibles a la firma.',
-  },
-  finalCta: {
-    title: 'Tu defensa no puede esperar',
-    subtitle: 'Agenda una consulta estratégica totalmente confidencial.',
-    cta: 'Contactar ahora',
-  },
-}
-
-// ─── Texto de secciones — NOSOTROS ───────────────────────────────────────────
-
-const NOSOTROS = {
-  apertura: {
-    eyebrow: 'Nosotros',
-    title: 'Defensa penal estratégica para escenarios complejos',
-    intro:
-      'Protegemos la libertad, el patrimonio, la reputación y la continuidad empresarial de nuestros clientes frente a investigaciones penales, riesgos regulatorios y crisis jurídicas de alta complejidad.',
-    description:
-      'IMPERIUM IURIS es una firma jurídica multidisciplinaria con sede en Guayaquil y cobertura nacional, especializada en derecho penal estratégico, penal económico, criminalidad empresarial, delitos contra la administración pública y defensa en investigaciones complejas.',
-    tagline:
-      'Nuestra práctica combina litigación técnica, análisis preventivo y respuesta inmediata para personas, empresas, directivos y funcionarios públicos.',
-  },
-  filosofia: {
-    title: 'Nuestra Filosofía',
-    subtitle: 'Cuatro principios sostienen cada decisión jurídica de la firma.',
-    closing: 'No reaccionamos al problema. Lo anticipamos y lo controlamos.',
-  },
-  porQue: {
-    title: 'Defendemos lo que una investigación puede poner en riesgo',
-    subtitle:
-      'Un proceso penal no solo compromete la libertad. Puede afectar toda una vida institucional, familiar y patrimonial.',
-    closing1:
-      'IMPERIUM IURIS nace para intervenir con precisión técnica antes de que una crisis jurídica genere daños irreversibles.',
-    closing2: 'Defendemos personas, empresas y futuros.',
-  },
-  equipo: {
-    title: 'Casos complejos requieren múltiples especialistas',
-    subtitle: 'Nuestro modelo integra profesionales de distintas áreas para construir defensas más sólidas.',
-    closing: 'Una sola perspectiva nunca resuelve crisis complejas.',
-  },
-  metodologia: {
-    title: 'Metodología de Trabajo',
-    subtitle: 'Cada etapa reduce incertidumbre y aumenta control.',
-  },
-  confidencialidad: {
-    title: 'La discreción es parte de nuestra defensa',
-    subtitle:
-      'Aplicamos protocolos estrictos para proteger información crítica antes, durante y después del proceso.',
-    closing: 'Lo que nos confía permanece protegido.',
-  },
-  vision: {
-    title: 'Construimos una nueva generación de defensa penal en Ecuador',
-    body: 'Aspiramos a convertirnos en la firma penal estratégica más confiable, sofisticada e innovadora del país, integrando excelencia jurídica, tecnología y protección integral.',
-    tagline: 'Defensa penal de nivel internacional adaptada a Ecuador.',
-  },
-  cta: {
-    title: 'Cuando el riesgo aumenta, la improvisación desaparece',
-    subtitle: 'Converse con nuestro equipo y reciba una evaluación jurídica estratégica y confidencial.',
-    primary: 'Solicitar consulta confidencial',
-    secondary: 'Hablar con un especialista ahora',
-  },
-}
-
 // ─── Bloque de confianza ──────────────────────────────────────────────────────
 
 export const trustCards = [
@@ -263,48 +150,6 @@ export const serviceBlocks = [
   },
 ]
 
-// ─── Urgencia ─────────────────────────────────────────────────────────────────
-
-const urgencyCases = [
-  {
-    title: '¿Fuiste detenido?',
-    headline: 'Defensa inmediata desde el primer minuto',
-    text: 'Cada decisión tomada en las primeras horas puede definir el futuro del proceso.',
-    items: [
-      'Detenciones en flagrancia',
-      'Órdenes de captura',
-      'Audiencias',
-      'Prisión preventiva',
-      'Allanamientos',
-      'Habeas corpus',
-      'Cautelares',
-    ],
-    button: 'Necesito defensa inmediata',
-  },
-  {
-    title: '¿Recibiste una notificación fiscal?',
-    headline: 'Defensa frente a investigaciones financieras y patrimoniales',
-    text: 'Asistimos a empresarios, directivos, profesionales y particulares ante autoridades de control.',
-    items: ['Fiscalía', 'UAFE', 'SRI', 'Contraloría', 'Superintendencias', 'Lavado de activos', 'Delitos financieros'],
-    button: 'Solicitar análisis confidencial',
-  },
-  {
-    title: '¿Tu empresa está siendo investigada?',
-    headline: 'Protección penal corporativa y continuidad empresarial',
-    text: 'Diseñamos estrategias inmediatas para riesgos penales, regulatorios o reputacionales.',
-    items: [
-      'Compliance',
-      'Fraude interno',
-      'Delitos societarios',
-      'Lavado',
-      'Aduaneros',
-      'Directivos',
-      'Investigaciones internas',
-    ],
-    button: 'Hablar con un especialista corporativo',
-  },
-]
-
 // ─── Diferencial ──────────────────────────────────────────────────────────────
 
 export const differentialItems = [
@@ -346,14 +191,6 @@ export const differentialItems = [
   },
 ]
 
-// ─── Testimonios ──────────────────────────────────────────────────────────────
-
-const testimonials = [
-  'Resolvieron un caso extremadamente delicado con absoluta reserva.',
-  'Su estrategia evitó consecuencias irreparables para mi familia y mi empresa.',
-  'Profesionalismo total. En el momento más crítico, su equipo respondió de inmediato.',
-]
-
 // ─── Filosofía — Nosotros ─────────────────────────────────────────────────────
 
 export const philosophyPillars = [
@@ -361,50 +198,6 @@ export const philosophyPillars = [
   { roman: 'II', title: 'Estrategia', text: 'Cada caso requiere una ruta legal diseñada a medida.' },
   { roman: 'III', title: 'Confidencialidad', text: 'Protegemos información sensible con absoluta reserva.' },
   { roman: 'IV', title: 'Resultados', text: 'Nos enfocamos en soluciones concretas y sostenibles.' },
-]
-
-// ─── ¿Por qué existimos? — Nosotros ──────────────────────────────────────────
-
-const riskList = [
-  'Patrimonio',
-  'Empresas',
-  'Reputación',
-  'Trayectoria profesional',
-  'Estabilidad familiar',
-]
-
-// ─── Equipo — Nosotros ────────────────────────────────────────────────────────
-
-const specialists = [
-  'Abogados penalistas',
-  'Constitucionalistas',
-  'Expertos en compliance',
-  'Auditores forenses',
-  'Especialistas financieros',
-  'Peritos tecnológicos',
-  'Criminalistas',
-  'Consultores reputacionales',
-]
-
-// ─── Metodología — Nosotros ───────────────────────────────────────────────────
-
-const methodologySteps: [string, string][] = [
-  ['Diagnóstico inicial', 'Identificamos riesgos inmediatos y evaluamos el escenario jurídico completo.'],
-  ['Investigación estratégica', 'Analizamos información crítica, precedentes y contexto probatorio.'],
-  ['Diseño de defensa', 'Construimos la ruta jurídica más efectiva para el caso específico.'],
-  ['Ejecución legal', 'Actuamos procesalmente con precisión técnica y agilidad estratégica.'],
-  ['Protección integral', 'Protegemos patrimonio, reputación y continuidad durante el proceso.'],
-  ['Seguimiento permanente', 'Acompañamiento continuo hasta la resolución definitiva del caso.'],
-]
-
-// ─── Confidencialidad — Nosotros ──────────────────────────────────────────────
-
-const confidentialityItems = [
-  'Documentación sensible',
-  'Información financiera',
-  'Datos corporativos',
-  'Reputación personal',
-  'Privacidad familiar',
 ]
 
 // ─── Tipos de consulta (formulario) ──────────────────────────────────────────

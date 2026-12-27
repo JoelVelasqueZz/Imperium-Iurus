@@ -125,8 +125,3 @@ body {
   pointer-events: none;
   height: 0;
 }
-
-/* ── Compatibilidad: clases anteriores, hasta migrar todas las páginas ── */
-.premium-surface { background: #0d1624; }
-.input-dark  { @apply campo; }
-.input-light { @apply campo; }
