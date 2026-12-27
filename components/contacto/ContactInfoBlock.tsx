@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
 import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
 import { useContactoUrgente } from '@/components/shared/ContactoUrgente'
-import { esPerfil } from '@/lib/config-utils'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Input } from '@/components/admin/ConfigFormControls'
@@ -44,7 +43,7 @@ export default function ContactInfoBlock() {
     { href: redes_sociales.linkedin, label: 'LinkedIn' },
     { href: redes_sociales.instagram, label: 'Instagram' },
     { href: redes_sociales.facebook, label: 'Facebook' },
-  ].filter((s) => esPerfil(s.href))
+  ].filter((s) => s.href)
 
   async function handleCustomSave(draft: ContactoWithRedes) {
     const [res1, res2] = await Promise.all([
@@ -101,28 +100,28 @@ export default function ContactInfoBlock() {
   return (
     <>
       <EditableSection onEdit={() => setModalOpen(true)}>
-        <div>
+        <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
           <h2 className="titulo-fila">Información de contacto</h2>
-          <ul className="mt-3 space-y-1 text-base text-texto">
+          <ul className="mt-3 text-base text-texto">
+            <li className="flex min-h-11 items-center gap-3"><MapPin size={20} className="shrink-0" aria-hidden="true" />{contacto.direccion}</li>
             {hayTelefono && (
               <li><a href={telUrl} className={ENLACE}><Phone size={20} className="shrink-0" aria-hidden="true" />{contacto.telefono}</a></li>
             )}
             <li><a href={waUrl} target="_blank" rel="noopener noreferrer" className={ENLACE}><IconoWhatsApp /> WhatsApp</a></li>
             {contacto.correo && (
-              <li><a href={`mailto:${contacto.correo}`} className={ENLACE}><Mail size={20} className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{contacto.correo}</span></a></li>
+              <li><a href={`mailto:${contacto.correo}`} className={ENLACE}><Mail size={20} className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-all">{contacto.correo}</span></a></li>
             )}
-            <li className="flex min-h-11 items-center gap-3"><MapPin size={20} className="shrink-0" aria-hidden="true" />{contacto.direccion}</li>
             <li className="flex min-h-11 items-start gap-3 pt-2.5">
               <Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{contacto.horas}<br /><span className="text-suave">Emergencias: {contacto.emergencia}</span></span>
+              <span>{contacto.horas}<br /><span className="font-semibold">Emergencias: {contacto.emergencia}</span></span>
             </li>
           </ul>
           {socialLinks.length > 0 && (
-            <p className="mt-3 flex flex-wrap gap-x-5">
+            <div className="mt-4 flex flex-wrap gap-2.5">
               {socialLinks.map(({ href, label }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={ENLACE}>{label}</a>
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md border border-gold bg-primary px-4 text-base font-medium text-gold transition-colors hover:bg-gold hover:text-primary">{label}</a>
               ))}
-            </p>
+            </div>
           )}
         </div>
       </EditableSection>

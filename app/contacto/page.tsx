@@ -115,45 +115,44 @@ export default function ContactoPage() {
     <main className="sobre-piedra bajo-cabecera bg-stone pb-12 lg:pb-20">
       <div className="contenedor">
         <EditableSection onEdit={() => setHeaderModalOpen(true)}>
-          <SectionHeader as="h1" eyebrow={contacto_page.eyebrow} title={contacto_page.titulo} subtitle={contacto_page.subtitulo} className="mb-6 lg:mb-12" />
+          <SectionHeader as="h1" eyebrow={contacto_page.eyebrow} title={contacto_page.titulo} subtitle={contacto_page.subtitulo} centrado />
         </EditableSection>
-        <BotonesUrgencia className="mb-8 lg:hidden" />
 
         <Suspense fallback={null}>
           <TipoConsultaSync setValue={setValue} />
         </Suspense>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           {sent ? (
             <Enviado titulo="Consulta recibida" otra="Enviar otra consulta" onOtra={() => setSent(false)}>
               <p>Le confirmaremos por correo electrónico en breve.</p>
             </Enviado>
           ) : (
-            <form onSubmit={onSubmit} noValidate className="space-y-5">
-              <Campo etiqueta="Tipo de consulta" error={errors.tipoConsulta?.message}>
-                {(c) => (
-                  <select {...c} {...register('tipoConsulta')}>
-                    {contactTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-                  </select>
-                )}
-              </Campo>
-              {esUrgencia && (
-                <div className="border-l-4 border-acento pl-4">
-                  <p className="text-base font-semibold text-texto">Si es urgente, llame o escriba ahora. Es más rápido que este formulario.</p>
-                  <div className="hidden lg:block"><BotonesUrgencia className="mt-3" /></div>
-                </div>
-              )}
-              <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
-                {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
-              </Campo>
+            <form onSubmit={onSubmit} noValidate className="space-y-5 border-linea sm:rounded-[10px] sm:border sm:p-6 lg:p-8">
               <div className="grid gap-5 sm:grid-cols-2">
-                <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
-                  {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
+                <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
+                  {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
                 </Campo>
                 <Campo etiqueta="Correo electrónico" error={errors.correo?.message}>
                   {(c) => <input {...c} {...register('correo')} type="email" autoComplete="email" />}
                 </Campo>
+                <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
+                  {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
+                </Campo>
+                <Campo etiqueta="Tipo de consulta" error={errors.tipoConsulta?.message}>
+                  {(c) => (
+                    <select {...c} {...register('tipoConsulta')}>
+                      {contactTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+                    </select>
+                  )}
+                </Campo>
               </div>
+              {esUrgencia && (
+                <div className="border-l-4 border-acento pl-4">
+                  <p className="text-base font-semibold text-texto">Si es urgente, llame o escriba ahora. Es más rápido que este formulario.</p>
+                  <BotonesUrgencia className="mt-3" />
+                </div>
+              )}
               <Campo etiqueta="Mensaje" ayuda="Entre 20 y 500 caracteres." error={errors.mensaje?.message}>
                 {(c) => <textarea {...c} {...register('mensaje')} rows={6} maxLength={500} />}
               </Campo>
@@ -165,16 +164,16 @@ export default function ContactoPage() {
               {errors.confidencial && <MensajeError>{errors.confidencial.message}</MensajeError>}
 
               {serverError && <MensajeError className="!text-base">{serverError}</MensajeError>}
-              <Button type="submit" className="w-full sm:w-auto sm:px-10" cargando={isSubmitting && 'Enviando…'}>Enviar consulta confidencial</Button>
+              <Button type="submit" className="w-full" cargando={isSubmitting && 'Enviando…'}>Enviar consulta confidencial</Button>
             </form>
           )}
 
-          <aside className="space-y-8 border-t border-linea pt-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <aside className="space-y-5">
             <ContactInfoBlock />
             <iframe
               title="Mapa Guayaquil Imperium Iuris"
               src={mapUrl}
-              className="h-64 w-full border border-linea grayscale lg:h-80"
+              className="h-64 w-full rounded-[10px] border border-linea grayscale lg:h-80"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               sandbox="allow-scripts allow-popups"

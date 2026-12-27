@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+import { Clock, Loader2 } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import Highlight from '@/components/ui/Highlight'
 import SectionHeader from '@/components/ui/SectionHeader'
 import Campo, { MensajeError } from '@/components/ui/Campo'
 import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
@@ -149,20 +150,35 @@ export default function AgendaPage() {
     <main className="sobre-piedra bajo-cabecera bg-stone pb-12 lg:pb-20">
       <div className="contenedor">
         <EditableSection onEdit={() => setHeaderModalOpen(true)}>
-          <SectionHeader as="h1" eyebrow={agenda_page.eyebrow} title={agenda_page.titulo} subtitle={agenda_page.subtitulo} />
+          <SectionHeader as="h1" eyebrow={agenda_page.eyebrow} title={agenda_page.titulo} subtitle={agenda_page.subtitulo} centrado />
         </EditableSection>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           {cita ? (
             <Enviado titulo="Cita agendada" otra="Agendar otra cita" onOtra={() => setCita(null)}>
               <p className="text-xl font-semibold text-texto">{etiquetaDia(cita.fecha, todayStr)}, {cita.hora}</p>
               <p>Recibirá un correo de confirmación. Nuestro equipo lo contactará para confirmar el horario.</p>
             </Enviado>
           ) : (
-            <form onSubmit={onSubmit} noValidate className="space-y-9">
+            <form onSubmit={onSubmit} noValidate className="space-y-8 border-linea sm:rounded-[10px] sm:border sm:p-6 lg:p-8">
               <fieldset>
-                <legend className="titulo-fila mb-3">Qué necesita</legend>
-                <div className="grid gap-2.5 sm:grid-cols-3">
+                <legend className="titulo-fila mb-3">Sus datos</legend>
+                <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
+                  {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
+                </Campo>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <Campo etiqueta="Correo electrónico" error={errors.correo?.message}>
+                    {(c) => <input {...c} {...register('correo')} type="email" autoComplete="email" />}
+                  </Campo>
+                  <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
+                    {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
+                  </Campo>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="titulo-fila mb-3">Tipo de consulta</legend>
+                <div className="grid gap-2.5 sm:grid-cols-[auto_auto_auto]">
                   {TIPOS.map((t) => (
                     <label key={t.value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-campo bg-panel px-4 text-base text-texto has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:font-semibold">
                       <input {...register('tipoConsulta')} type="radio" value={t.value} className="h-5 w-5 shrink-0 accent-primary" />
@@ -180,12 +196,12 @@ export default function AgendaPage() {
               </fieldset>
 
               <fieldset>
-                <legend className="titulo-fila mb-3">Cuándo</legend>
+                <legend className="titulo-fila mb-3">Fecha y horario</legend>
                 <Campo etiqueta="Fecha" error={errors.fecha && ELEGIR.fecha} className="sm:max-w-64">
                   {(c) => <input {...c} {...register('fecha')} type="date" min={todayStr} />}
                 </Campo>
                 <fieldset className="mt-5" aria-describedby="hora-aviso">
-                  <legend className="mb-1.5 text-base font-medium text-texto">Hora</legend>
+                  <legend className="mb-1.5 text-base font-medium text-texto">Horario disponible</legend>
                   <div id="hora-aviso" aria-live="polite" className="text-base text-suave">
                     {loadingSlots
                       ? <p className="flex min-h-11 items-center gap-2"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Cargando horarios…</p>
@@ -206,46 +222,39 @@ export default function AgendaPage() {
                 </fieldset>
               </fieldset>
 
-              <fieldset className="[&>div+div]:mt-5">
-                <legend className="titulo-fila mb-3">Sus datos</legend>
-                <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
-                  {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
-                </Campo>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
-                    {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
-                  </Campo>
-                  <Campo etiqueta="Correo electrónico" error={errors.correo?.message}>
-                    {(c) => <input {...c} {...register('correo')} type="email" autoComplete="email" />}
-                  </Campo>
-                </div>
-                <Campo etiqueta="Notas adicionales" opcional ayuda="Describa brevemente el asunto si lo desea." error={errors.mensaje?.message}>
-                  {(c) => <textarea {...c} {...register('mensaje')} rows={4} maxLength={500} />}
-                </Campo>
-              </fieldset>
+              <Campo etiqueta="Notas adicionales" opcional ayuda="Describa brevemente el asunto si lo desea." error={errors.mensaje?.message}>
+                {(c) => <textarea {...c} {...register('mensaje')} rows={4} maxLength={500} />}
+              </Campo>
 
               <div>
                 {serverError && <MensajeError className="!mt-0 mb-4 !text-base">{serverError}</MensajeError>}
-                <Button type="submit" className="w-full sm:w-auto sm:px-10" cargando={isSubmitting && 'Agendando…'}>Confirmar cita</Button>
+                <Button type="submit" className="w-full" cargando={isSubmitting && 'Agendando…'}>Confirmar cita</Button>
               </div>
             </form>
           )}
 
           <EditableSection onEdit={() => setSidebarModalOpen(true)} bottomButton>
-            <aside className="space-y-8 border-t border-linea pt-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-              <div>
+            <aside className="space-y-5">
+              <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
                 <h2 className="titulo-fila">{agenda_page.horario_titulo}</h2>
-                <p className="mt-2 text-base font-medium text-texto">{agenda_page.horario_texto1}</p>
-                <p className="text-base text-suave">{agenda_page.horario_texto2}</p>
-                <p className="mt-4 text-base text-suave">{agenda_page.urgencia_texto}</p>
+                <p className="mt-3 flex items-start gap-2.5 text-base font-semibold text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto1}</p>
+                <p className="mt-1.5 flex items-start gap-2.5 text-base text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto2}</p>
+                <p className="mt-4 border-t border-linea pt-4 text-base leading-relaxed text-texto">
+                  <Highlight text={agenda_page.urgencia_texto} phrases={['Respondemos las 24 horas.']} className="font-semibold" />
+                </p>
                 <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="mt-4 w-full">
                   <IconoWhatsApp /> WhatsApp urgencias
                 </Button>
               </div>
-              <div>
+              <div className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
                 <h2 className="titulo-fila">{agenda_page.pasos_titulo}</h2>
-                <ol className="mt-2 list-decimal space-y-2 pl-5 text-base text-suave marker:font-semibold marker:text-texto">
-                  {agenda_page.pasos.map((step, i) => <li key={i} className="pl-1">{step}</li>)}
+                <ol className="mt-4 space-y-3.5 text-base leading-snug text-texto">
+                  {agenda_page.pasos.map((step, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gold bg-primary text-sm font-semibold text-gold" aria-hidden="true">{i + 1}</span>
+                      <span className="pt-0.5">{step}</span>
+                    </li>
+                  ))}
                 </ol>
               </div>
             </aside>
