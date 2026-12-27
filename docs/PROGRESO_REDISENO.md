@@ -56,7 +56,8 @@ Mismo criterio que en Inicio: estructura, orden y textos publicados; solo cambia
 
 ### Datos de ejemplo para la vista local
 
-- En la base de desarrollo: un artículo, 5 citas, 3 consultas y 3 chats ficticios. Se cargan con `presentacion/ejemplos.mjs` y se quitan con `--quitar`.
+- En la base de desarrollo: un artículo, 5 citas, 3 consultas y 3 chats ficticios. Se cargan con `presentacion/ejemplos.mjs` y se quitan con `presentacion/quitar-ejemplos.sql`.
+- Registros «[PRUEBA]»: borrados los testimonios y artículos. Las 4 citas y 4 consultas solo están ocultas en la vista local; la base no deja borrarlas desde el servidor y falta ejecutar `presentacion/borrar-en-supabase.sql`.
 - Tres testimonios inventados (Juan Pérez, María Torres, Carlos Mendoza): existen **solo en la vista local** (`presentacion/datos.cjs`). No publicarlos: el sitio real necesita testimonios de clientes reales que los autoricen.
 - El artículo «¿Qué hacer si lo detienen?» debe revisarlo el abogado antes de publicarse en el sitio real.
 
