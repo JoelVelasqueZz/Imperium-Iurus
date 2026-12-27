@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import PaginaLegal, { type EntradaIndice } from '@/components/legal/PaginaLegal'
 import CorreoContacto from '@/components/shared/CorreoContacto'
 import { SITE_URL } from '@/lib/site'
 
@@ -86,57 +86,28 @@ const sections = [
   },
 ]
 
+const INDICE: EntradaIndice[] = [
+  ...sections.map((s): EntradaIndice => [s.id, s.title]),
+  ['contacto', 'IX. Contacto'],
+]
+
 export default function TerminosPage() {
   return (
-    <main>
-      {/* Hero */}
-      <section className="premium-surface px-4 pb-16 pt-36 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold-light">
-            Legal
-          </p>
-          <h1 className="mt-4 font-trajan text-4xl font-bold uppercase tracking-[0.08em] text-white md:text-5xl">
-            Términos y Condiciones
-          </h1>
-          <p className="mt-5 text-sm font-light text-text-muted">
-            Última actualización: {LAST_UPDATED}
-          </p>
-          <p className="mt-4 max-w-2xl text-base font-light leading-8 text-text-light">
-            Lea detenidamente estos términos antes de utilizar el portal o solicitar nuestros servicios jurídicos.
-          </p>
-
-          {/* Índice */}
-          <nav className="mt-10 rounded-sm border border-gold/20 bg-secondary/60 p-6">
-            <p className="mb-4 font-cinzel text-xs font-semibold uppercase tracking-widest text-gold">
-              Contenido
-            </p>
-            <ol className="space-y-2">
-              {sections.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    className="text-sm font-light text-text-muted transition-colors hover:text-gold focus-gold"
-                  >
-                    {s.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </div>
-      </section>
-
-      {/* Contenido */}
-      <section className="bg-primary px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl space-y-14">
+    <PaginaLegal
+      ruta="/legal/terminos"
+      titulo="Términos y Condiciones"
+      actualizado={LAST_UPDATED}
+      entrada="Lea detenidamente estos términos antes de utilizar el portal o solicitar nuestros servicios jurídicos."
+      indice={INDICE}
+    >
           {sections.map((s) => (
-            <article key={s.id} id={s.id} className="scroll-mt-24">
-              <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+            <article key={s.id} id={s.id}>
+              <h2>
                 {s.title}
               </h2>
-              <div className="space-y-4 border-l border-gold/20 pl-6">
+              <div className="space-y-4">
                 {s.content.map((p) => (
-                  <p key={p} className="text-sm font-light leading-8 text-text-muted">
+                  <p key={p}>
                     {p}
                   </p>
                 ))}
@@ -145,45 +116,22 @@ export default function TerminosPage() {
           ))}
 
           {/* Contacto */}
-          <article id="contacto" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="contacto">
+            <h2>
               IX. Contacto
             </h2>
-            <div className="space-y-4 border-l border-gold/20 pl-6">
-              <p className="text-sm font-light leading-8 text-text-muted">
+            <div className="space-y-4">
+              <p>
                 Para cualquier consulta relacionada con estos Términos y Condiciones, puede contactarnos en:
               </p>
-              <p className="text-sm font-light text-text-light">
+              <p>
                 <CorreoContacto con="Correo electrónico: " sin="Escríbanos por el " />
               </p>
-              <p className="text-sm font-light text-text-muted">
+              <p>
                 Dirección: Guayaquil, Ecuador
               </p>
             </div>
           </article>
-
-          {/* Links a otras políticas */}
-          <div className="border-t border-gold/10 pt-10">
-            <p className="mb-5 font-cinzel text-xs font-semibold uppercase tracking-widest text-gold">
-              Documentos relacionados
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href="/legal/privacidad"
-                className="text-sm font-light text-text-muted transition-colors hover:text-gold focus-gold"
-              >
-                → Política de Privacidad
-              </Link>
-              <Link
-                href="/legal/cookies"
-                className="text-sm font-light text-text-muted transition-colors hover:text-gold focus-gold"
-              >
-                → Política de Cookies
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    </PaginaLegal>
   )
 }

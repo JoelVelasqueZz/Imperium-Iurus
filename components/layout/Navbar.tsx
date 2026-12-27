@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, Phone, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { BRAND, NAV_LINKS } from '@/lib/constants'
+import { BRAND, type NAV_LINKS } from '@/lib/constants'
 import Button from '@/components/ui/Button'
 import NavAuthButton from '@/components/shared/NavAuthButton'
 import { useContactoUrgente } from '@/components/shared/ContactoUrgente'
@@ -14,7 +14,7 @@ function esActivo(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export default function Navbar() {
+export default function Navbar({ enlaces }: { enlaces: typeof NAV_LINKS }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const botonMenu = useRef<HTMLButtonElement>(null)
@@ -58,7 +58,7 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-1 xl:flex">
-          {NAV_LINKS.map((link) => {
+          {enlaces.map((link) => {
             const activo = esActivo(pathname, link.href)
             return (
               <Link
@@ -98,7 +98,7 @@ export default function Navbar() {
           className="h-[calc(100dvh-60px)] animate-aparecer overflow-y-auto overscroll-contain border-t border-linea bg-barra px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-2 min-[430px]:px-5 lg:h-[calc(100dvh-72px)] lg:px-8 xl:hidden"
         >
           <div className="mx-auto flex max-w-xl flex-col">
-            {NAV_LINKS.map((link) => {
+            {enlaces.map((link) => {
               const activo = esActivo(pathname, link.href)
               return (
                 <Link

@@ -4,14 +4,14 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Facebook, Instagram, Linkedin } from 'lucide-react'
-import { BRAND, NAV_LINKS } from '@/lib/constants'
+import { BRAND, type NAV_LINKS } from '@/lib/constants'
 import { esPerfil, telefonoValido } from '@/lib/config-utils'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Textarea } from '@/components/admin/ConfigFormControls'
 
-export default function Footer() {
+export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
   const [modalOpen, setModalOpen] = useState(false)
   const { contacto, redes_sociales, footer } = useSiteConfig()
   const updateConfig = useUpdateConfig()
@@ -58,7 +58,7 @@ export default function Footer() {
         <nav aria-label="Pie de página">
           <h2 className="mb-1 text-base font-semibold text-texto">Navegación</h2>
           <ul className="grid grid-cols-2">
-            {NAV_LINKS.map((link) => (
+            {enlaces.map((link) => (
               <li key={link.href}><Link href={link.href} className={enlace}>{link.label}</Link></li>
             ))}
           </ul>

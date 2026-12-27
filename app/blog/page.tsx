@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import Button from '@/components/ui/Button'
 import BlogHeader from '@/components/blog/BlogHeader'
+import { hayArticulos } from '@/lib/blog'
 import { supabase } from '@/lib/supabase'
 import { SITE_URL } from '@/lib/site'
 
-export const metadata: Metadata = {
+const metadatos: Metadata = {
   title: 'Blog Jurídico',
   description: 'Artículos de derecho penal ecuatoriano — guías prácticas para actuar ante una detención, investigación fiscal o riesgo empresarial.',
   alternates: { canonical: `${SITE_URL}/blog` },
@@ -14,6 +15,11 @@ export const metadata: Metadata = {
     description: 'Contenido jurídico de autoridad para decisiones urgentes en Ecuador.',
     url: `${SITE_URL}/blog`,
   },
+}
+
+// Vacío, el blog no se ofrece a los buscadores; vuelve solo al publicar el primer artículo.
+export async function generateMetadata(): Promise<Metadata> {
+  return (await hayArticulos()) ? metadatos : { ...metadatos, robots: { index: false, follow: true } }
 }
 
 export const dynamic = 'force-dynamic'
@@ -51,32 +57,59 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
   const { articulos, categorias } = await getArticulos(selected)
 
   return (
-    <main className="bg-primary px-4 pb-24 pt-32 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <main className="bajo-cabecera bg-primary pb-12 lg:pb-20">
+      <div className="contenedor">
         <BlogHeader />
-        <div className="mb-10 flex flex-wrap justify-center gap-3">
-          {categorias.map((categoria) => (
-            <Link key={categoria} href={categoria === 'Todos' ? '/blog' : `/blog?categoria=${encodeURIComponent(categoria)}`}
-              className={`focus-gold border px-4 py-2 font-cinzel text-xs uppercase tracking-widest ${selected === categoria ? 'border-gold bg-gold text-primary' : 'border-border text-text-muted hover:border-gold hover:text-gold'}`}>
-              {categoria}
-            </Link>
-          ))}
-        </div>
-        {articulos.length === 0 ? (
-          <p className="py-20 text-center text-text-muted">No hay artículos publicados{selected !== 'Todos' ? ` en "${selected}"` : ''} aún.</p>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {articulos.map((art) => (
-              <article key={art.slug} className="border border-border bg-card-bg p-7 transition-colors hover:border-gold">
-                <p className="text-xs font-medium uppercase tracking-[0.25em] text-gold-light">{art.categoria} · {fmtDate(art.created_at)} · {art.tiempo_lectura}</p>
-                <h2 className="mt-5 font-cinzel text-xl font-semibold tracking-wide text-text-light">{art.titulo}</h2>
-                <p className="mt-4 text-sm font-light leading-7 text-text-muted">{art.resumen}</p>
-                <Link href={`/blog/${art.slug}`} className="focus-gold mt-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                  Leer artículo <ArrowRight size={16} />
-                </Link>
-              </article>
+
+        {categorias.length > 1 && (
+          <nav aria-label="Categorías" className="mb-6 flex flex-wrap gap-2">
+            {categorias.map((categoria) => (
+              <Link
+                key={categoria}
+                href={categoria === 'Todos' ? '/blog' : `/blog?categoria=${encodeURIComponent(categoria)}`}
+                aria-current={selected === categoria ? 'true' : undefined}
+                className={`inline-flex min-h-11 items-center rounded-md border px-4 text-base ${
+                  selected === categoria ? 'border-gold font-semibold text-gold' : 'border-campo text-texto hover:border-suave'
+                }`}
+              >
+                {categoria}
+              </Link>
             ))}
+          </nav>
+        )}
+
+        {articulos.length === 0 ? (
+          <div className="max-w-xl border-t border-linea pt-6">
+            <h2 className="titulo-fila">
+              {selected === 'Todos' ? 'Todavía no hay artículos publicados.' : `No hay artículos en "${selected}".`}
+            </h2>
+            <p className="lectura mt-2">Mientras tanto, puede revisar nuestros servicios o escribirnos sobre su caso.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button href="/servicios" variant="secondary">Ver servicios</Button>
+              <Button href="/contacto" variant="secondary">Ir a Contacto</Button>
+            </div>
           </div>
+        ) : (
+          <ul>
+            {articulos.map((art) => (
+              <li key={art.slug} className="gap-10 border-t border-linea py-6 lg:grid lg:grid-cols-[14rem_1fr] lg:py-8">
+                <p className="text-sm leading-relaxed text-suave lg:pt-1">
+                  <span className="font-semibold text-texto">{art.categoria}</span><br />
+                  {fmtDate(art.created_at)}<br />
+                  {art.tiempo_lectura} de lectura
+                </p>
+                <article className="mt-3 lg:mt-0">
+                  <h2 className="text-xl font-semibold leading-snug text-texto lg:text-2xl">
+                    <Link href={`/blog/${art.slug}`} className="inline-block py-1 hover:text-gold-bright hover:underline hover:underline-offset-4">{art.titulo}</Link>
+                  </h2>
+                  <p className="lectura mt-1">{art.resumen}</p>
+                  <Link href={`/blog/${art.slug}`} aria-label={`Leer artículo: ${art.titulo}`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-gold underline underline-offset-4">
+                    Leer artículo
+                  </Link>
+                </article>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </main>

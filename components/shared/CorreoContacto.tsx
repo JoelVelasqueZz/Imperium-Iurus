@@ -12,7 +12,7 @@ export default function CorreoContacto({ con, sin }: { con?: ReactNode; sin?: Re
   const { contacto } = useSiteConfig()
   const enlace = 'text-acento underline underline-offset-4'
   return contacto.correo ? (
-    <>{con}<a href={`mailto:${contacto.correo}`} className={`${enlace} break-all`}>{contacto.correo}</a></>
+    <>{con}<a href={`mailto:${contacto.correo}`} className={`${enlace} [overflow-wrap:anywhere]`}>{contacto.correo}</a></>
   ) : (
     <>{sin}<Link href="/contacto" className={enlace}>formulario de contacto</Link></>
   )

@@ -16,6 +16,7 @@ export default function BlogHeader() {
     <>
       <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
         <SectionHeader
+          as="h1"
           eyebrow={blog_page.eyebrow}
           title={blog_page.titulo}
           subtitle={blog_page.subtitulo}
@@ -32,7 +33,7 @@ export default function BlogHeader() {
       >
         {(draft, setDraft) => (
           <div className="space-y-5">
-            <Field label="Eyebrow">
+            <Field label="Texto pequeño sobre el título">
               <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
             </Field>
             <Field label="Título">

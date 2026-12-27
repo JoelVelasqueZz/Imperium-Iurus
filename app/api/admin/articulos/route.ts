@@ -1,8 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
+import { ARTICULOS_TAG } from '@/lib/blog'
 import { supabaseErrorResponse } from '@/lib/api-errors'
 
 const articuloSchema = z.object({
@@ -33,5 +35,6 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await supabase.from('articulos').insert(parsed.data).select('id').single()
   if (error) return supabaseErrorResponse('admin/articulos POST', error, 'Error al guardar el artículo.')
+  revalidateTag(ARTICULOS_TAG)
   return NextResponse.json({ success: true, data }, { status: 201 })
 }
