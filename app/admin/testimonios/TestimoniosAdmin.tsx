@@ -5,6 +5,7 @@ import { MessageSquareQuote, Star, Trash2 } from 'lucide-react'
 import { fechaLarga } from '@/lib/fechas'
 import Confirmacion from '@/components/admin/ui/Confirmacion'
 import EstadoVacio from '@/components/admin/ui/EstadoVacio'
+import Filtros from '@/components/admin/ui/Filtros'
 import Insignia, { nombreEstado } from '@/components/admin/ui/Insignia'
 import Button from '@/components/ui/Button'
 import { MensajeError } from '@/components/ui/Campo'
@@ -74,14 +75,17 @@ export default function TestimoniosAdmin({ testimonios: initial }: { testimonios
   const cuenta = (e: string) => testimonios.filter((t) => t.estado === e).length
 
   return (
-    <div className="max-w-3xl">
-      <label className="mb-5 flex items-center gap-3 text-base text-suave">
-        Mostrar
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="campo !min-h-11 flex-1 !py-2 sm:max-w-64">
-          <option value="todos">Todos ({testimonios.length})</option>
-          {ESTADOS.map((e) => <option key={e} value={e}>{nombreEstado(e)}s ({cuenta(e)})</option>)}
-        </select>
-      </label>
+    <div>
+      <Filtros
+        etiqueta="Estado del testimonio"
+        valor={filter}
+        onChange={setFilter}
+        className="mb-6"
+        opciones={[
+          { valor: 'todos', nombre: 'Todos', cantidad: testimonios.length },
+          ...ESTADOS.map((e) => ({ valor: e, nombre: `${nombreEstado(e)}s`, cantidad: cuenta(e) })),
+        ]}
+      />
 
       {!hayAprobados && (
         <p className="mb-5 text-base text-suave">El sitio muestra los tres testimonios actuales hasta que apruebe uno.</p>
@@ -90,23 +94,23 @@ export default function TestimoniosAdmin({ testimonios: initial }: { testimonios
       {visible.length === 0 ? (
         <EstadoVacio icono={MessageSquareQuote} texto="No hay testimonios en este grupo." accion={<Button variant="secondary" compacto onClick={() => setFilter('todos')}>Ver todos</Button>} />
       ) : (
-        <ul className="divide-y divide-linea border-y border-linea">
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((t) => (
-            <li key={t.id} className="py-6">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <li key={t.id} className="flex flex-col rounded-[10px] border border-linea bg-panel p-5 transition-colors hover:border-acento/50">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <Insignia estado={t.estado} />
                 <span className="flex items-center gap-0.5" role="img" aria-label={`${t.calificacion} de 5 estrellas`}>
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} size={16} aria-hidden="true" className={i < t.calificacion ? 'fill-gold text-acento' : 'text-campo'} />
                   ))}
                 </span>
-                <span className="text-sm text-suave">{fechaLarga(t.created_at)}</span>
               </div>
-              <blockquote className="mt-3 max-w-[65ch] whitespace-pre-wrap break-words text-lg leading-relaxed text-texto">{t.texto}</blockquote>
-              <p className="mt-3 text-base font-semibold text-texto">{t.nombre}</p>
+              <blockquote className="mt-4 flex-1 whitespace-pre-wrap break-words text-base italic leading-relaxed text-texto">{t.texto}</blockquote>
+              <p className="mt-4 text-base font-semibold text-texto">{t.nombre}</p>
               {(t.cargo || t.empresa) && <p className="text-base text-suave">{[t.cargo, t.empresa].filter(Boolean).join(', ')}</p>}
+              <p className="mt-1 text-sm text-suave">{fechaLarga(t.created_at)}</p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-linea pt-4">
                 {t.estado !== 'aprobado' && (
                   <Button variant="secondary" compacto disabled={updating === t.id}
                     onClick={() => { setFallo(null); if (hayAprobados) changeEstado(t.id, 'aprobado'); else setAviso({ que: 'aprobar', t }) }}>

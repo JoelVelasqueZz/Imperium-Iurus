@@ -23,7 +23,7 @@ export default function AreaItem({ area, alCambiar }: { area: AreaAdmin; alCambi
       <h2>
         <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}
           className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-texto/5 focus-visible:-outline-offset-2 lg:px-5">
-          <span className="w-6 shrink-0 text-base tabular-nums text-suave">{area.numero}</span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-acento/70 text-base font-semibold tabular-nums text-acento">{area.numero}</span>
           <span className="min-w-0 flex-1">
             <span className={`block text-base font-semibold lg:text-lg ${area.activo ? 'text-texto' : 'text-suave'}`}>{area.nombre}</span>
             <span className="block text-sm text-suave">{total === 1 ? '1 servicio' : `${total} servicios`}{activos < total && `, ${total - activos} sin mostrar`}</span>

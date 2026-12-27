@@ -48,7 +48,7 @@ export default function MarcoChats({ conversaciones, children }: { conversacione
   if (!conversaciones?.length && !abierta) {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 pt-5 lg:px-8 lg:pt-9">
-        <Cabecera titulo="Chats" />
+        <Cabecera titulo="Chats con Clientes" />
         {conversaciones
           ? <EstadoVacio icono={MessageCircle} texto="Aún no hay conversaciones. Empiezan cuando un cliente escribe desde su cuenta." />
           : <ErrorCarga que="las conversaciones" />}
@@ -59,7 +59,7 @@ export default function MarcoChats({ conversaciones, children }: { conversacione
   return (
     <div className={`lg:grid lg:h-dvh lg:grid-cols-[20rem_minmax(0,1fr)] ${abierta ? `${ALTO_VISIBLE} lg:translate-y-0` : ''}`}>
       <div className={`lg:flex lg:min-h-0 lg:flex-col lg:border-r lg:border-linea ${abierta ? 'hidden' : ''}`}>
-        <h1 className="sr-only font-trajan text-2xl font-bold text-texto lg:not-sr-only lg:!px-5 lg:!pb-4 lg:!pt-6">Chats</h1>
+        <h1 className="sr-only font-trajan text-xl font-bold text-acento lg:not-sr-only lg:!px-5 lg:!pb-4 lg:!pt-6">Chats con Clientes</h1>
         <nav aria-label="Conversaciones" className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <ul className="divide-y divide-linea border-b border-linea lg:border-t">
             {conversaciones?.map((c) => {

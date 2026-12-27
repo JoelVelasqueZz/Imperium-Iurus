@@ -108,7 +108,7 @@ export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
         {claro ? 'Modo oscuro' : 'Modo claro'}
       </button>
       <a href="/" target="_blank" rel="noopener noreferrer" className={fila(false)}>
-        <ExternalLink size={20} className="shrink-0" aria-hidden="true" /> Ver sitio
+        <ExternalLink size={20} className="shrink-0" aria-hidden="true" /> Ver sitio público
       </a>
       <button type="button" onClick={handleLogout} className={fila(false)}>
         <LogOut size={20} className="shrink-0" aria-hidden="true" /> Cerrar sesión

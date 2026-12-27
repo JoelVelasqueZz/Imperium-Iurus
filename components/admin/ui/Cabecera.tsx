@@ -13,9 +13,10 @@ export default function Cabecera({
   siempreVisible?: boolean
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 ${descripcion || acciones || siempreVisible ? 'mb-5' : 'lg:mb-5'} lg:mb-6`}>
+    <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 ${descripcion || acciones || siempreVisible ? 'mb-5' : 'lg:mb-5'} lg:mb-7 lg:border-b lg:border-linea lg:pb-6`}>
       <div>
-        <h1 className={`font-trajan text-2xl font-bold text-texto lg:text-3xl ${siempreVisible ? '' : 'sr-only lg:not-sr-only'}`}>{titulo}</h1>
+        <p className="hidden text-sm font-medium text-suave lg:block">Panel de administración</p>
+        <h1 className={`font-trajan text-2xl font-bold text-acento lg:mt-1 lg:text-3xl ${siempreVisible ? '' : 'sr-only lg:not-sr-only'}`}>{titulo}</h1>
         {descripcion && <p className="max-w-[65ch] text-base text-suave lg:mt-1">{descripcion}</p>}
       </div>
       {acciones}

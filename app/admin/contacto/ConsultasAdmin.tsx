@@ -6,6 +6,7 @@ import { ArrowLeft, Inbox, LockKeyhole, Mail, Phone } from 'lucide-react'
 import { fechaHora, fechaRelativa } from '@/lib/fechas'
 import { avisarPendientes } from '@/components/admin/AdminNav'
 import EstadoVacio from '@/components/admin/ui/EstadoVacio'
+import Filtros from '@/components/admin/ui/Filtros'
 import Insignia, { nombreEstado, TipoConsulta } from '@/components/admin/ui/Insignia'
 import Button from '@/components/ui/Button'
 import { MensajeError } from '@/components/ui/Campo'
@@ -73,16 +74,20 @@ export default function ConsultasAdmin({ consultas: initial }: { consultas: Cons
   const cuenta = (e: string) => consultas.filter((c) => c.estado === e).length
 
   return (
+    <>
+    <Filtros
+      etiqueta="Estado de la consulta"
+      valor={filter}
+      // En escritorio, al cambiar de grupo se muestra la primera de ese grupo.
+      onChange={(f) => { setFilter(f); if (abierta) abrir(null, true) }}
+      className={`mb-6 ${abierta ? 'max-lg:hidden' : ''}`}
+      opciones={[
+        { valor: 'todos', nombre: 'Todas', cantidad: consultas.length },
+        ...ESTADOS.map((e) => ({ valor: e, nombre: `${nombreEstado(e)}s`, cantidad: cuenta(e) })),
+      ]}
+    />
     <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className={abierta ? 'hidden lg:block' : ''}>
-        <label className="mb-4 flex items-center gap-3 text-base text-suave">
-          Mostrar
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="campo !min-h-11 flex-1 !py-2">
-            <option value="todos">Todas ({consultas.length})</option>
-            {ESTADOS.map((e) => <option key={e} value={e}>{nombreEstado(e)}s ({cuenta(e)})</option>)}
-          </select>
-        </label>
-
         {visible.length === 0 ? (
           <EstadoVacio icono={Inbox} texto="No hay consultas en este grupo." accion={<Button variant="secondary" compacto onClick={() => setFilter('todos')}>Ver todas</Button>} />
         ) : (
@@ -147,5 +152,6 @@ export default function ConsultasAdmin({ consultas: initial }: { consultas: Cons
         </article>
       )}
     </div>
+    </>
   )
 }

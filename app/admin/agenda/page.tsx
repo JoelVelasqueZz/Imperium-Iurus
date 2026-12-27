@@ -27,7 +27,7 @@ export default async function AdminAgendaPage() {
 
   return (
     <Pantalla>
-      <Cabecera titulo="Agenda" />
+      <Cabecera titulo="Agenda de Citas" />
       {citas
         ? <CitasAdmin citas={citas} limite={limiteProximas()} hoy={momentoGuayaquil().slice(0, 10)} />
         : <ErrorCarga que="las citas" />}

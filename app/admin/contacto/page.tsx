@@ -19,7 +19,7 @@ export default async function AdminContactoPage() {
   const consultas = await getConsultas()
   return (
     <Pantalla>
-      <Cabecera titulo="Consultas" />
+      <Cabecera titulo="Consultas Recibidas" />
       {consultas ? <Suspense><ConsultasAdmin consultas={consultas} /></Suspense> : <ErrorCarga que="las consultas" />}
     </Pantalla>
   )

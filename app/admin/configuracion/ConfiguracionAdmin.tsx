@@ -168,7 +168,7 @@ export default function ConfiguracionAdmin({ initialConfig }: { initialConfig: S
   return (
     <>
       <div className={elegido ? 'hidden lg:block' : ''}>
-        <Cabecera titulo="Configuración" descripcion="Los demás textos y las fotos se editan en el propio sitio, con el modo edición." acciones={<Button href="/" target="_blank" variant="secondary" compacto>Abrir el sitio</Button>} />
+        <Cabecera titulo="Configuración del sitio" descripcion="Los demás textos y las fotos se editan en el propio sitio, con el modo edición." acciones={<Button href="/" target="_blank" variant="secondary" compacto>Abrir el sitio</Button>} />
       </div>
 
       <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10">

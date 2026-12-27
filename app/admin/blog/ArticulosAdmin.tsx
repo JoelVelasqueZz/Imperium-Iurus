@@ -95,13 +95,15 @@ export default function ArticulosAdmin({ articulos: initial }: { articulos: Arti
       )}
       <ul className="divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel">
         {articulos.map((art) => (
-          <li key={art.id} className="p-4 lg:px-5">
+          <li key={art.id} className="p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:px-5">
+            <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Insignia estado={art.publicado ? 'publicado' : 'borrador'} />
               <span className="text-sm text-suave">{art.categoria}, {fechaLarga(art.created_at)}</span>
             </div>
             <h2 className="mt-2 break-words text-lg font-semibold text-texto">{art.titulo}</h2>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 lg:mt-0">
               <Button href={`/admin/blog/${art.id}/editar`} variant="secondary" compacto className="flex-1 lg:flex-none">Editar</Button>
               <Button variant="secondary" compacto className="flex-1 lg:hidden" onClick={() => { setFallo(null); setMas(art.id) }}>Más</Button>
               <div className="hidden items-center gap-4 lg:flex">{acciones(art)}</div>

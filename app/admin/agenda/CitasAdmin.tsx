@@ -7,6 +7,7 @@ import { esProxima, etiquetaDia } from '@/lib/fechas'
 import { avisarPendientes } from '@/components/admin/AdminNav'
 import Confirmacion from '@/components/admin/ui/Confirmacion'
 import EstadoVacio from '@/components/admin/ui/EstadoVacio'
+import Filtros from '@/components/admin/ui/Filtros'
 import Insignia, { nombreEstado, TipoConsulta } from '@/components/admin/ui/Insignia'
 import Pestanas from '@/components/admin/ui/Pestanas'
 import Button from '@/components/ui/Button'
@@ -83,7 +84,7 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
 
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 space-y-4">
         <Pestanas
           etiqueta="Citas"
           valor={vista}
@@ -93,13 +94,15 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
             { valor: 'pasadas', nombre: 'Pasadas', cantidad: pasadas.length },
           ]}
         />
-        <label className="flex items-center gap-3 text-base text-suave">
-          Estado
-          <select value={estado} onChange={(e) => setEstado(e.target.value as CitaEstado | 'todas')} className="campo !min-h-11 !w-auto flex-1 !py-2 sm:flex-none">
-            <option value="todas">Todos</option>
-            {ESTADOS.map((e) => <option key={e} value={e}>{nombreEstado(e)}</option>)}
-          </select>
-        </label>
+        <Filtros
+          etiqueta="Estado de la cita"
+          valor={estado}
+          onChange={setEstado}
+          opciones={[
+            { valor: 'todas' as const, nombre: 'Todas', cantidad: enVista.length },
+            ...ESTADOS.map((e) => ({ valor: e, nombre: `${nombreEstado(e)}s`, cantidad: enVista.filter((c) => c.estado === e).length })),
+          ]}
+        />
       </div>
 
       {visibles.length === 0 ? (
@@ -107,7 +110,7 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
           <EstadoVacio
             icono={CalendarDays}
             texto={`No hay citas ${vista === 'proximas' ? 'próximas' : 'pasadas'} con estado “${nombreEstado(estado)}”.`}
-            accion={<Button variant="secondary" compacto onClick={() => setEstado('todas')}>Ver todos los estados</Button>}
+            accion={<Button variant="secondary" compacto onClick={() => setEstado('todas')}>Ver todas</Button>}
           />
         ) : vista === 'proximas' ? (
           <EstadoVacio
