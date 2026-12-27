@@ -1,9 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Edit2, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { Newspaper, Plus } from 'lucide-react'
+import { fechaLarga } from '@/lib/fechas'
+import Confirmacion from '@/components/admin/ui/Confirmacion'
+import EstadoVacio from '@/components/admin/ui/EstadoVacio'
+import Insignia from '@/components/admin/ui/Insignia'
+import Button from '@/components/ui/Button'
+import Ventana from '@/components/ui/Ventana'
+import { MensajeError } from '@/components/ui/Campo'
 
 export type Articulo = {
   id: string
@@ -16,14 +22,15 @@ export type Articulo = {
   created_at: string
 }
 
-function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'medium' })
-}
+const ERROR = 'No se guardó el cambio. Revise la conexión e intente de nuevo.'
 
 export default function ArticulosAdmin({ articulos: initial }: { articulos: Articulo[] }) {
   const [prevInitial, setPrevInitial] = useState(initial)
   const [articulos, setArticulos] = useState(initial)
   const [updating, setUpdating]   = useState<string | null>(null)
+  const [fallo, setFallo]         = useState<string | null>(null)
+  const [mas, setMas]             = useState<string | null>(null)
+  const [borrar, setBorrar]       = useState<Articulo | null>(null)
   const router = useRouter()
 
   // Refresca la lista si el servidor manda datos nuevos (ej. tras navegar y volver).
@@ -32,74 +39,91 @@ export default function ArticulosAdmin({ articulos: initial }: { articulos: Arti
     setArticulos(initial)
   }
 
-  async function togglePublicado(art: Articulo) {
-    setUpdating(art.id)
+  async function enviar(id: string, opciones: RequestInit, alTerminar: () => void) {
+    setUpdating(id)
+    setFallo(null)
     try {
-      const res = await fetch(`/api/admin/articulos/${art.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publicado: !art.publicado }),
-      })
-      if (res.ok) setArticulos((prev) => prev.map((a) => a.id === art.id ? { ...a, publicado: !a.publicado } : a))
+      const res = await fetch(`/api/admin/articulos/${id}`, opciones)
+      if (!res.ok) throw new Error(String(res.status))
+      alTerminar()
+      setMas(null)
+      setBorrar(null)
+      router.refresh()
+    } catch {
+      setFallo(id)
     } finally { setUpdating(null) }
   }
 
-  async function deleteArticulo(id: string) {
-    if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) return
-    setUpdating(id)
-    try {
-      const res = await fetch(`/api/admin/articulos/${id}`, { method: 'DELETE' })
-      if (res.ok) {
-        setArticulos((prev) => prev.filter((a) => a.id !== id))
-        router.refresh()
-      }
-    } finally { setUpdating(null) }
+  const togglePublicado = (art: Articulo) => enviar(
+    art.id,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publicado: !art.publicado }) },
+    () => setArticulos((prev) => prev.map((a) => a.id === art.id ? { ...a, publicado: !a.publicado } : a)),
+  )
+
+  const deleteArticulo = (id: string) => enviar(
+    id,
+    { method: 'DELETE' },
+    () => setArticulos((prev) => prev.filter((a) => a.id !== id)),
+  )
+
+  if (articulos.length === 0) {
+    return (
+      <EstadoVacio
+        icono={Newspaper}
+        texto="Escriba el primer artículo. Mientras no haya ninguno publicado, el blog no aparece en el menú del sitio."
+        accion={<Button href="/admin/blog/nuevo" compacto><Plus size={18} aria-hidden="true" /> Nuevo artículo</Button>}
+      />
+    )
   }
+
+  const acciones = (art: Articulo, clase = '') => (
+    <>
+      <Button variant="secondary" compacto className={clase} onClick={() => togglePublicado(art)} cargando={updating === art.id && !borrar && 'Guardando…'}>
+        {art.publicado ? 'Quitar del sitio' : 'Publicar'}
+      </Button>
+      {art.publicado && <Button href={`/blog/${art.slug}`} target="_blank" variant="secondary" compacto className={clase}>Ver en el sitio</Button>}
+      <Button variant="tertiary" compacto className={clase} disabled={updating === art.id} onClick={() => { setFallo(null); setMas(null); setBorrar(art) }}>Eliminar</Button>
+    </>
+  )
+
+  const enMas = articulos.find((a) => a.id === mas)
 
   return (
-    <div>
-      <div className="mb-6 flex justify-end">
-        <Link href="/admin/blog/nuevo"
-          className="flex items-center gap-2 border border-gold bg-gold px-5 py-2.5 font-montserrat text-xs font-bold uppercase tracking-widest text-primary hover:bg-gold/90">
-          <Plus size={14} /> Nuevo artículo
-        </Link>
-      </div>
-
-      {articulos.length === 0 ? (
-        <p className="py-16 text-center text-text-muted">No hay artículos. Crea el primero.</p>
-      ) : (
-        <div className="space-y-2">
-          {articulos.map((art) => (
-            <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card-bg p-4 transition-colors hover:border-gold/30">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${art.publicado ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400' : 'border-zinc-500/50 bg-zinc-500/10 text-zinc-400'}`}>
-                    {art.publicado ? 'Publicado' : 'Borrador'}
-                  </span>
-                  <span className="text-[10px] uppercase tracking-widest text-gold/60">{art.categoria}</span>
-                  <span className="text-[10px] text-text-muted">{art.tiempo_lectura}</span>
-                </div>
-                <p className="mt-1.5 font-cinzel text-sm font-semibold text-text-light">{art.titulo}</p>
-                <p className="text-xs text-text-muted">/{art.slug} · {fmtDate(art.created_at)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => togglePublicado(art)} disabled={updating === art.id} title={art.publicado ? 'Despublicar' : 'Publicar'}
-                  className="rounded border border-border p-2 text-text-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-40">
-                  {art.publicado ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-                <Link href={`/admin/blog/${art.id}/editar`}
-                  className="rounded border border-border p-2 text-text-muted transition-colors hover:border-gold hover:text-gold">
-                  <Edit2 size={14} />
-                </Link>
-                <button type="button" onClick={() => deleteArticulo(art.id)} disabled={updating === art.id}
-                  className="rounded border border-border p-2 text-text-muted transition-colors hover:border-red-500 hover:text-red-400 disabled:opacity-40">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+    <>
+      {!articulos.some((a) => a.publicado) && (
+        <p className="mb-5 text-base text-suave">Ninguno está publicado, así que el blog no aparece en el menú del sitio.</p>
       )}
-    </div>
+      <ul className="divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel">
+        {articulos.map((art) => (
+          <li key={art.id} className="p-4 lg:px-5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Insignia estado={art.publicado ? 'publicado' : 'borrador'} />
+              <span className="text-sm text-suave">{art.categoria}, {fechaLarga(art.created_at)}</span>
+            </div>
+            <h2 className="mt-2 break-words text-lg font-semibold text-texto">{art.titulo}</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button href={`/admin/blog/${art.id}/editar`} variant="secondary" compacto className="flex-1 lg:flex-none">Editar</Button>
+              <Button variant="secondary" compacto className="flex-1 lg:hidden" onClick={() => { setFallo(null); setMas(art.id) }}>Más</Button>
+              <div className="hidden items-center gap-4 lg:flex">{acciones(art)}</div>
+            </div>
+            {fallo === art.id && !mas && !borrar && <MensajeError>{ERROR}</MensajeError>}
+          </li>
+        ))}
+      </ul>
+
+      {enMas && (
+        <Ventana titulo={enMas.titulo} hoja estrecha onClose={() => setMas(null)}>
+          <div className="flex flex-col gap-3">{acciones(enMas, 'w-full')}</div>
+          {fallo === enMas.id && <MensajeError className="mt-4">{ERROR}</MensajeError>}
+        </Ventana>
+      )}
+
+      {borrar && (
+        <Confirmacion titulo="Eliminar artículo" accion="Eliminar" trabajando="Eliminando…" enCurso={updating === borrar.id}
+          error={fallo === borrar.id ? ERROR : null} onClose={() => { setBorrar(null); setFallo(null) }} onConfirmar={() => deleteArticulo(borrar.id)}>
+          <p>Se eliminará <strong className="text-texto">{borrar.titulo}</strong> y no se podrá recuperar.{borrar.publicado && ' Si solo quiere que no se vea, use “Quitar del sitio”.'}</p>
+        </Confirmacion>
+      )}
+    </>
   )
 }

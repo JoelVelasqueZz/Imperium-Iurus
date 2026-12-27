@@ -107,6 +107,7 @@ body {
 .prose { @apply font-inter text-base leading-relaxed text-suave; }
 .prose h2 { @apply mb-3 mt-10 font-inter text-xl font-semibold text-texto lg:text-2xl; }
 .prose h3 { @apply mb-2 mt-8 font-inter text-lg font-semibold text-texto; }
+.prose > :first-child { @apply mt-0; }
 .prose p  { @apply mb-4; }
 .prose ul { @apply mb-4 list-disc space-y-1 pl-5; }
 .prose ol { @apply mb-4 list-decimal space-y-1 pl-5; }
