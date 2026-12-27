@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MessageCircle, Newspaper, Scale, Settings, Star } from 'lucide-react'
+import { CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MessageCircle, Moon, Newspaper, Scale, Settings, Star, Sun } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import PushNotificationToggle from '@/components/admin/PushNotificationToggle'
 import Ventana from '@/components/ui/Ventana'
@@ -55,7 +55,11 @@ function usePendientes(pathname: string) {
   return pendientes
 }
 
-export default function AdminNav({ ocultarBarra = false }: { ocultarBarra?: boolean }) {
+export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
+  ocultarBarra?: boolean
+  claro: boolean
+  onTema: () => void
+}) {
   const pathname = usePathname()
   const router   = useRouter()
   const pendientes = usePendientes(pathname)
@@ -76,7 +80,7 @@ export default function AdminNav({ ocultarBarra = false }: { ocultarBarra?: bool
     const n = pendientes?.[clave] ?? 0
     if (!n) return null
     return (
-      <span className={`flex h-5 min-w-5 items-center justify-center rounded-full border border-gold bg-primary px-1 text-sm font-semibold leading-none text-text-light ${clase}`}>
+      <span className={`flex h-5 min-w-5 items-center justify-center rounded-full border border-acento bg-barra px-1 text-sm font-semibold leading-none text-texto ${clase}`}>
         <span aria-hidden="true">{n > 99 ? '99+' : n}</span>
         <span className="sr-only">{n} {QUE_CUENTA[clave]}</span>
       </span>
@@ -99,6 +103,10 @@ export default function AdminNav({ ocultarBarra = false }: { ocultarBarra?: bool
   const utilidades = (
     <>
       <PushNotificationToggle className={fila(false)} />
+      <button type="button" onClick={onTema} className={fila(false)}>
+        {claro ? <Moon size={20} className="shrink-0" aria-hidden="true" /> : <Sun size={20} className="shrink-0" aria-hidden="true" />}
+        {claro ? 'Modo oscuro' : 'Modo claro'}
+      </button>
       <a href="/" target="_blank" rel="noopener noreferrer" className={fila(false)}>
         <ExternalLink size={20} className="shrink-0" aria-hidden="true" /> Ver sitio
       </a>

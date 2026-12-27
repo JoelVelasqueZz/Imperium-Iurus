@@ -97,7 +97,7 @@ export default function TestimoniosAdmin({ testimonios: initial }: { testimonios
                 <Insignia estado={t.estado} />
                 <span className="flex items-center gap-0.5" role="img" aria-label={`${t.calificacion} de 5 estrellas`}>
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} size={16} aria-hidden="true" className={i < t.calificacion ? 'fill-gold text-gold' : 'text-campo'} />
+                    <Star key={i} size={16} aria-hidden="true" className={i < t.calificacion ? 'fill-gold text-acento' : 'text-campo'} />
                   ))}
                 </span>
                 <span className="text-sm text-suave">{fechaLarga(t.created_at)}</span>

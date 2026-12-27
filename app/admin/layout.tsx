@@ -1,20 +1,9 @@
-'use client'
+import { cookies } from 'next/headers'
+import MarcoPanel from '@/components/admin/MarcoPanel'
+import { COOKIE_TEMA } from '@/lib/tema'
 
-import { usePathname } from 'next/navigation'
-import AdminNav from '@/components/admin/AdminNav'
-
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
-
-  if (pathname === '/admin/login') return <>{children}</>
-
-  // Dentro de una conversación la caja de escribir ocupa el lugar de la barra inferior.
-  const enConversacion = /^\/admin\/chats\/.+/.test(pathname)
-
-  return (
-    <div className="min-h-dvh bg-fondo text-texto">
-      <AdminNav ocultarBarra={enConversacion} />
-      <div className={`lg:pl-56 ${enConversacion ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 lg:pb-0 lg:pt-0'}`}>{children}</div>
-    </div>
-  )
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // El tema se lee en el servidor para que el panel no parpadee al cargar.
+  const claro = (await cookies()).get(COOKIE_TEMA)?.value === 'claro'
+  return <MarcoPanel claroInicial={claro}>{children}</MarcoPanel>
 }

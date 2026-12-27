@@ -59,7 +59,7 @@ export default function TipTapEditor({ value, onChange, placeholder = 'Escriba a
         trailingNode: false,
       }),
       Placeholder.configure({ placeholder }),
-      LinkExt.configure({ openOnClick: false, HTMLAttributes: { class: 'text-gold underline' } }),
+      LinkExt.configure({ openOnClick: false, HTMLAttributes: { class: 'text-acento underline' } }),
     ],
     content: value,
     onUpdate({ editor }) {

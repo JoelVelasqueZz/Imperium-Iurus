@@ -81,7 +81,7 @@ export default function ListaMensajes({
                       <p
                         key={m.id}
                         className={`max-w-[85%] animate-aparecer whitespace-pre-wrap break-words rounded-[10px] px-4 py-2.5 text-base leading-relaxed text-texto lg:max-w-[75%] ${
-                          mio ? 'bg-gold/15' : 'border border-linea bg-panel'
+                          mio ? 'border border-gold/40 bg-gold/15' : 'border border-linea bg-panel'
                         }`}
                       >
                         <span className="sr-only">{mio ? 'Usted: ' : ''}</span>{m.texto}

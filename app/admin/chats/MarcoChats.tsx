@@ -82,7 +82,7 @@ export default function MarcoChats({ conversaciones, children }: { conversacione
                       <span className="flex items-center justify-between gap-3">
                         <span className={`truncate text-base ${sinLeer ? 'text-texto' : 'text-suave'}`}>{c.ultimoTexto}</span>
                         {sinLeer > 0 && (
-                          <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-gold px-1.5 text-sm font-semibold text-texto">
+                          <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-acento px-1.5 text-sm font-semibold text-texto">
                             {sinLeer > 99 ? '99+' : sinLeer}<span className="sr-only"> sin leer</span>
                           </span>
                         )}

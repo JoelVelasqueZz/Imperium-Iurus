@@ -40,6 +40,21 @@
   --peligro: 69 10 10;
 }
 
+/* Modo claro del panel de administración. Misma paleta: el dorado queda solo como relleno. */
+.tema-claro {
+  color-scheme: light;
+  --fondo:  221 215 200;  /* stone-light */
+  --panel:  245 243 238;  /* text-light */
+  --barra:  245 243 238;
+  --texto:  16 26 45;     /* primary */
+  --suave:  57 64 76;     /* primary al 80 % sobre stone-light */
+  --acento: 16 26 45;
+  --foco:   16 26 45;
+  --linea:  180 177 169;  /* primary al 20 % */
+  --campo:  98 102 107;   /* primary al 60 % */
+  --peligro: 69 10 10;
+}
+
 * {
   box-sizing: border-box;
 }

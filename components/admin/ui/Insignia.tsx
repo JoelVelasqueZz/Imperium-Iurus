@@ -20,7 +20,7 @@ const ESTADOS: Record<string, [string, LucideIcon, Tono]> = {
 }
 
 const TONOS: Record<Tono, string> = {
-  atencion: 'border-gold text-texto',
+  atencion: 'border-acento text-texto',
   listo:    'border-suave text-texto',
   apagado:  'border-linea text-suave',
 }
