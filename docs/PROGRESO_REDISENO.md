@@ -54,6 +54,12 @@ Mismo criterio que en Inicio: estructura, orden y textos publicados; solo cambia
 - **Animaciones** (`b384774`): los bloques aparecen al bajar, la línea dorada se dibuja bajo los títulos, la foto de portada se acerca despacio, las tarjetas con enlace se levantan un poco. Lo hace `components/shared/AparecerAlBajar.tsx` con CSS de `app/globals.css`; sin JavaScript o con «reducir movimiento» todo se ve de una vez.
 - **Panel** (commit `feat(admin)` siguiente): vuelven los títulos originales, los filtros a la vista con su cantidad (`components/admin/ui/Filtros.tsx`), los testimonios en tarjetas y los números de área en recuadro dorado. Se mantiene lo pedido en el encargo: citas próximas y pasadas, chat en dos columnas, Configuración por temas y uso en teléfono.
 
+### Datos de ejemplo para la vista local
+
+- En la base de desarrollo: un artículo, 5 citas, 3 consultas y 3 chats ficticios. Se cargan con `presentacion/ejemplos.mjs` y se quitan con `--quitar`.
+- Tres testimonios inventados (Juan Pérez, María Torres, Carlos Mendoza): existen **solo en la vista local** (`presentacion/datos.cjs`). No publicarlos: el sitio real necesita testimonios de clientes reales que los autoricen.
+- El artículo «¿Qué hacer si lo detienen?» debe revisarlo el abogado antes de publicarse en el sitio real.
+
 ## Comprobado
 
 - Tipos, lint y build sin errores.
