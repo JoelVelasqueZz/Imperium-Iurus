@@ -1,5 +1,10 @@
 // Conexión con Google Calendar usando OAuth (T08).
 // Las claves salen de .env.local; nunca se escriben en el código.
+import type { EventoCalendario } from '@/lib/schemas'
+
+const API = 'https://www.googleapis.com/calendar/v3'
+const ZONA = 'America/Guayaquil'
+const TIEMPO_MAXIMO_MS = 10_000
 
 /** Sin ID configurado se falla: no se usa el calendario principal de la cuenta por defecto. */
 function calendarioId(): string {
@@ -9,6 +14,11 @@ function calendarioId(): string {
     throw new Error('Google Calendar no está configurado')
   }
   return id
+}
+
+/** Convierte fecha y hora de Ecuador (UTC-5 todo el año) en un instante. */
+export function instanteEcuador(fecha: string, hora: string): Date {
+  return new Date(`${fecha}T${hora}:00-05:00`)
 }
 
 let tokenGuardado: { valor: string; venceEn: number } | null = null
@@ -54,7 +64,7 @@ export async function listarProximosEventos(cantidad = 5) {
     timeMin: new Date().toISOString(),
   })
 
-  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events?${params}`, {
+  const res = await fetch(`${API}/calendars/${calendarId}/events?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
   })
 
@@ -69,4 +79,35 @@ export async function listarProximosEventos(cantidad = 5) {
     titulo: e.summary ?? '(sin título)',
     inicio: e.start.dateTime ?? e.start.date,
   }))
+}
+
+/** Crea un evento en el calendario (T09). Los datos ya deben venir validados con eventoCalendarioSchema. */
+export async function crearEvento(evento: EventoCalendario): Promise<{ id: string; url: string | null }> {
+  const calendarId = encodeURIComponent(calendarioId())
+  const token = await obtenerTokenGoogle()
+
+  const inicio = instanteEcuador(evento.fecha, evento.hora)
+  const fin = new Date(inicio.getTime() + evento.duracion * 60_000)
+  // El enlace es opcional y se agrega al final de la descripción
+  const descripcion = [evento.descripcion, evento.enlace && `Enlace: ${evento.enlace}`].filter(Boolean).join('\n\n')
+
+  const res = await fetch(`${API}/calendars/${calendarId}/events`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      summary: evento.titulo,
+      ...(descripcion && { description: descripcion }),
+      start: { dateTime: inicio.toISOString(), timeZone: ZONA },
+      end: { dateTime: fin.toISOString(), timeZone: ZONA },
+    }),
+    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+  })
+
+  if (!res.ok) {
+    console.error('[google-calendar] Error al crear el evento:', await res.text())
+    throw new Error('No se pudo crear el evento en Google Calendar')
+  }
+
+  const data = (await res.json()) as { id: string; htmlLink?: string }
+  return { id: data.id, url: data.htmlLink ?? null }
 }
