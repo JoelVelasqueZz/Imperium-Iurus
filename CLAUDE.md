@@ -105,7 +105,7 @@ Los datos de contacto se usan en múltiples lugares y se actualizan automáticam
 | `ConfigProvider` | Contexto que provee la config a todo el sitio |
 | `ImageUploadField` | Campo para subir imágenes a Supabase Storage |
 
-La portada muestra una sola foto (`imagenes.hero_carousel[0]`). La clave se guarda completa, con sus tres posiciones.
+La portada rota las tres fotos de `imagenes.hero_carousel` y «¿Por qué IMPERIUM IURIS es diferente?» es un carrusel con `imagenes.diferencial_carousel`: **el abogado pidió conservar ambos**, igual que el orden de las secciones de Inicio y su composición centrada (`SectionHeader` con `centrado`). La clave `imagenes` se guarda completa.
 
 ### Props de EditableSection
 

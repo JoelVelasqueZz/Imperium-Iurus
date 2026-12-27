@@ -24,6 +24,14 @@ Rama `rediseno/interfaz`, creada desde `main` (d39aa88). Sin push, sin PR y sin 
 | 14 | Acceso, registro, seguridad y Mis citas (QR aparte: `421c77d`) | `b6796db` |
 | 15 | Limpieza de restos (la documentación va en el commit de este archivo) | `f24e856` |
 | 16 | Modo claro del panel | `2567579` |
+| — | Corrección: menú separado del primer bloque | `ac88d44` |
+| — | Corrección: Inicio con la estructura original | `a71ccb2` |
+
+### Corrección de Inicio (después de la etapa 16)
+
+El abogado quería conservar la estructura de Inicio; solo había que mejorar la lectura. Se restauró: orden original de las secciones, portada centrada con carrusel de tres fotos y entrada escalonada, tarjetas de Confianza y Urgencia, carrusel de Diferencial y cierre centrado. Se mantiene el bloque «¿En qué podemos ayudarte?» del rediseño. Esto anula las decisiones 3 (recorte) y 5 (subir Urgencia) del plan.
+
+«Atención inmediata 24/7» y «Hablar con abogado ahora» abren una ventana con Llamar y WhatsApp; antes llevaban al formulario de contacto.
 
 ## Comprobado
 
@@ -32,7 +40,7 @@ Rama `rediseno/interfaz`, creada desde `main` (d39aa88). Sin push, sin PR y sin 
 - Título, descripción, dirección canónica y datos para Google iguales a los de antes. Servicios, Agenda, Blog y Contacto ganan su `h1`.
 - Formularios de Agenda, Contacto, acceso y registro, con los envíos interceptados.
 - Correos dibujados sin enviarlos.
-- Alto a 375 px: Inicio de 12.583 a 8.042 px, Servicios de 13.397 a 3.581 y Nosotros de 11.224 a 6.888. La meta de Inicio era de unos 6.600 px y no se alcanzó.
+- Alto a 375 px: Inicio de 12.583 a 8.346 px (tras la corrección), Servicios de 13.397 a 3.581 y Nosotros de 11.224 a 6.888. La meta de Inicio era de unos 6.600 px y no se alcanzó.
 
 Las pantallas del panel y del portal se revisaron **con datos ficticios en una página temporal, ya borrada**. No se probaron con una sesión real.
 
@@ -44,6 +52,10 @@ Las pantallas del panel y del portal se revisaron **con datos ficticios en una p
 - [ ] Chat con dos sesiones a la vez, y también sin conexión.
 - [ ] Mis citas y verificación en dos pasos. En especial: activar, cancelar a la mitad y volver a activar; Supabase podría rechazar el segundo intento (ya pasaba antes del rediseño).
 - [ ] Teclado y barras en un teléfono real, sobre todo iPhone.
+
+## Pendiente: vigilar
+
+- Al medir `/servicios` a 375 px con el equipo cargado salió una vez el error de React 418 (diferencia entre servidor y navegador). No se repitió en unas 100 cargas más de esa página. Causa sin determinar.
 
 ## Pendiente: decisiones y datos
 
@@ -68,7 +80,6 @@ Las pantallas del panel y del portal se revisaron **con datos ficticios en una p
 ## Cómo revertir
 
 - **Rojo:** en `app/globals.css`, cambiar `--peligro` y `--peligro-fondo` como indica el comentario.
-- **Recorte de la portada:** `USAR_RECORTE_PORTADA = false` en `lib/config-utils.ts`.
 - **Modo claro:** revertir el commit de la etapa 16.
 
 ## Para retomar
