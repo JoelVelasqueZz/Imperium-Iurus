@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Briefcase, CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MessageCircle, Moon, Newspaper, Scale, Settings, Star, Sun } from 'lucide-react'
+import { Briefcase, CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MailSearch, MessageCircle, Moon, Newspaper, Scale, Settings, Star, Sun } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import PushNotificationToggle from '@/components/admin/PushNotificationToggle'
 import Ventana from '@/components/ui/Ventana'
 
-type Pendientes = { agenda: number; consultas: number; chats: number }
+type Pendientes = { agenda: number; consultas: number; chats: number; ia: number }
 
 // El CRM tiene su propio menú: aquí solo está la entrada, primera del lateral y de "Más".
 const CRM = { href: '/admin/crm', label: 'CRM', icon: Briefcase }
@@ -21,6 +21,7 @@ const PRINCIPAL = [
 ] as const
 
 const RESTO = [
+  { href: '/admin/ia',            label: 'Bandeja IA',    icon: MailSearch, cuenta: 'ia' },
   { href: '/admin/blog',          label: 'Blog',          icon: Newspaper },
   { href: '/admin/servicios',     label: 'Servicios',     icon: Scale },
   { href: '/admin/testimonios',   label: 'Testimonios',   icon: Star },
@@ -28,7 +29,7 @@ const RESTO = [
 ] as const
 
 const QUE_CUENTA: Record<keyof Pendientes, string> = {
-  agenda: 'citas por confirmar', consultas: 'consultas nuevas', chats: 'conversaciones sin leer',
+  agenda: 'citas por confirmar', consultas: 'consultas nuevas', chats: 'conversaciones sin leer', ia: 'correos por revisar',
 }
 
 /** Las pantallas lo llaman después de cambiar un estado. */
@@ -130,7 +131,7 @@ export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
           {enlace(CRM)}
           {PRINCIPAL.map((s) => enlace(s, contador(s.cuenta)))}
           <div className="!my-3 border-t border-linea" />
-          {RESTO.map((s) => enlace(s))}
+          {RESTO.map((s) => enlace(s, 'cuenta' in s && contador(s.cuenta)))}
         </nav>
         <div className="space-y-1 border-t border-linea p-2">{utilidades}</div>
       </aside>
@@ -171,7 +172,7 @@ export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
             <Ventana titulo="Más" hoja estrecha onClose={() => setMasAbierto(false)}>
               <div className="-mx-2 space-y-1">
                 {enlace(CRM)}
-                {RESTO.map((s) => enlace(s))}
+                {RESTO.map((s) => enlace(s, 'cuenta' in s && contador(s.cuenta)))}
                 <div className="!my-3 border-t border-linea" />
                 {utilidades}
               </div>

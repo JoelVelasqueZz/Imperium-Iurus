@@ -1,4 +1,4 @@
-import { Archive, Check, Clock, Eye, EyeOff, MailOpen, Mail, Reply, Siren, X, type LucideIcon } from 'lucide-react'
+import { Archive, Check, Clock, Eye, EyeOff, MailOpen, Mail, PencilLine, Reply, SearchCheck, Siren, X, type LucideIcon } from 'lucide-react'
 
 type Tono = 'atencion' | 'listo' | 'apagado'
 
@@ -15,6 +15,10 @@ const ESTADOS: Record<string, [string, LucideIcon, Tono]> = {
   archivado:  ['Archivada', Archive, 'apagado'],
   aprobado:   ['Aprobado', Check, 'listo'],
   rechazado:  ['Rechazado', X, 'apagado'],
+  pendiente_clasificacion: ['Sin clasificar', Clock, 'atencion'],
+  clasificado: ['Por revisar', SearchCheck, 'atencion'],
+  confirmado: ['Confirmado', Check, 'listo'],
+  corregido:  ['Corregido', PencilLine, 'listo'],
   publicado:  ['Publicado', Eye, 'listo'],
   borrador:   ['Borrador', EyeOff, 'apagado'],
   visible:    ['Visible', Eye, 'listo'],

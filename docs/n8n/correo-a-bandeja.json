@@ -1,0 +1,67 @@
+{
+  "id": "imperiumCorreoIA",
+  "name": "Correo a Bandeja IA",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "resolved",
+        "options": {
+          "forceReconnect": 10
+        }
+      },
+      "id": "b6b1f0a2-6f0e-4c53-9d7e-0d3a5b1c1001",
+      "name": "Correo nuevo",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3000/api/ia/webhook/mensaje-nuevo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message_id: $json.messageId || null, remitente: $json.from?.text || '', asunto: $json.subject || '', fecha: $json.date || $now.toISO(), cuerpo: $json.text || '' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b6b1f0a2-6f0e-4c53-9d7e-0d3a5b1c1002",
+      "name": "Guardar en la bandeja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Correo nuevo": {
+      "main": [
+        [
+          {
+            "node": "Guardar en la bandeja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Guayaquil"
+  },
+  "active": false
+}

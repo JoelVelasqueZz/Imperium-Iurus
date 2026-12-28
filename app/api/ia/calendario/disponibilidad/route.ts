@@ -1,15 +1,13 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isAdminUser } from '@/lib/admin-auth'
-import { CONFIG_DEFAULTS, generateSlots, isDateAvailable } from '@/lib/config'
-import type { FestivosConfig, HorarioCitasConfig } from '@/lib/config'
-import { consultarOcupados, instanteEcuador, type Intervalo } from '@/lib/google-calendar'
+import { isDateAvailable } from '@/lib/config'
+import { consultarOcupados, instanteEcuador } from '@/lib/google-calendar'
+import { leerCitas, leerHorario, turnosLibres } from '@/lib/horas-libres'
 import type { ApiResponse } from '@/lib/schemas'
-import { supabase } from '@/lib/supabase'
 import { getUser } from '@/lib/supabase-server'
 
-const MINUTO_MS = 60_000
-const MARGEN_HOY_MIN = 30 // Igual que GET /api/appointments
+const DIA_MS = 24 * 60 * 60_000
 
 const fechaSchema = z
   .string({ required_error: 'La fecha es obligatoria (AAAA-MM-DD)' })
@@ -19,38 +17,9 @@ const fechaSchema = z
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f
   }, 'La fecha no existe')
 
-/** Horario y festivos de la configuración. Lanza si no se pueden leer: sin festivos se ofrecerían días cerrados. */
-async function leerHorario(): Promise<{ horario: HorarioCitasConfig; festivos: FestivosConfig }> {
-  const { data, error } = await supabase
-    .from('configuracion')
-    .select('clave, valor')
-    .in('clave', ['horario_citas', 'festivos'])
-  if (error) throw new Error(`configuracion: ${error.message}`)
-
-  const map = Object.fromEntries((data ?? []).map((r) => [r.clave as string, r.valor]))
-  return {
-    horario:  { ...CONFIG_DEFAULTS.horario_citas, ...(map['horario_citas'] ?? {}) },
-    festivos: { ...CONFIG_DEFAULTS.festivos,      ...(map['festivos']      ?? {}) },
-  }
-}
-
-/** Citas no canceladas del día, como intervalos que duran un turno. */
-async function leerCitas(fecha: string, duracionMs: number): Promise<Intervalo[]> {
-  const { data, error } = await supabase
-    .from('citas')
-    .select('hora')
-    .eq('fecha', fecha)
-    .neq('estado', 'cancelada')
-  if (error) throw new Error(`citas: ${error.message}`)
-
-  return (data ?? []).map((r) => {
-    const inicio = instanteEcuador(fecha, (r.hora as string).slice(0, 5)).getTime()
-    return { inicio, fin: inicio + duracionMs }
-  })
-}
-
 // GET — Horas libres de una fecha (T10, solo admin)
 // Combina el horario de la agenda, los festivos, las citas y lo ocupado en Google Calendar.
+// A diferencia de la Agenda pública, si Google falla responde 502: no da por libre lo que no pudo comprobar.
 export async function GET(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<{ fecha: string; slots: string[] }>>> {
@@ -62,9 +31,8 @@ export async function GET(
     return NextResponse.json({ success: false, error: parsed.error.issues[0].message }, { status: 422 })
   }
   const fecha = parsed.data
-  const ahora = Date.now()
-  const finDelDia = instanteEcuador(fecha, '00:00').getTime() + 24 * 60 * MINUTO_MS
-  if (finDelDia <= ahora) {
+  const finDelDia = instanteEcuador(fecha, '00:00').getTime() + DIA_MS
+  if (finDelDia <= Date.now()) {
     return NextResponse.json({ success: false, error: 'La fecha ya pasó' }, { status: 422 })
   }
 
@@ -74,16 +42,8 @@ export async function GET(
       return NextResponse.json({ success: true, data: { fecha, slots: [] } })
     }
 
-    const duracionMs = horario.intervalo * MINUTO_MS
-    const [citas, google] = await Promise.all([leerCitas(fecha, duracionMs), consultarOcupados(fecha)])
-    const ocupados = [...citas, ...google]
-
-    const slots = generateSlots(horario).filter((hora) => {
-      const inicio = instanteEcuador(fecha, hora).getTime()
-      if (inicio <= ahora + MARGEN_HOY_MIN * MINUTO_MS) return false
-      return !ocupados.some((o) => inicio < o.fin && inicio + duracionMs > o.inicio)
-    })
-    return NextResponse.json({ success: true, data: { fecha, slots } })
+    const [citas, google] = await Promise.all([leerCitas(fecha, horario), consultarOcupados(fecha)])
+    return NextResponse.json({ success: true, data: { fecha, slots: turnosLibres(fecha, horario, [...citas, ...google]) } })
   } catch (error) {
     console.error('[ia/calendario/disponibilidad]', error)
     return NextResponse.json({ success: false, error: 'No se pudo consultar la disponibilidad.' }, { status: 502 })

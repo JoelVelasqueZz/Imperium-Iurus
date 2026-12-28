@@ -28,7 +28,8 @@ export async function POST(
   }
 
   try {
-    return NextResponse.json({ success: true, data: await crearEvento(parsed.data) }, { status: 201 })
+    const { id, url } = await crearEvento(parsed.data)
+    return NextResponse.json({ success: true, data: { id, url } }, { status: 201 })
   } catch (error) {
     console.error('[ia/calendario/crear-evento]', error)
     return NextResponse.json({ success: false, error: 'No se pudo crear el evento en Google Calendar.' }, { status: 502 })

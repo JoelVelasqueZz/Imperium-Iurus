@@ -24,7 +24,7 @@ export function instanteEcuador(fecha: string, hora: string): Date {
 let tokenGuardado: { valor: string; venceEn: number } | null = null
 
 /** Devuelve un access token válido (dura 1 hora). Lo usan la T09 y la T10. */
-export async function obtenerTokenGoogle(): Promise<string> {
+export async function obtenerTokenGoogle(signal = AbortSignal.timeout(TIEMPO_MAXIMO_MS)): Promise<string> {
   // Si ya tenemos uno y le queda más de 1 minuto, se reutiliza
   if (tokenGuardado && Date.now() < tokenGuardado.venceEn - 60_000) {
     return tokenGuardado.valor
@@ -39,6 +39,7 @@ export async function obtenerTokenGoogle(): Promise<string> {
       refresh_token: process.env.GOOGLE_REFRESH_TOKEN ?? '',
       grant_type: 'refresh_token',
     }),
+    signal,
   })
 
   if (!res.ok) {
@@ -81,8 +82,15 @@ export async function listarProximosEventos(cantidad = 5) {
   }))
 }
 
-/** Crea un evento en el calendario (T09). Los datos ya deben venir validados con eventoCalendarioSchema. */
-export async function crearEvento(evento: EventoCalendario): Promise<{ id: string; url: string | null }> {
+/**
+ * Crea un evento en el calendario (T09). Los datos ya deben venir validados con eventoCalendarioSchema.
+ * Con `idEvento` (letras a-v y números) Google no admite dos eventos iguales: si ya existía, se devuelve
+ * el que está en el calendario con `yaExistia: true`.
+ */
+export async function crearEvento(
+  evento: EventoCalendario,
+  idEvento?: string,
+): Promise<{ id: string; url: string | null; yaExistia: boolean }> {
   const calendarId = encodeURIComponent(calendarioId())
   const token = await obtenerTokenGoogle()
 
@@ -95,6 +103,7 @@ export async function crearEvento(evento: EventoCalendario): Promise<{ id: strin
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      ...(idEvento && { id: idEvento }),
       summary: evento.titulo,
       ...(descripcion && { description: descripcion }),
       start: { dateTime: inicio.toISOString(), timeZone: ZONA },
@@ -103,22 +112,36 @@ export async function crearEvento(evento: EventoCalendario): Promise<{ id: strin
     signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
   })
 
+  if (res.status === 409 && idEvento) {
+    const previo = await fetch(`${API}/calendars/${calendarId}/events/${idEvento}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+    })
+    const datos = previo.ok ? ((await previo.json()) as { htmlLink?: string; status?: string }) : null
+    // Un evento borrado en Google conserva su id con estado "cancelled": no cuenta como creado
+    if (!datos || datos.status === 'cancelled') throw new Error('El evento de este mensaje fue eliminado en Google Calendar')
+    return { id: idEvento, url: datos.htmlLink ?? null, yaExistia: true }
+  }
+
   if (!res.ok) {
     console.error('[google-calendar] Error al crear el evento:', await res.text())
     throw new Error('No se pudo crear el evento en Google Calendar')
   }
 
   const data = (await res.json()) as { id: string; htmlLink?: string }
-  return { id: data.id, url: data.htmlLink ?? null }
+  return { id: data.id, url: data.htmlLink ?? null, yaExistia: false }
 }
 
 /** Intervalo de tiempo en milisegundos. */
 export type Intervalo = { inicio: number; fin: number }
 
-/** Devuelve los intervalos ocupados del calendario en un día de Ecuador (T10). */
-export async function consultarOcupados(fecha: string): Promise<Intervalo[]> {
+/** Devuelve los intervalos ocupados del calendario en un día de Ecuador (T10). `signal` limita la espera total. */
+export async function consultarOcupados(
+  fecha: string,
+  signal = AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+): Promise<Intervalo[]> {
   const id = calendarioId()
-  const token = await obtenerTokenGoogle()
+  const token = await obtenerTokenGoogle(signal)
   const inicioDia = instanteEcuador(fecha, '00:00')
   const finDia = new Date(inicioDia.getTime() + 24 * 60 * 60_000)
 
@@ -131,7 +154,7 @@ export async function consultarOcupados(fecha: string): Promise<Intervalo[]> {
       timeZone: ZONA,
       items: [{ id }],
     }),
-    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+    signal,
   })
 
   if (!res.ok) {
