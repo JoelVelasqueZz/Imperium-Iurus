@@ -216,6 +216,7 @@ type SolicitudCita = {
   id: string; codigo: string; estado: string; urgencia: string; contacto_id: string; empresa_id: string | null; conflicto_revision: string | null
 }
 
+export const MENSAJE_CONFLICTO_CONFIRMAR = 'El caso tiene conflicto de interés: Dirección debe decidir sobre esta cita antes de confirmarla.'
 export const MENSAJE_CONFLICTO_AGENDAR = 'La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.'
 type ContactoCita = {
   id: string; tipo: 'persona' | 'empresa'; nombres: string | null; apellidos: string | null; razon_social: string | null
@@ -482,7 +483,7 @@ export async function casosConConflicto(ids: string[]): Promise<Set<string>> {
 export async function confirmarCita(personal: Personal, cita: CitaFila): Promise<Resultado<{ id: string }>> {
   if (cita.estado !== 'pendiente') return fallo(jsonError(409, 'Solo se confirma una cita pendiente.'))
   if (cita.solicitud_id && (await casosConConflicto([cita.solicitud_id])).has(cita.solicitud_id)) {
-    return fallo(jsonError(422, 'El caso tiene conflicto de interés: Dirección debe decidir sobre esta cita antes de confirmarla.', { codigo: 'CONFLICTO' }))
+    return fallo(jsonError(422, MENSAJE_CONFLICTO_CONFIRMAR, { codigo: 'CONFLICTO' }))
   }
   if (yaPaso(cita)) return fallo(jsonError(409, 'La hora de esta cita ya pasó, así que no se confirma. Marca si se atendió o si el cliente no asistió.'))
   const { data, error } = await conVersion(supabase.from('citas').update({ estado: 'confirmada' }).eq('id', cita.id), cita).select('id')

@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
 import { CrmNoDisponibleError, getPersonal } from '@/lib/crm/permisos'
-import { cancelarCita, obtenerCita } from '@/lib/crm/citas'
+import { cancelarCita, casosConConflicto, MENSAJE_CONFLICTO_CONFIRMAR, obtenerCita } from '@/lib/crm/citas'
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -52,7 +52,7 @@ export async function PATCH(
     )
   }
 
-  const { data: actual, error: errLectura } = await supabase.from('citas').select('estado').eq('id', id).maybeSingle()
+  const { data: actual, error: errLectura } = await supabase.from('citas').select('*').eq('id', id).maybeSingle()
   if (errLectura) {
     console.error('[appointments/id] Supabase error:', errLectura.code)
     return NextResponse.json({ success: false, error: 'Error al actualizar la cita.' }, { status: 502 })
@@ -60,6 +60,19 @@ export async function PATCH(
   if (!actual) return NextResponse.json({ success: false, error: 'Cita no encontrada' }, { status: 404 })
   if (!ACTIVOS.includes(actual.estado as string)) {
     return NextResponse.json({ success: false, error: 'Una cita cancelada o concluida no se reactiva; agenda una nueva.' }, { status: 409 })
+  }
+
+  // Igual que en el CRM: no se confirma la cita de un caso con conflicto de interés.
+  // Si no se puede comprobar, tampoco se confirma.
+  const caso = actual.solicitud_id as string | null | undefined
+  if (parsed.data.estado === 'confirmada' && caso) {
+    try {
+      if ((await casosConConflicto([caso])).has(caso)) {
+        return NextResponse.json({ success: false, error: MENSAJE_CONFLICTO_CONFIRMAR }, { status: 422 })
+      }
+    } catch {
+      return NextResponse.json({ success: false, error: 'No se pudo comprobar si el caso tiene conflicto de interés. Intente de nuevo.' }, { status: 502 })
+    }
   }
 
   const { error } = await supabase

@@ -27,6 +27,8 @@ export type Cita = {
   estado: CitaEstado
   created_at: string
   motivo_cancelacion?: string | null
+  /** El caso tiene conflicto de interés: la cita no se confirma. */
+  con_conflicto?: boolean
 }
 
 const FILTROS: { valor: CitaEstado; nombre: string }[] = [
@@ -191,12 +193,19 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
                       {cita.estado === 'cancelada' && cita.motivo_cancelacion && (
                         <p className="mt-1 max-w-[65ch] break-words text-base text-suave">Motivo de la cancelación: {cita.motivo_cancelacion}</p>
                       )}
+                      {cita.con_conflicto && esActiva(cita) && !(fallo?.id === cita.id && !porCancelar) && (
+                        <MensajeError>
+                          {cita.estado === 'pendiente'
+                            ? 'No se puede confirmar: el caso tiene conflicto de interés. Dirección debe decidir sobre esta cita.'
+                            : 'El caso tiene conflicto de interés. Dirección debe decidir sobre esta cita.'}
+                        </MensajeError>
+                      )}
                       {fallo?.id === cita.id && !porCancelar && <MensajeError>{fallo.texto}</MensajeError>}
                     </div>
 
                     {esActiva(cita) && <div className="mt-3 flex gap-3 lg:mt-0 lg:w-40 lg:flex-col lg:gap-1">
                       {cita.estado !== 'confirmada' && (
-                        <Button variant="secondary" compacto className="flex-1 lg:flex-none" onClick={() => changeEstado(cita.id, 'confirmada')} cargando={updating === cita.id && !porCancelar && 'Guardando…'}>
+                        <Button variant="secondary" compacto className="flex-1 lg:flex-none" disabled={cita.con_conflicto} onClick={() => changeEstado(cita.id, 'confirmada')} cargando={updating === cita.id && !porCancelar && 'Guardando…'}>
                           Confirmar
                         </Button>
                       )}
