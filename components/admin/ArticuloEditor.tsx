@@ -29,7 +29,8 @@ function slugify(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
 }
 
-const sinTexto = (html: string) => !html.replace(/<[^>]*>|&nbsp;|\s/g, '')
+// Vacío si no hay nada más que espacios fuera de las etiquetas.
+const sinTexto = (html: string) => !/(?:^|>)(?:\s|&nbsp;)*(?!&nbsp;)[^<\s]/.test(html)
 
 /** Editor de artículos, para crear y para editar. `enviar` devuelve null o el texto del error. */
 export default function ArticuloEditor({
