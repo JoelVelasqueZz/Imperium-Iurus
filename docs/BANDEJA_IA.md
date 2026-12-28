@@ -77,6 +77,16 @@ Después de cambiar una variable hay que reiniciar el servidor (en Vercel, volve
 - **Datos privados.** El título del evento no admite correos, teléfonos ni números de proceso (regla de la T11).
 - **Un recordatorio por cita.** `citas_recordatorios` tiene como clave la cita, la fecha y la hora. Si el envío falla, se puede repetir. Si la cita cambia de fecha u hora, recibe uno nuevo. Solo se avisa a las citas `confirmada`.
 
+## Agenda pública y horas ocupadas
+
+`lib/horas-libres.ts` calcula las horas libres de `/agenda` y vuelve a comprobarlas al guardar la cita. Una hora se quita si se cruza con:
+
+- una cita del CRM (con abogado), durante toda su duración;
+- una cita reservada en la web, durante un turno de la agenda;
+- un evento marcado como **Ocupado** en Google Calendar, aunque solo cubra parte del turno. Los de todo el día suelen crearse como **Disponible** y no quitan horas.
+
+Si Google falla, tarda más de 4 segundos o el permiso venció, la agenda sigue con las citas del sitio y el error queda en el registro con `[agenda]`. Sin `GOOGLE_CALENDAR_ID` no se consulta Google. La consulta del administrador (T10) es más estricta: si Google falla responde 502.
+
 ## Estados de un mensaje
 
 | Estado | Significado |
@@ -91,7 +101,7 @@ El clasificador debe escribir todas las columnas `ia_*` y dejar el mensaje en `c
 
 ## Recordatorios (T27)
 
-`vercel.json` programa la tarea a las 13:00 UTC, que son las **08:00 de Ecuador**. Según el plan de Vercel, puede ejecutarse en cualquier momento de esa hora. Solo corre en producción.
+`vercel.json` programa la tarea a las 13:00 UTC, que son las **08:00 de Ecuador**. Según el plan de Vercel, puede ejecutarse en cualquier momento de esa hora. Solo corre en producción, y sin `CRON_SECRET` no envía nada. Pasos para publicar: [PUBLICAR_BANDEJA_IA.md](PUBLICAR_BANDEJA_IA.md).
 
 Para probarla en local:
 
@@ -106,7 +116,6 @@ Responde `{ enviados, omitidos, fallidos }`. `omitidos` son las que ya tenían s
 ## Pendiente
 
 - Clasificador de IA (`/api/ia/clasificar`), parte de la tesis.
-- **Agenda pública con Google Calendar.** La página `/agenda` solo descarta las horas de las citas del sitio (`GET /api/appointments`); todavía no mira el calendario, así que un cliente puede pedir una hora con audiencia. La consulta que sí combina ambos (`/api/ia/calendario/disponibilidad`, T10) es solo para el administrador.
 - Prueba con el buzón de PrivateEmail y la cuenta definitiva. Con un Gmail y un calendario de pruebas ya se comprobó el recorrido completo el 28 de diciembre de 2026.
 - **Vencimiento del permiso de Google.** En modo Prueba dura 7 días: el de la cuenta de pruebas, creado el 28 de diciembre de 2026, vence el 4 de enero de 2027. Para renovarlo se genera otro `GOOGLE_REFRESH_TOKEN` ([GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)). La solución definitiva, antes de publicar, es pasar la app de Google a producción o usar una cuenta de empresa.
 - T28 (cancelar desde el correo) y T29 (encuesta), después de integrar el CRM.
