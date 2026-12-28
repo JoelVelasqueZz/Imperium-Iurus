@@ -41,7 +41,13 @@ Vercel Cron, una vez al día → GET /api/cron/recordatorios (T27)
 Instalar n8n con [N8N_LOCAL.md](N8N_LOCAL.md). Después:
 
 1. Crear un flujo, abrir el menú de tres puntos, elegir **Import from File** y seleccionar `docs/n8n/correo-a-bandeja.json`.
-2. En **Correo nuevo**, crear la credencial IMAP: host `mail.privateemail.com`, puerto `993`, SSL activado, usuario y contraseña del **buzón de pruebas**.
+2. En **Correo nuevo**, crear la credencial IMAP con los datos del buzón, puerto `993` y SSL activado:
+
+   | Buzón | Host | Usuario | Contraseña |
+   |---|---|---|---|
+   | Gmail (pruebas) | `imap.gmail.com` | La dirección completa | Una **contraseña de aplicación** de 16 letras, no la de la cuenta |
+   | PrivateEmail (firma) | `mail.privateemail.com` | La dirección completa | La del buzón |
+
 3. En **Guardar en la bandeja**, crear la credencial **Header Auth**: nombre `x-webhook-secret` y, como valor, el de `IA_WEBHOOK_SECRET`.
 4. Revisar la URL de ese nodo. En local es `http://localhost:3000/...`; en producción, el dominio del sitio.
 5. Activar el flujo y enviar un correo al buzón. Debe aparecer en `/admin/ia` en menos de un minuto.
@@ -49,6 +55,19 @@ Instalar n8n con [N8N_LOCAL.md](N8N_LOCAL.md). Después:
 El archivo del repositorio no lleva credenciales. Si se vuelve a exportar, comprobarlo antes de subirlo.
 
 n8n solo toma correos sin leer que hayan llegado desde el día en que se activó el flujo, y los marca como leídos. Si el sitio no responde, lo intenta 5 veces; si aun así falla, la ejecución queda en **Executions** y se reintenta desde ahí. No se duplica.
+
+## Cambiar de correo o de calendario
+
+No hay que tocar el código: ninguna dirección está escrita en él.
+
+| Qué cambia | Dónde |
+|---|---|
+| Buzón que se lee | n8n → nodo **Correo nuevo** → credencial IMAP: host, usuario y contraseña |
+| Calendario de los eventos | `GOOGLE_CALENDAR_ID` |
+| Cuenta de Google dueña del calendario | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REFRESH_TOKEN`, autorizando con la cuenta nueva ([GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)) |
+| Sitio que recibe los correos | n8n → nodo **Guardar en la bandeja** → URL y `IA_WEBHOOK_SECRET` |
+
+Después de cambiar una variable hay que reiniciar el servidor (en Vercel, volver a desplegar). Los correos y eventos anteriores se conservan.
 
 ## Reglas importantes
 
@@ -87,5 +106,6 @@ Responde `{ enviados, omitidos, fallidos }`. `omitidos` son las que ya tenían s
 ## Pendiente
 
 - Clasificador de IA (`/api/ia/clasificar`), parte de la tesis.
-- Prueba con un buzón real de PrivateEmail y con la cuenta definitiva de Google.
+- Prueba completa con un buzón y un calendario de Google de pruebas; después, con el buzón de PrivateEmail y la cuenta definitiva.
+- Publicar la app de Google o usar una cuenta de empresa: en modo Prueba, el permiso vence cada 7 días.
 - T28 (cancelar desde el correo) y T29 (encuesta), después de integrar el CRM.
