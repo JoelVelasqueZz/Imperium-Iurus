@@ -72,14 +72,23 @@ Mismo criterio que en Inicio: estructura, orden y textos publicados; solo cambia
 
 Las pantallas del panel y del portal se revisaron **con datos ficticios en una página temporal, ya borrada**. No se probaron con una sesión real.
 
-## Pendiente: con sesión iniciada en local
+## Probado con sesión real (28/12/2026)
 
-- [ ] Modo edición: guardar un texto y una foto de verdad, recargar y ver que no se perdió nada.
-- [ ] Panel: confirmar y cancelar una cita, cambiar una consulta, guardar cada tema de Configuración, crear y publicar un artículo.
-- [ ] Modo claro: activarlo, recargar y ver que se mantiene.
-- [ ] Chat con dos sesiones a la vez, y también sin conexión.
-- [ ] Mis citas y verificación en dos pasos. En especial: activar, cancelar a la mitad y volver a activar; Supabase podría rechazar el segundo intento (ya pasaba antes del rediseño).
+En desarrollo, con las cuentas de QA de administrador y de cliente, y un filtro que rechaza cualquier tabla o columna que no esté en las migraciones de `main`: 0 rechazos.
+
+- Modo edición: un texto en cada sección y una foto en cada grupo; solo cambia el campo editado y la clave queda completa.
+- Citas: agendar, confirmar, dejar pendiente y cancelar, con su reflejo en Mis citas. Consultas: los cuatro estados.
+- Configuración: los tres temas, su efecto en el sitio, borrador recuperado y aviso si falla una de las dos claves.
+- Blog: crear, publicar, editar, retirar y eliminar. Chat: las dos cuentas en tiempo real y sin conexión.
+- Panel y portal a 375, 768 y 1366 px, sin desbordes ni errores.
+
+**CRM:** el rediseño no usa sus tablas ni columnas. En desarrollo, una cita cancelada no se puede reactivar por una regla del CRM; con el esquema de `main` sí.
+
+### Falta probar
+
+- [ ] Verificación en dos pasos con un teléfono: activar, cancelar a la mitad y volver a activar.
 - [ ] Teclado y barras en un teléfono real, sobre todo iPhone.
+- [ ] Notificaciones push en un navegador suscrito.
 
 ## Pendiente: vigilar
 
