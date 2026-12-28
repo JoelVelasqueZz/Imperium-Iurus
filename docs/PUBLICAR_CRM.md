@@ -13,17 +13,18 @@ el CRM no abre y cancelar una cita desde el panel falla.
 ## 1. Respaldo
 
 1. Supabase → `imperium-iuris` → **Database → Backups**. Si el plan ofrece respaldos, anota la fecha del último.
-2. Haz además una copia propia. En **Connect → Session pooler**, copia la dirección de conexión. En tu terminal,
-   con la herramienta de Supabase y Docker abierto (la contraseña la escribes tú, no se comparte):
+2. Haz además una copia propia. En la terminal, dentro de la carpeta del proyecto (la contraseña de la base la escribes tú
+   ahí, no se comparte):
 
    ```powershell
-   npx supabase db dump --db-url "DIRECCION_DE_CONEXION" -f respaldo-estructura.sql
-   npx supabase db dump --db-url "DIRECCION_DE_CONEXION" --data-only --use-copy -f respaldo-datos.sql
+   powershell -ExecutionPolicy Bypass -File scripts/respaldo-produccion.ps1
    ```
 
-3. **Comprueba el respaldo:** los dos archivos existen, pesan más de 0 y `respaldo-datos.sql` contiene las líneas
-   `COPY "public"."citas"`, `COPY "public"."consultas"` y `COPY "public"."configuracion"`.
-4. Guárdalos fuera de la carpeta del proyecto: tienen datos personales y **no se suben a GitHub**.
+   Usa PostgreSQL 17 instalado en la PC. Solo lee. Copia las tablas del sitio y las cuentas de acceso.
+3. **Comprueba el respaldo:** el programa compara cada tabla de la copia con la base. Debe terminar en
+   `RESPALDO COMPROBADO`.
+4. La copia queda en `Respaldos-ImperiumIuris`, en tu carpeta de usuario. Tiene datos personales: **no se sube a GitHub ni
+   se comparte**. No incluye los archivos de imágenes de Storage; M4 y M5 no los tocan.
 
 Sin un respaldo comprobado, no se sigue.
 

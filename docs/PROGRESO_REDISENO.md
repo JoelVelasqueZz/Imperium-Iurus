@@ -149,5 +149,5 @@ En desarrollo, con las cuentas de QA de administrador y de cliente, y un filtro 
 
 ### Falta
 
-- [ ] Decidir: el CRM no deja confirmar una cita de un caso con conflicto de interés, pero `/admin/agenda` sí.
+- [x] `/admin/agenda` ya no deja confirmar una cita de un caso con conflicto de interés y muestra el motivo, igual que el CRM.
 - [ ] La Bandeja IA chocará en un solo archivo, `components/admin/AdminNav.tsx` (las dos agregan su enlace al menú).
