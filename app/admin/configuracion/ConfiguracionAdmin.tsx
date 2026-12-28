@@ -229,7 +229,7 @@ export default function ConfiguracionAdmin({ initialConfig }: { initialConfig: S
                 <Campo
                   key={red}
                   etiqueta={{ linkedin: 'LinkedIn', instagram: 'Instagram', facebook: 'Facebook' }[red]}
-                  ayuda={redes[red] && !esPerfil(redes[red]) ? 'Esta dirección no lleva a un perfil, así que el sitio no la muestra. Pegue la dirección completa del perfil.' : 'Déjelo vacío si no tiene.'}
+                  ayuda={redes[red] && !esPerfil(redes[red]) ? 'Esta dirección abre la portada de la red, no su perfil. Pegue la dirección completa del perfil o déjelo vacío para que no se muestre.' : 'Déjelo vacío si no tiene.'}
                 >
                   {(c) => <input {...c} type="url" value={redes[red]} onChange={(e) => poner('redes_sociales', { [red]: e.target.value })} />}
                 </Campo>

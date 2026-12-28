@@ -542,7 +542,7 @@ export function telefonoValido(telefono: string): boolean {
   return !/x/i.test(telefono) && telefono.replace(/\D/g, '').length >= 7
 }
 
-/** Una red solo se muestra si lleva a un perfil, no a la portada de la red. */
+/** Falso si la dirección abre la portada de la red y no un perfil. Solo se usa para avisar en Configuración. */
 export function esPerfil(url: string): boolean {
   try {
     return new URL(url).pathname.replace(/\//g, '') !== ''
