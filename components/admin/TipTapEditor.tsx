@@ -53,6 +53,8 @@ export default function TipTapEditor({ value, onChange, placeholder = 'Escriba a
   // Último HTML conocido: abrir un artículo no debe contar como un cambio.
   const ultimo = useRef(value)
   const editor = useEditor({
+    // Sin esto, los botones de formato no muestran si están activos hasta escribir.
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
