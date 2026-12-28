@@ -9,7 +9,9 @@ export default function MarcoPanel({ claroInicial = false, children }: { claroIn
   const pathname = usePathname()
   const [claro, setClaro] = useState(claroInicial)
 
-  if (pathname === '/admin/login') return <>{children}</>
+  // El CRM trae su propio armazón (menú y barra) en app/admin/crm/(panel)/layout.tsx.
+  const enCrm = pathname === '/admin/crm' || pathname.startsWith('/admin/crm/')
+  if (pathname === '/admin/login' || enCrm) return <>{children}</>
 
   // Dentro de una conversación la caja de escribir ocupa el lugar de la barra inferior.
   const enConversacion = /^\/admin\/chats\/.+/.test(pathname)

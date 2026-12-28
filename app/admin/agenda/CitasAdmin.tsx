@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { CalendarDays, Mail, Phone } from 'lucide-react'
-import type { CitaEstado } from '@/lib/schemas'
 import { esProxima, etiquetaDia } from '@/lib/fechas'
 import { avisarPendientes } from '@/components/admin/AdminNav'
 import Confirmacion from '@/components/admin/ui/Confirmacion'
@@ -11,7 +10,10 @@ import Filtros from '@/components/admin/ui/Filtros'
 import Insignia, { nombreEstado, TipoConsulta } from '@/components/admin/ui/Insignia'
 import Pestanas from '@/components/admin/ui/Pestanas'
 import Button from '@/components/ui/Button'
-import { MensajeError } from '@/components/ui/Campo'
+import Campo, { MensajeError } from '@/components/ui/Campo'
+
+/** `atendida` y `no_asistio` los marca el CRM (migración M5). */
+export type CitaEstado = 'pendiente' | 'confirmada' | 'cancelada' | 'atendida' | 'no_asistio'
 
 export type Cita = {
   id: string
@@ -24,9 +26,18 @@ export type Cita = {
   mensaje: string | null
   estado: CitaEstado
   created_at: string
+  motivo_cancelacion?: string | null
 }
 
-const ESTADOS: CitaEstado[] = ['pendiente', 'confirmada', 'cancelada']
+const FILTROS: { valor: CitaEstado; nombre: string }[] = [
+  { valor: 'pendiente',  nombre: 'Pendientes' },
+  { valor: 'confirmada', nombre: 'Confirmadas' },
+  { valor: 'cancelada',  nombre: 'Canceladas' },
+  { valor: 'atendida',   nombre: 'Atendidas' },
+  { valor: 'no_asistio', nombre: 'No asistieron' },
+]
+/** Una cita cancelada o concluida no se reactiva (R-38): se agenda una nueva. */
+const esActiva = (c: Cita) => c.estado === 'pendiente' || c.estado === 'confirmada'
 const ERROR = 'No se guardó el cambio. Revise la conexión e intente de nuevo.'
 
 /** Días en orden y, dentro de cada día, las urgencias primero. */
@@ -34,7 +45,7 @@ function agruparPorDia(citas: Cita[], ascendente: boolean): [string, Cita[]][] {
   const signo = ascendente ? 1 : -1
   const dias = new Map<string, Cita[]>()
   for (const c of citas) dias.set(c.fecha, [...(dias.get(c.fecha) ?? []), c])
-  const urgente = (c: Cita) => (c.tipo_consulta === 'urgencia' && c.estado !== 'cancelada' ? 0 : 1)
+  const urgente = (c: Cita) => (c.tipo_consulta === 'urgencia' && esActiva(c) ? 0 : 1)
   return [...dias.entries()]
     .sort(([a], [b]) => signo * a.localeCompare(b))
     .map(([dia, lista]) => [dia, lista.sort((a, b) => urgente(a) - urgente(b) || signo * a.hora.localeCompare(b.hora))])
@@ -44,10 +55,13 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
   const [prevInitial, setPrevInitial] = useState(initial)
   const [citas, setCitas] = useState<Cita[]>(initial)
   const [updating, setUpdating] = useState<string | null>(null)
-  const [fallo, setFallo] = useState<string | null>(null)
+  const [fallo, setFallo] = useState<{ id: string; texto: string } | null>(null)
   const [vista, setVista] = useState<'proximas' | 'pasadas'>('proximas')
   const [estado, setEstado] = useState<CitaEstado | 'todas'>('todas')
   const [porCancelar, setPorCancelar] = useState<Cita | null>(null)
+  const [origen, setOrigen] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [revisado, setRevisado] = useState(false)
 
   // Si Next.js vuelve a renderizar esta página con datos frescos del servidor
   // (ej. tras navegar y volver), esto refresca la lista sin perder el filtro activo.
@@ -56,25 +70,50 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
     setCitas(initial)
   }
 
-  async function changeEstado(id: string, nuevo: CitaEstado): Promise<boolean> {
+  async function guardar(id: string, peticion: { method: string; body: object }, cambios: Partial<Cita>): Promise<boolean> {
     setUpdating(id)
     setFallo(null)
     try {
       const res = await fetch(`/api/appointments/${id}`, {
-        method: 'PATCH',
+        method: peticion.method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado: nuevo }),
+        body: JSON.stringify(peticion.body),
       })
-      if (!res.ok) throw new Error(String(res.status))
-      setCitas((prev) => prev.map((c) => c.id === id ? { ...c, estado: nuevo } : c))
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => null)
+        setFallo({ id, texto: typeof cuerpo?.error === 'string' ? cuerpo.error : ERROR })
+        return false
+      }
+      setCitas((prev) => prev.map((c) => c.id === id ? { ...c, ...cambios } : c))
       avisarPendientes()
       return true
     } catch {
-      setFallo(id)
+      setFallo({ id, texto: ERROR })
       return false
     } finally {
       setUpdating(null)
     }
+  }
+
+  const changeEstado = (id: string, estado: 'pendiente' | 'confirmada') =>
+    guardar(id, { method: 'PATCH', body: { estado } }, { estado })
+
+  function abrirCancelar(cita: Cita) {
+    setFallo(null)
+    setOrigen('')
+    setMotivo('')
+    setRevisado(false)
+    setPorCancelar(cita)
+  }
+
+  const faltaOrigen = !origen
+  const faltaMotivo = motivo.trim().length < 5
+
+  async function cancelar(cita: Cita) {
+    setRevisado(true)
+    if (faltaOrigen || faltaMotivo) return
+    const texto = motivo.trim()
+    if (await guardar(cita.id, { method: 'DELETE', body: { motivo: texto, origen } }, { estado: 'cancelada', motivo_cancelacion: texto })) setPorCancelar(null)
   }
 
   const proximas = citas.filter((c) => esProxima(c, limite))
@@ -100,7 +139,7 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
           onChange={setEstado}
           opciones={[
             { valor: 'todas' as const, nombre: 'Todas', cantidad: enVista.length },
-            ...ESTADOS.map((e) => ({ valor: e, nombre: `${nombreEstado(e)}s`, cantidad: enVista.filter((c) => c.estado === e).length })),
+            ...FILTROS.map((f) => ({ ...f, cantidad: enVista.filter((c) => c.estado === f.valor).length })),
           ]}
         />
       </div>
@@ -149,26 +188,27 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
                         </a>
                       </div>
                       {cita.mensaje && <p className="mt-1 max-w-[65ch] whitespace-pre-wrap break-words text-base text-suave">{cita.mensaje}</p>}
-                      {fallo === cita.id && !porCancelar && <MensajeError>{ERROR}</MensajeError>}
+                      {cita.estado === 'cancelada' && cita.motivo_cancelacion && (
+                        <p className="mt-1 max-w-[65ch] break-words text-base text-suave">Motivo de la cancelación: {cita.motivo_cancelacion}</p>
+                      )}
+                      {fallo?.id === cita.id && !porCancelar && <MensajeError>{fallo.texto}</MensajeError>}
                     </div>
 
-                    <div className="mt-3 flex gap-3 lg:mt-0 lg:w-40 lg:flex-col lg:gap-1">
+                    {esActiva(cita) && <div className="mt-3 flex gap-3 lg:mt-0 lg:w-40 lg:flex-col lg:gap-1">
                       {cita.estado !== 'confirmada' && (
                         <Button variant="secondary" compacto className="flex-1 lg:flex-none" onClick={() => changeEstado(cita.id, 'confirmada')} cargando={updating === cita.id && !porCancelar && 'Guardando…'}>
                           Confirmar
                         </Button>
                       )}
                       {cita.estado !== 'pendiente' && (
-                        <Button variant={cita.estado === 'confirmada' ? 'secondary' : 'tertiary'} compacto className="flex-1 lg:flex-none" onClick={() => changeEstado(cita.id, 'pendiente')} disabled={updating === cita.id}>
+                        <Button variant="secondary" compacto className="flex-1 lg:flex-none" onClick={() => changeEstado(cita.id, 'pendiente')} disabled={updating === cita.id}>
                           Dejar pendiente
                         </Button>
                       )}
-                      {cita.estado !== 'cancelada' && (
-                        <Button variant="tertiary" compacto className="flex-1 lg:flex-none" onClick={() => { setFallo(null); setPorCancelar(cita) }} disabled={updating === cita.id}>
-                          Cancelar cita
-                        </Button>
-                      )}
-                    </div>
+                      <Button variant="tertiary" compacto className="flex-1 lg:flex-none" onClick={() => abrirCancelar(cita)} disabled={updating === cita.id}>
+                        Cancelar cita
+                      </Button>
+                    </div>}
                   </li>
                 ))}
               </ul>
@@ -177,19 +217,33 @@ export default function CitasAdmin({ citas: initial, limite, hoy }: { citas: Cit
         </div>
       )}
 
-      {/* El CRM pedirá aquí el motivo y quién cancela. */}
       {porCancelar && (
         <Confirmacion
           titulo="Cancelar cita"
           accion="Cancelar cita"
           trabajando="Cancelando…"
           enCurso={updating === porCancelar.id}
-          error={fallo === porCancelar.id ? ERROR : null}
+          error={fallo?.id === porCancelar.id ? fallo.texto : null}
           onClose={() => { setPorCancelar(null); setFallo(null) }}
-          onConfirmar={async () => { if (await changeEstado(porCancelar.id, 'cancelada')) setPorCancelar(null) }}
+          onConfirmar={() => cancelar(porCancelar)}
         >
           <p className="font-semibold text-texto">{porCancelar.nombre}<br />{etiquetaDia(porCancelar.fecha, hoy)}, {porCancelar.hora.slice(0, 5)}</p>
           <p>El sitio no le avisa al cliente. Llame al {porCancelar.telefono} o escríbale para informarle.</p>
+          <Campo etiqueta="Quién cancela" error={revisado && faltaOrigen ? 'Elija quién cancela.' : undefined}>
+            {(control) => (
+              <select {...control} value={origen} onChange={(e) => setOrigen(e.target.value)}>
+                <option value="">Elija una opción</option>
+                <option value="cliente">El cliente</option>
+                <option value="estudio">El estudio</option>
+                <option value="abogado">El abogado</option>
+              </select>
+            )}
+          </Campo>
+          <Campo etiqueta="Motivo" error={revisado && faltaMotivo ? 'Escriba el motivo, con al menos 5 letras.' : undefined}>
+            {(control) => (
+              <textarea {...control} rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            )}
+          </Campo>
         </Confirmacion>
       )}
     </div>
