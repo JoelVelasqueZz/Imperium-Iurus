@@ -106,6 +106,7 @@ Responde `{ enviados, omitidos, fallidos }`. `omitidos` son las que ya tenían s
 ## Pendiente
 
 - Clasificador de IA (`/api/ia/clasificar`), parte de la tesis.
-- Prueba completa con un buzón y un calendario de Google de pruebas; después, con el buzón de PrivateEmail y la cuenta definitiva.
-- Publicar la app de Google o usar una cuenta de empresa: en modo Prueba, el permiso vence cada 7 días.
+- **Agenda pública con Google Calendar.** La página `/agenda` solo descarta las horas de las citas del sitio (`GET /api/appointments`); todavía no mira el calendario, así que un cliente puede pedir una hora con audiencia. La consulta que sí combina ambos (`/api/ia/calendario/disponibilidad`, T10) es solo para el administrador.
+- Prueba con el buzón de PrivateEmail y la cuenta definitiva. Con un Gmail y un calendario de pruebas ya se comprobó el recorrido completo el 28 de diciembre de 2026.
+- **Vencimiento del permiso de Google.** En modo Prueba dura 7 días: el de la cuenta de pruebas, creado el 28 de diciembre de 2026, vence el 4 de enero de 2027. Para renovarlo se genera otro `GOOGLE_REFRESH_TOKEN` ([GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)). La solución definitiva, antes de publicar, es pasar la app de Google a producción o usar una cuenta de empresa.
 - T28 (cancelar desde el correo) y T29 (encuesta), después de integrar el CRM.
