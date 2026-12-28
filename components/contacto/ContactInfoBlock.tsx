@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
+import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
+import { useContactoUrgente } from '@/components/shared/ContactoUrgente'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Input } from '@/components/admin/ConfigFormControls'
@@ -18,10 +20,13 @@ type ContactoWithRedes = {
   facebook: string
 }
 
+const ENLACE = 'inline-flex min-h-11 items-center gap-3 font-medium text-texto underline decoration-1 underline-offset-4 hover:decoration-2'
+
 export default function ContactInfoBlock() {
   const [modalOpen, setModalOpen] = useState(false)
   const { contacto, redes_sociales } = useSiteConfig()
   const updateConfig = useUpdateConfig()
+  const { hayTelefono, telUrl, waUrl } = useContactoUrgente()
 
   const combined: ContactoWithRedes = {
     direccion: contacto.direccion,
@@ -95,26 +100,26 @@ export default function ContactInfoBlock() {
   return (
     <>
       <EditableSection onEdit={() => setModalOpen(true)}>
-        <div className="border border-primary/20 bg-stone p-7">
-          <h2 className="font-cinzel text-2xl font-semibold text-gold">Información de contacto</h2>
-          <div className="mt-6 space-y-4 text-sm font-light text-primary/70">
-            <Info icon={MapPin} text={contacto.direccion} />
-            <Info icon={Phone} text={contacto.telefono} />
-            <Info icon={Mail} text={contacto.correo} />
-            <Info icon={Clock} text={`${contacto.horas} | Emergencias: ${contacto.emergencia}`} />
-          </div>
+        <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+          <h2 className="titulo-fila">Información de contacto</h2>
+          <ul className="mt-3 text-base text-texto">
+            <li className="flex min-h-11 items-center gap-3"><MapPin size={20} className="shrink-0" aria-hidden="true" />{contacto.direccion}</li>
+            {hayTelefono && (
+              <li><a href={telUrl} className={ENLACE}><Phone size={20} className="shrink-0" aria-hidden="true" />{contacto.telefono}</a></li>
+            )}
+            <li><a href={waUrl} target="_blank" rel="noopener noreferrer" className={ENLACE}><IconoWhatsApp /> WhatsApp</a></li>
+            {contacto.correo && (
+              <li><a href={`mailto:${contacto.correo}`} className={ENLACE}><Mail size={20} className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-all">{contacto.correo}</span></a></li>
+            )}
+            <li className="flex min-h-11 items-start gap-3 pt-2.5">
+              <Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{contacto.horas}<br /><span className="font-semibold">Emergencias: {contacto.emergencia}</span></span>
+            </li>
+          </ul>
           {socialLinks.length > 0 && (
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap gap-2.5">
               {socialLinks.map(({ href, label }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border border-gold bg-primary px-4 py-2 text-xs uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary"
-                >
-                  {label}
-                </a>
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md border border-gold bg-primary px-4 text-base font-medium text-gold transition-colors hover:bg-gold hover:text-primary">{label}</a>
               ))}
             </div>
           )}
@@ -162,8 +167,8 @@ export default function ContactInfoBlock() {
                 onChange={(e) => setDraft((p) => ({ ...p, emergencia: e.target.value }))}
               />
             </Field>
-            <div className="border-t border-border pt-5">
-              <p className="mb-4 text-xs font-medium uppercase tracking-widest text-gold">Redes sociales</p>
+            <div className="border-t border-linea pt-5">
+              <p className="mb-4 text-base font-semibold text-texto">Redes sociales</p>
               <div className="space-y-4">
                 <Field label="LinkedIn (URL)">
                   <Input
@@ -192,14 +197,5 @@ export default function ContactInfoBlock() {
         )}
       </SectionEditModal>
     </>
-  )
-}
-
-function Info({ icon: Icon, text }: { icon: typeof MapPin; text: string }) {
-  return (
-    <p className="flex gap-3">
-      <Icon size={18} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-      <span className="text-primary/80">{text}</span>
-    </p>
   )
 }

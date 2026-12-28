@@ -1,65 +1,67 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
+import { BotonAtencion, useContactoUrgente } from '@/components/shared/ContactoUrgente'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
-import { buildWhatsAppUrl } from '@/lib/config-utils'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Input, Textarea, ListEditor } from '@/components/admin/ConfigFormControls'
 
 export default function UrgencyBlock() {
   const [modalOpen, setModalOpen] = useState(false)
-  const { contacto, urgency_block } = useSiteConfig()
+  // En el teléfono la lista de cada caso se despliega; en escritorio siempre se ve.
+  const [abierto, setAbierto] = useState<number | null>(null)
+  const { urgency_block } = useSiteConfig()
+  const { waUrl } = useContactoUrgente()
   const updateConfig = useUpdateConfig()
-  const waUrl = buildWhatsAppUrl(contacto.whatsapp, contacto.whatsapp_mensaje)
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="border-y border-gold/50 bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="border-y border-gold/50 bg-primary py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={urgency_block.eyebrow}
           title={urgency_block.titulo}
           subtitle={urgency_block.texto_principal}
+          centrado
+          className="mb-5"
         />
-        <p className="mb-12 text-center font-cinzel text-xs font-semibold uppercase tracking-[0.3em] text-gold">
-          {urgency_block.badge}
-        </p>
-        <div className="grid gap-6 lg:grid-cols-3">
+        <p className="mx-auto mb-8 max-w-[60ch] text-balance text-center text-base font-semibold text-gold lg:mb-10">{urgency_block.badge}</p>
+
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {urgency_block.escenarios.map((item, index) => (
-            <Reveal key={item.titulo} delay={index * 0.08}>
-              <article className="h-full border border-border bg-card-bg p-7">
-                <h3 className="font-cinzel text-xl font-semibold tracking-wide text-text-light">{item.titulo}</h3>
-                <p className="mt-3 font-cinzel text-sm font-semibold tracking-wide text-gold">{item.subtitulo}</p>
-                <ul className="mt-6 space-y-2 font-inter text-sm font-light text-text-muted">
-                  {item.items.map((listItem) => (
-                    <li key={listItem} className="border-l border-gold/40 pl-3">{listItem}</li>
-                  ))}
-                </ul>
-                <Button
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  variant="secondary"
-                  className="mt-7 w-full px-4"
-                >
-                  {item.boton}
-                </Button>
-              </article>
-            </Reveal>
+            <article key={index} data-aparece="" className="flex flex-col rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold p-5 lg:p-7">
+              <h3 className="titulo-fila text-balance">{item.titulo}</h3>
+              <p className="mt-2 text-base font-medium text-gold">{item.subtitulo}</p>
+              <button
+                type="button"
+                onClick={() => setAbierto(abierto === index ? null : index)}
+                aria-expanded={abierto === index}
+                aria-controls={`urgencia-${index}`}
+                className="mt-2 flex min-h-11 items-center gap-2 self-start text-base font-medium text-texto underline underline-offset-4 lg:hidden"
+              >
+                {abierto === index ? 'Ocultar casos' : 'Ver casos'}
+                <ChevronDown size={18} className={`transition-transform ${abierto === index ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              <ul id={`urgencia-${index}`} className={`mt-2 space-y-2 text-base text-texto lg:mt-6 lg:block lg:flex-1 ${abierto === index ? 'animate-aparecer' : 'hidden'}`}>
+                {item.items.map((listItem) => <li key={listItem} className="border-l-2 border-gold/50 pl-3">{listItem}</li>)}
+              </ul>
+              <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="mt-4 w-full lg:mt-7">
+                <IconoWhatsApp /> {item.boton}
+              </Button>
+            </article>
           ))}
         </div>
-        <div className="mt-12 text-center">
-          <Button href="/contacto?tipo=urgencia" className="animate-pulse-gold bg-gold-bright px-10 py-5 text-base">
-            {urgency_block.cta} <ArrowRight size={18} />
-          </Button>
-          <p className="mt-4 font-inter text-xs font-medium uppercase tracking-[0.24em] text-text-muted">
-            {urgency_block.footer}
-          </p>
+
+        <div data-aparece="" className="mt-8 text-center lg:mt-12">
+          <BotonAtencion titulo={urgency_block.cta} className="pulso w-full sm:w-auto sm:px-10">
+            {urgency_block.cta} <ArrowRight size={18} aria-hidden="true" />
+          </BotonAtencion>
+          <p className="mt-4 text-base text-suave">{urgency_block.footer}</p>
         </div>
       </div>
     </section>
@@ -75,7 +77,7 @@ export default function UrgencyBlock() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <Field label="Título">
@@ -88,20 +90,20 @@ export default function UrgencyBlock() {
               onChange={(e) => setDraft((p) => ({ ...p, texto_principal: e.target.value }))}
             />
           </Field>
-          <Field label="Badge (línea dorada)">
+          <Field label="Frase destacada">
             <Input value={draft.badge} onChange={(e) => setDraft((p) => ({ ...p, badge: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Texto del botón CTA">
+            <Field label="Texto del botón">
               <Input value={draft.cta} onChange={(e) => setDraft((p) => ({ ...p, cta: e.target.value }))} />
             </Field>
-            <Field label="Texto footer">
+            <Field label="Línea final">
               <Input value={draft.footer} onChange={(e) => setDraft((p) => ({ ...p, footer: e.target.value }))} />
             </Field>
           </div>
           <div className="space-y-4">
             {draft.escenarios.map((esc, i) => (
-              <div key={esc.titulo || `escenario-${i}`} className="space-y-3 border border-border bg-card-bg p-4">
+              <div key={i} className="space-y-3 rounded-md border border-linea p-4">
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label="Título">
                     <Input
@@ -122,14 +124,14 @@ export default function UrgencyBlock() {
                     />
                   </Field>
                 </div>
-                <Field label="Lista de items">
+                <Field label="Lista de casos">
                   <ListEditor
                     items={esc.items}
                     onChange={(items) => setDraft((p) => ({
                       ...p,
                       escenarios: p.escenarios.map((x, idx) => (idx === i ? { ...x, items } : x)),
                     }))}
-                    placeholder="Agregar item..."
+                    placeholder="Agregar un caso"
                   />
                 </Field>
                 <Field label="Texto del botón">

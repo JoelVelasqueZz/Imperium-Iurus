@@ -3,8 +3,8 @@ import { Resend } from 'resend'
 import { appointmentSchema, type ApiResponse, type AppointmentFormData } from '@/lib/schemas'
 import { supabase } from '@/lib/supabase'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { CONFIG_DEFAULTS, generateSlots, isDateAvailable } from '@/lib/config'
-import type { HorarioCitasConfig, FestivosConfig } from '@/lib/config'
+import { CONFIG_DEFAULTS, buildWhatsAppUrl, generateSlots, getSiteConfig, isDateAvailable } from '@/lib/config'
+import type { ContactoConfig, HorarioCitasConfig, FestivosConfig } from '@/lib/config'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { sendPushToAdmin } from '@/lib/push'
 
@@ -124,7 +124,7 @@ function emailAbogadoCita(data: AppointmentFormData): string {
   </div>`
 }
 
-function emailClienteCita(data: AppointmentFormData): string {
+function emailClienteCita(data: AppointmentFormData, contacto: ContactoConfig): string {
   const fechaDisplay = fmtFecha(data.fecha, data.hora)
   return `
   <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">
@@ -144,7 +144,7 @@ function emailClienteCita(data: AppointmentFormData): string {
       </div>
       <p style="line-height:1.7;color:#444;margin:0 0 16px">
         Nuestro equipo se pondrá en contacto para confirmar la cita. Si necesita reprogramar o tiene alguna consulta urgente, contáctenos por WhatsApp al
-        <a href="https://wa.me/593985222635" style="color:#1a1a2e;font-weight:600">+593 985 222 635</a>.
+        <a href="${esc(buildWhatsAppUrl(contacto.whatsapp, contacto.whatsapp_mensaje))}" style="color:#1a1a2e;font-weight:600">${esc(contacto.whatsapp)}</a>.
       </p>
       ${data.mensaje ? `<div style="background:#f5f5f5;border-radius:4px;padding:14px;margin-bottom:20px;font-size:13px;color:#555;border-left:3px solid #ccc"><strong>Su mensaje:</strong><br>${esc(data.mensaje)}</div>` : ''}
       <p style="margin:24px 0 0;font-size:12px;color:#888;border-top:1px solid #f0f0f0;padding-top:18px">
@@ -231,8 +231,18 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
   })
 
   // Enviar emails
+  // Solo en desarrollo local: DISABLE_APPOINTMENT_EMAILS=true omite los correos
+  // de agenda para probar sin llamar a Resend. Con NODE_ENV distinto de
+  // 'development' (next build/start, Vercel) esta variable se ignora.
+  const correosDesactivados =
+    process.env.NODE_ENV === 'development' &&
+    process.env.DISABLE_APPOINTMENT_EMAILS === 'true'
+
   const toEmail = process.env.RESEND_TO_EMAIL
-  if (toEmail) {
+  if (correosDesactivados) {
+    console.info('[appointments] Correos de agenda desactivados (DISABLE_APPOINTMENT_EMAILS, solo desarrollo)')
+  } else if (toEmail) {
+    const { contacto } = await getSiteConfig()
     const [notif, confirm] = await Promise.allSettled([
       resend.emails.send({
         from:    `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
@@ -245,7 +255,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
         from:    `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
         to:      data.correo,
         subject: 'Su cita ha sido agendada — Imperium Iuris',
-        html:    emailClienteCita(data),
+        html:    emailClienteCita(data, contacto),
       }),
     ])
 

@@ -7,7 +7,9 @@ import { useSearchParams } from 'next/navigation'
 import type { UseFormSetValue } from 'react-hook-form'
 import Button from '@/components/ui/Button'
 import SectionHeader from '@/components/ui/SectionHeader'
-import ChatInviteBanner from '@/components/shared/ChatInviteBanner'
+import Campo, { MensajeError } from '@/components/ui/Campo'
+import { BotonesUrgencia } from '@/components/shared/ContactoUrgente'
+import Enviado from '@/components/shared/Enviado'
 import LoginModal from '@/components/shared/LoginModal'
 import ContactInfoBlock from '@/components/contacto/ContactInfoBlock'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
@@ -45,12 +47,15 @@ export default function ContactoPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { tipoConsulta: 'personal', confidencial: true },
+    defaultValues: { nombre: '', correo: '', telefono: '', mensaje: '', tipoConsulta: 'personal', confidencial: true },
   })
+
+  const esUrgencia = watch('tipoConsulta') === 'urgencia'
 
   const submitFormData = useCallback(async (data: ContactFormData) => {
     setServerError(null)
@@ -107,16 +112,10 @@ export default function ContactoPage() {
   )
 
   return (
-    <main className="relative bg-stone px-4 pb-24 pt-60 sm:px-6 lg:px-8">
-      <div className="absolute inset-x-0 top-0 h-32 bg-primary -z-10" />
-      <div className="mx-auto max-w-7xl">
-        <EditableSection onEdit={() => setHeaderModalOpen(true)} topSafe>
-          <SectionHeader
-            eyebrow={contacto_page.eyebrow}
-            title={contacto_page.titulo}
-            subtitle={contacto_page.subtitulo}
-            invert
-          />
+    <main className="sobre-piedra bajo-cabecera bg-stone pb-12 lg:pb-20">
+      <div className="contenedor">
+        <EditableSection onEdit={() => setHeaderModalOpen(true)}>
+          <SectionHeader as="h1" eyebrow={contacto_page.eyebrow} title={contacto_page.titulo} subtitle={contacto_page.subtitulo} centrado />
         </EditableSection>
 
         <Suspense fallback={null}>
@@ -124,80 +123,61 @@ export default function ContactoPage() {
         </Suspense>
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          {/* ─── Formulario — fondo marfil ─── */}
-          <form onSubmit={onSubmit} className="border border-primary/20 bg-stone p-6 md:p-8">
-            <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Nombre completo" error={errors.nombre?.message}>
-                <input {...register('nombre')} className="input-light" placeholder=" " />
-              </Field>
-              <Field label="Correo electrónico" error={errors.correo?.message}>
-                <input {...register('correo')} type="email" className="input-light" placeholder=" " />
-              </Field>
-              <Field label="Teléfono" error={errors.telefono?.message}>
-                <input {...register('telefono')} className="input-light" placeholder=" " />
-              </Field>
-              <Field label="Tipo de consulta" error={errors.tipoConsulta?.message}>
-                <select {...register('tipoConsulta')} className="input-light">
-                  {contactTypes.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {type.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
+          {sent ? (
+            <Enviado titulo="Consulta recibida" otra="Enviar otra consulta" onOtra={() => setSent(false)}>
+              <p>Le confirmaremos por correo electrónico en breve.</p>
+            </Enviado>
+          ) : (
+            <form onSubmit={onSubmit} noValidate className="space-y-5 border-linea sm:rounded-[10px] sm:border sm:p-6 lg:p-8">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
+                  {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
+                </Campo>
+                <Campo etiqueta="Correo electrónico" error={errors.correo?.message}>
+                  {(c) => <input {...c} {...register('correo')} type="email" autoComplete="email" />}
+                </Campo>
+                <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
+                  {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
+                </Campo>
+                <Campo etiqueta="Tipo de consulta" error={errors.tipoConsulta?.message}>
+                  {(c) => (
+                    <select {...c} {...register('tipoConsulta')}>
+                      {contactTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+                    </select>
+                  )}
+                </Campo>
+              </div>
+              {esUrgencia && (
+                <div className="border-l-4 border-acento pl-4">
+                  <p className="text-base font-semibold text-texto">Si es urgente, llame o escriba ahora. Es más rápido que este formulario.</p>
+                  <BotonesUrgencia className="mt-3" />
+                </div>
+              )}
+              <Campo etiqueta="Mensaje" ayuda="Entre 20 y 500 caracteres." error={errors.mensaje?.message}>
+                {(c) => <textarea {...c} {...register('mensaje')} rows={6} maxLength={500} />}
+              </Campo>
 
-            <Field label="Mensaje" error={errors.mensaje?.message} className="mt-5">
-              <textarea
-                {...register('mensaje')}
-                rows={6}
-                maxLength={500}
-                className="input-light resize-none"
-                placeholder=" "
-              />
-            </Field>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-texto">
+                <input {...register('confidencial')} type="checkbox" className="h-5 w-5 shrink-0 accent-primary" />
+                Entiendo que mi consulta es estrictamente confidencial.
+              </label>
+              {errors.confidencial && <MensajeError>{errors.confidencial.message}</MensajeError>}
 
-            <label className="mt-5 flex gap-3 text-sm font-light text-primary/70">
-              <input {...register('confidencial')} type="checkbox" className="mt-1 accent-gold" defaultChecked />
-              Entiendo que mi consulta es estrictamente confidencial.
-            </label>
-            {errors.confidencial ? (
-              <p className="mt-2 text-sm text-red-600">{errors.confidencial.message}</p>
-            ) : null}
+              {serverError && <MensajeError className="!text-base">{serverError}</MensajeError>}
+              <Button type="submit" className="w-full" cargando={isSubmitting && 'Enviando…'}>Enviar consulta confidencial</Button>
+            </form>
+          )}
 
-            <Button type="submit" className="mt-7 w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Enviando...' : 'Enviar consulta confidencial'}
-            </Button>
-
-            {serverError ? (
-              <p className="mt-5 border border-red-400/50 bg-red-50 p-4 text-sm text-red-600">
-                {serverError}
-              </p>
-            ) : null}
-
-            {sent ? (
-              <>
-                <p className="mt-5 border border-gold/50 bg-gold/10 p-4 text-sm text-primary">
-                  Consulta recibida. Le confirmaremos por correo electrónico en breve.
-                </p>
-                <ChatInviteBanner />
-              </>
-            ) : null}
-          </form>
-
-          {/* ─── Aside — fondo marfil ─── */}
-          <aside className="space-y-6">
+          <aside className="space-y-5">
             <ContactInfoBlock />
-            <div className="overflow-hidden border border-primary/20 bg-stone">
-              <iframe
-                title="Mapa Guayaquil Imperium Iuris"
-                src={mapUrl}
-                className="h-80 w-full grayscale"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                sandbox="allow-scripts allow-popups"
-              />
-            </div>
+            <iframe
+              title="Mapa Guayaquil Imperium Iuris"
+              src={mapUrl}
+              className="h-64 w-full rounded-[10px] border border-linea grayscale lg:h-80"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              sandbox="allow-scripts allow-popups"
+            />
           </aside>
         </div>
       </div>
@@ -224,7 +204,7 @@ export default function ContactoPage() {
       >
         {(draft, setDraft) => (
           <>
-            <ConfigField label="Eyebrow (texto pequeño superior)">
+            <ConfigField label="Texto pequeño sobre el título">
               <ConfigInput value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
             </ConfigField>
             <ConfigField label="Título">
@@ -237,25 +217,5 @@ export default function ContactoPage() {
         )}
       </SectionEditModal>
     </main>
-  )
-}
-
-function Field({
-  label,
-  error,
-  children,
-  className = '',
-}: {
-  label: string
-  error?: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-2 block font-montserrat text-sm font-medium text-primary">{label}</span>
-      {children}
-      {error ? <span className="mt-2 block text-sm text-red-600">{error}</span> : null}
-    </label>
   )
 }

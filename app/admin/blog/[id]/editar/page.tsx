@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import EditarArticuloForm from './EditarArticuloForm'
-import type { ArticuloForm } from '@/components/admin/ArticuloFormFields'
+import type { ArticuloForm } from '@/components/admin/ArticuloEditor'
 
 export const dynamic = 'force-dynamic'
 

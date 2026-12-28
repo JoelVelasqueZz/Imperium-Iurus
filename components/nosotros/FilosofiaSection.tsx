@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { philosophyPillars } from '@/lib/constants'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -18,26 +17,21 @@ export default function FilosofiaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          title={nosotros_page.filosofia_titulo}
-          subtitle={nosotros_page.filosofia_subtitulo}
-        />
-        <div className="grid gap-6 md:grid-cols-4">
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={nosotros_page.filosofia_titulo} subtitle={nosotros_page.filosofia_subtitulo} centrado />
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 lg:gap-5">
           {nosotros_page.pilares.map((pillar, index) => (
-            <Reveal key={pillar.title} delay={index * 0.08}>
-              <article className="h-full border border-border bg-card-bg p-7">
-                <p className="font-trajan text-4xl font-bold text-gold">{ROMANOS[index]}</p>
-                <h3 className="mt-5 font-cinzel text-xl font-semibold text-text-light">{pillar.title}</h3>
-                <p className="mt-4 font-inter text-sm font-light leading-7 text-text-muted">{pillar.text}</p>
-              </article>
-            </Reveal>
+            <article key={index} data-aparece="" className="flex gap-4 rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold p-5 lg:block lg:p-6">
+              <p className="w-10 shrink-0 font-trajan text-3xl font-bold leading-none text-gold lg:w-auto lg:text-4xl" aria-hidden="true">{ROMANOS[index]}</p>
+              <div>
+                <h3 className="titulo-fila lg:mt-5">{pillar.title}</h3>
+                <p className="mt-1.5 text-base leading-relaxed text-suave lg:mt-3">{pillar.text}</p>
+              </div>
+            </article>
           ))}
         </div>
-        <p className="mt-12 text-center font-cinzel text-xl font-semibold tracking-wide text-gold">
-          {nosotros_page.filosofia_closing}
-        </p>
+        <p data-aparece="" className="cierre mt-8 lg:mt-12">{nosotros_page.filosofia_closing}</p>
       </div>
     </section>
     </EditableSection>
@@ -62,8 +56,8 @@ export default function FilosofiaSection() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {draft.pilares.map((pilar, i) => (
-              <div key={ROMANOS[i] ?? i} className="space-y-2 border border-border bg-card-bg p-4">
-                <p className="font-cinzel text-xs font-bold text-gold">{ROMANOS[i]}</p>
+              <div key={ROMANOS[i] ?? i} className="space-y-2 rounded-md border border-linea p-4">
+                <p className="text-base font-semibold text-texto">{ROMANOS[i]}</p>
                 <Field label="Título del pilar">
                   <Input
                     value={pilar.title}

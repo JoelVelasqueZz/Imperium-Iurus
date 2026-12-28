@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
+import { getSiteConfig } from '@/lib/config'
 import { asuntoRecordatorio, emailRecordatorioCita } from '@/lib/emails/recordatorio-cita'
 import { secretoValido } from '@/lib/secreto'
 import { supabase } from '@/lib/supabase'
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'No se pudieron leer las citas.' }, { status: 502 })
   }
 
+  const { contacto } = await getSiteConfig()
   const resend = new Resend(process.env.RESEND_API_KEY)
   const total = { enviados: 0, omitidos: 0, fallidos: 0 }
 
@@ -66,7 +68,7 @@ export async function GET(request: NextRequest) {
           from: `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
           to: cita.correo,
           subject: asuntoRecordatorio(),
-          html: emailRecordatorioCita(cita),
+          html: emailRecordatorioCita({ ...cita, contacto }),
         },
         // Segunda protección: Resend descarta un envío repetido con la misma clave
         { idempotencyKey: `recordatorio/${cita.id}/${cita.fecha}/${cita.hora}` },

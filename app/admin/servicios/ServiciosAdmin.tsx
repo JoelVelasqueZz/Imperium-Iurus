@@ -2,45 +2,39 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { Plus, Scale } from 'lucide-react'
+import Cabecera from '@/components/admin/ui/Cabecera'
+import EstadoVacio from '@/components/admin/ui/EstadoVacio'
+import Button from '@/components/ui/Button'
 import AreaItem from './AreaItem'
-import NuevaAreaForm from './NuevaAreaForm'
+import FormularioArea from './FormularioArea'
 import type { AreaAdmin } from './tipos'
-import { botonSecundario, errorClase } from './utils'
 
-export default function ServiciosAdmin({ areas, fallo }: { areas: AreaAdmin[]; fallo: boolean }) {
+export default function ServiciosAdmin({ areas }: { areas: AreaAdmin[] }) {
   const router = useRouter()
   const [nuevaArea, setNuevaArea] = useState(false)
-
-  const siguienteNumero = Math.max(0, ...areas.map((area) => area.numero)) + 1
-
-  function alCambiar() {
-    router.refresh()
-  }
-
-  if (fallo) {
-    return <p className={errorClase}>No se pudo cargar el catálogo. Revisa la consola del servidor.</p>
-  }
+  const alCambiar = () => router.refresh()
+  const boton = <Button variant="secondary" compacto onClick={() => setNuevaArea(true)} className="w-full sm:w-auto"><Plus size={18} aria-hidden="true" /> Nueva área</Button>
 
   return (
-    <div className="space-y-4">
-      {nuevaArea ? (
-        <NuevaAreaForm
-          siguienteNumero={siguienteNumero}
-          alCreada={() => { setNuevaArea(false); alCambiar() }}
-          alCancelar={() => setNuevaArea(false)}
-        />
-      ) : (
-        <button type="button" onClick={() => setNuevaArea(true)} className={`${botonSecundario} inline-flex items-center gap-2`}>
-          <Plus size={14} /> Nueva área
-        </button>
-      )}
+    <>
+      <Cabecera titulo="Servicios" descripcion="Toque un área para ver y editar sus servicios. Lo oculto no se ve en el sitio." acciones={areas.length > 0 && boton} />
 
       {areas.length === 0 ? (
-        <p className="py-16 text-center text-text-muted">Todavía no hay áreas de práctica.</p>
+        <EstadoVacio icono={Scale} texto="Todavía no hay áreas de práctica. Cree la primera y luego agregue sus servicios." accion={boton} />
       ) : (
-        areas.map((area) => <AreaItem key={area.id} area={area} alCambiar={alCambiar} />)
+        <div className="divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel">
+          {areas.map((area) => <AreaItem key={area.id} area={area} alCambiar={alCambiar} />)}
+        </div>
       )}
-    </div>
+
+      {nuevaArea && (
+        <FormularioArea
+          siguienteNumero={Math.max(0, ...areas.map((area) => area.numero)) + 1}
+          onClose={() => setNuevaArea(false)}
+          onGuardado={() => { setNuevaArea(false); alCambiar() }}
+        />
+      )}
+    </>
   )
 }

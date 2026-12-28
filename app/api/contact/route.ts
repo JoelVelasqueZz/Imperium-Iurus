@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { contactSchema, type ApiResponse, type ContactFormData } from '@/lib/schemas'
 import { supabase } from '@/lib/supabase'
+import { buildWhatsAppUrl, getSiteConfig, type ContactoConfig } from '@/lib/config'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { sendPushToAdmin } from '@/lib/push'
 
@@ -62,7 +63,7 @@ function emailAbogado(data: ContactFormData): string {
   `
 }
 
-function emailCliente(data: ContactFormData): string {
+function emailCliente(data: ContactFormData, contacto: ContactoConfig): string {
   return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">
       <div style="background:#1a1a2e;padding:24px 32px;border-radius:8px 8px 0 0">
@@ -78,7 +79,7 @@ function emailCliente(data: ContactFormData): string {
         </p>
         <p style="line-height:1.7;color:#444;margin:0 0 24px">
           Si su situación es urgente, puede contactarnos directamente por WhatsApp al
-          <a href="https://wa.me/593985222635" style="color:#1a1a2e;font-weight:600">+593 985 222 635</a>.
+          <a href="${esc(buildWhatsAppUrl(contacto.whatsapp, contacto.whatsapp_mensaje))}" style="color:#1a1a2e;font-weight:600">${esc(contacto.whatsapp)}</a>.
         </p>
         <div style="background:#f8f4ee;border-radius:6px;padding:20px;border:1px solid #e8d9c0">
           <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#8a6a2e;letter-spacing:.5px">SU CONSULTA</p>
@@ -143,6 +144,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
     url: '/admin/contacto',
   })
 
+  const { contacto } = await getSiteConfig()
   const [notif, confirm] = await Promise.allSettled([
     resend.emails.send({
       from:    `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
@@ -155,7 +157,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       from:    `Imperium Iuris <${process.env.RESEND_FROM_EMAIL}>`,
       to:      data.correo,
       subject: 'Hemos recibido su consulta — Imperium Iuris',
-      html:    emailCliente(data),
+      html:    emailCliente(data, contacto),
     }),
   ])
 

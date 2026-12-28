@@ -15,10 +15,6 @@ export function slugify(texto: string) {
     .replace(/-+$/, '')
 }
 
-export function dosDigitos(n: number) {
-  return String(n).padStart(2, '0')
-}
-
 // Devuelve null si todo salió bien, o el mensaje de error.
 export async function enviar(url: string, metodo: 'POST' | 'PATCH', cuerpo: unknown): Promise<string | null> {
   try {
@@ -29,16 +25,8 @@ export async function enviar(url: string, metodo: 'POST' | 'PATCH', cuerpo: unkn
     })
     if (res.ok) return null
     const json = await res.json().catch(() => ({}))
-    return json.error ?? 'Error al guardar'
+    return json.error ?? 'No se guardó. Intente de nuevo.'
   } catch {
-    return 'Error de conexión'
+    return 'No se guardó. Revise la conexión e intente de nuevo.'
   }
 }
-
-export const inputClase =
-  'w-full border border-border bg-card-bg px-3 py-2 text-sm text-text-light outline-none focus:border-gold'
-export const botonPrimario =
-  'border border-gold bg-gold px-5 py-2 font-montserrat text-xs font-bold uppercase tracking-widest text-primary hover:bg-gold/90 disabled:opacity-60'
-export const botonSecundario =
-  'border border-border px-5 py-2 font-montserrat text-xs uppercase tracking-widest text-text-muted hover:border-gold hover:text-gold disabled:opacity-60'
-export const errorClase = 'border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-400'

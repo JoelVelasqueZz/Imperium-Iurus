@@ -1,57 +1,33 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
+import Button from '@/components/ui/Button'
 import type { SaveState } from '@/components/admin/useSave'
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted">
-        {label}
-      </span>
+      <span className="mb-1.5 block font-inter text-base font-medium text-texto">{label}</span>
       {children}
-      {hint && <p className="mt-1 text-[11px] text-text-muted/60">{hint}</p>}
+      {hint && <span className="mt-1.5 block text-sm text-suave">{hint}</span>}
     </label>
   )
 }
 
-export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className="w-full border border-border bg-card-bg px-4 py-3 text-sm text-text-light outline-none transition-colors focus:border-gold"
-    />
-  )
+export function Input({ className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`campo ${className}`} />
 }
 
-export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      {...props}
-      className="w-full resize-y border border-border bg-card-bg px-4 py-3 text-sm text-text-light outline-none transition-colors focus:border-gold"
-    />
-  )
+export function Textarea({ className = '', ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`campo resize-y ${className}`} />
 }
 
-export function SaveButton({ state, onClick }: { state: SaveState; onClick: () => void }) {
+export function SaveButton({ state, onClick, children = 'Guardar' }: { state: SaveState; onClick: () => void; children?: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={state === 'saving'}
-      className={`flex items-center gap-2 border px-6 py-2.5 font-montserrat text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-60 ${
-        state === 'saved'
-          ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-          : state === 'error'
-          ? 'border-red-500 bg-red-500/10 text-red-400'
-          : 'border-gold bg-gold text-primary hover:bg-gold/90'
-      }`}
-    >
-      {state === 'saving' && <Loader2 size={13} className="animate-spin" />}
-      {state === 'saved'  && <Check size={13} />}
-      {state === 'saving' ? 'Guardando...' : state === 'saved' ? 'Guardado' : state === 'error' ? 'Error — reintentar' : 'Guardar'}
-    </button>
+    <Button compacto onClick={onClick} cargando={state === 'saving' && 'Guardando…'}>
+      {state === 'saved' ? <><Check size={18} aria-hidden="true" /> Guardado</> : state === 'error' ? 'Reintentar' : children}
+    </Button>
   )
 }
 
@@ -73,7 +49,7 @@ export function ListEditor({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex gap-2">
         <input
           value={draft}
@@ -81,38 +57,25 @@ export function ListEditor({
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
           placeholder={placeholder}
           aria-label={placeholder ?? 'Agregar elemento'}
-          className="flex-1 border border-border bg-card-bg px-3 py-2 text-sm text-text-light outline-none focus:border-gold"
+          className="campo min-w-0 flex-1"
         />
-        <button
-          type="button"
-          onClick={add}
-          className="flex items-center gap-1 border border-gold/50 px-3 py-2 text-xs font-bold uppercase tracking-widest text-gold hover:border-gold"
-          aria-label="Agregar elemento"
-          title="Agregar elemento"
-        >
-          <Plus size={13} />
-        </button>
+        <Button variant="secondary" onClick={add} className="shrink-0"><Plus size={18} aria-hidden="true" /> Agregar</Button>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-2">
         {items.map((item, i) => (
-          <span
-            key={`${item}-${i}`}
-            className="flex items-center gap-2 border border-border bg-primary px-3 py-1.5 text-xs text-text-light"
-          >
+          <li key={`${item}-${i}`} className="flex items-center rounded-md border border-linea bg-panel pl-3 text-base text-texto">
             {item}
             <button
               type="button"
               onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-              className="text-text-muted hover:text-red-400"
-              aria-label={`Eliminar ${item}`}
-              title="Eliminar"
+              className="flex h-11 w-11 items-center justify-center text-suave transition-colors hover:text-peligro"
+              aria-label={`Quitar ${item}`}
             >
-              <Trash2 size={11} />
+              <X size={18} aria-hidden="true" />
             </button>
-          </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }
-

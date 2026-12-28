@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
-import { SaveButton } from '@/components/admin/ConfigFormControls'
+import Button from '@/components/ui/Button'
+import Ventana from '@/components/ui/Ventana'
+import { MensajeError } from '@/components/ui/Campo'
+import { useAvisoSalida } from '@/components/ui/useAvisoSalida'
 import type { SaveState } from '@/components/admin/useSave'
 
 export default function SectionEditModal<T>({
@@ -27,6 +29,7 @@ export default function SectionEditModal<T>({
   const [draft, setDraft] = useState(value)
   const [state, setState] = useState<SaveState>('idle')
   const [prevOpen, setPrevOpen] = useState(open)
+  const [confirmarCierre, setConfirmarCierre] = useState(false)
 
   // Reinicia el borrador con el valor vigente cada vez que el modal pasa a abierto.
   // Se hace en render (no en un efecto) para que no haya un frame con datos viejos.
@@ -35,12 +38,23 @@ export default function SectionEditModal<T>({
     if (open) {
       setDraft(value)
       setState('idle')
+      setConfirmarCierre(false)
     }
   }
 
+  const hayCambios = open && JSON.stringify(draft) !== JSON.stringify(value)
+  useAvisoSalida(hayCambios)
+
   if (!open) return null
 
+  function intentarCerrar() {
+    if (state === 'saving') return
+    if (hayCambios) setConfirmarCierre(true)
+    else onClose()
+  }
+
   async function handleSave() {
+    setConfirmarCierre(false)
     setState('saving')
     try {
       if (customSave) {
@@ -64,46 +78,32 @@ export default function SectionEditModal<T>({
   }
 
   return (
-    // El backdrop cierra al hacer click como conveniencia — el botón "Cerrar" (X)
-    // y "Cancelar" de abajo ya cubren el cierre accesible por teclado.
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
+    <Ventana
+      titulo={title}
+      onClose={intentarCerrar}
+      pie={
+        confirmarCierre ? (
+          <div role="alert" className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <p className="flex-1 text-base font-semibold text-texto">Hay cambios sin guardar.</p>
+            <div className="flex gap-3">
+              <Button variant="danger" compacto className="flex-1" onClick={onClose}>Descartar</Button>
+              <Button compacto className="flex-1 whitespace-nowrap" onClick={() => setConfirmarCierre(false)}>Seguir editando</Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {state === 'error' && (
+              <MensajeError className="mb-3">No se guardó. Revise la conexión e intente de nuevo; lo escrito sigue aquí.</MensajeError>
+            )}
+            <div className="flex gap-3 sm:justify-end">
+              <Button variant="secondary" compacto className="flex-1 sm:flex-none" onClick={intentarCerrar}>Cancelar</Button>
+              <Button compacto className="flex-1 sm:flex-none" onClick={handleSave} cargando={state === 'saving' && 'Guardando…'}>Guardar</Button>
+            </div>
+          </>
+        )
+      }
     >
-      <div
-        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto border border-gold/40 bg-[#0D1624] p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between border-b border-border pb-4">
-          <h2 className="font-cinzel text-lg font-bold uppercase tracking-wider text-gold">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="text-text-muted transition-colors hover:text-gold"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="space-y-5">{children(draft, setDraft)}</div>
-
-        {state === 'error' && (
-          <p className="mt-4 text-sm text-red-400">Error al guardar. Intente nuevamente.</p>
-        )}
-
-        <div className="mt-6 flex justify-end gap-3 border-t border-border pt-5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="border border-border px-6 py-2.5 font-montserrat text-xs font-bold uppercase tracking-widest text-text-muted transition-colors hover:border-text-muted"
-          >
-            Cancelar
-          </button>
-          <SaveButton state={state} onClick={handleSave} />
-        </div>
-      </div>
-    </div>
+      <div className="space-y-5">{children(draft, setDraft)}</div>
+    </Ventana>
   )
 }

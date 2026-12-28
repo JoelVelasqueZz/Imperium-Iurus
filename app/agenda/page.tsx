@@ -3,12 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarDays, Clock, Loader2 } from 'lucide-react'
+import { Clock, Loader2 } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import Highlight from '@/components/ui/Highlight'
 import SectionHeader from '@/components/ui/SectionHeader'
-import ChatInviteBanner from '@/components/shared/ChatInviteBanner'
+import Campo, { MensajeError } from '@/components/ui/Campo'
+import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
+import { BotonesUrgencia, useContactoUrgente } from '@/components/shared/ContactoUrgente'
+import Enviado from '@/components/shared/Enviado'
 import LoginModal from '@/components/shared/LoginModal'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
+import { etiquetaDia } from '@/lib/fechas'
 import { appointmentSchema, type AppointmentFormData } from '@/lib/schemas'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -21,19 +26,10 @@ const TIPOS = [
   { value: 'urgencia',    label: 'Urgencia penal' },
 ] as const
 
-function Field({
-  label, error, children, className = '',
-}: {
-  label: string; error?: string; children: React.ReactNode; className?: string
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-2 block font-montserrat text-sm font-medium text-primary">{label}</span>
-      {children}
-      {error ? <span className="mt-2 block text-sm text-red-600">{error}</span> : null}
-    </label>
-  )
-}
+// Los mensajes de zod para un campo sin elegir salen en inglés; aquí van en palabras.
+const ELEGIR = { tipoConsulta: 'Elija el tipo de consulta.', fecha: 'Elija una fecha.', hora: 'Elija una hora.' }
+
+const VACIO = { nombre: '', correo: '', telefono: '', fecha: '', hora: '', mensaje: '' }
 
 export default function AgendaPage() {
   const supabase = createSupabaseBrowserClient()
@@ -46,20 +42,23 @@ export default function AgendaPage() {
   const [slots, setSlots]               = useState<string[]>([])
   const [loadingSlots, setLoading]      = useState(false)
   const [slotsMsg, setSlotsMsg]         = useState<string | null>(null)
-  const [sent, setSent]                 = useState(false)
+  const [cita, setCita]                 = useState<{ fecha: string; hora: string } | null>(null)
   const [serverError, setServerError]   = useState<string | null>(null)
   const isLoggedInRef = useRef<boolean | null>(null)
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [pendingData, setPendingData]   = useState<AppointmentFormData | null>(null)
 
   const {
-    register, handleSubmit, watch, reset,
+    register, handleSubmit, watch, reset, getValues, setValue,
     formState: { errors, isSubmitting },
   } = useForm<AppointmentFormData>({
     resolver: zodResolver(appointmentSchema),
+    defaultValues: VACIO,
   })
 
   const fechaValue = watch('fecha')
+  const esUrgencia = watch('tipoConsulta') === 'urgencia'
+  const { waUrl } = useContactoUrgente()
 
   useEffect(() => {
     if (!fechaValue) return
@@ -81,10 +80,11 @@ export default function AgendaPage() {
     fetch(`/api/appointments?fecha=${fechaValue}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((json) => {
-        if (json.success) {
-          setSlots(json.data.slots)
-          if (json.data.slots.length === 0) setSlotsMsg('No hay horarios disponibles para este día.')
-        }
+        if (!json.success) { setSlotsMsg(json.error ?? 'Error al cargar horarios. Intente nuevamente.'); return }
+        setSlots(json.data.slots)
+        // La hora elegida para otro día no sirve si aquí no está libre.
+        if (!json.data.slots.includes(getValues('hora'))) setValue('hora', '')
+        if (json.data.slots.length === 0) setSlotsMsg('No hay horarios disponibles para este día.')
       })
       .catch((err) => { if (err.name !== 'AbortError') setSlotsMsg('Error al cargar horarios. Intente nuevamente.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -92,11 +92,11 @@ export default function AgendaPage() {
     // Si el usuario cambia de fecha antes de que responda el fetch anterior,
     // esto cancela esa petición para que su respuesta no pise la fecha actual.
     return () => controller.abort()
-  }, [fechaValue, festivos.fechas, horario_citas.dias])
+  }, [fechaValue, festivos.fechas, horario_citas.dias, getValues, setValue])
 
   const submitFormData = useCallback(async (data: AppointmentFormData) => {
     setServerError(null)
-    setSent(false)
+    setCita(null)
     try {
       const res = await fetch('/api/appointments', {
         method: 'POST',
@@ -109,7 +109,7 @@ export default function AgendaPage() {
         reset(data)
         return
       }
-      setSent(true)
+      setCita({ fecha: data.fecha, hora: data.hora })
       reset()
       setSlots([])
       setSlotsMsg(null)
@@ -147,158 +147,117 @@ export default function AgendaPage() {
   })
 
   return (
-    <main className="relative bg-stone px-4 pb-24 pt-60 sm:px-6 lg:px-8">
-      <div className="absolute inset-x-0 top-0 h-32 bg-primary -z-10" />
-      <div className="mx-auto max-w-4xl">
-        <EditableSection onEdit={() => setHeaderModalOpen(true)} topSafe>
-          <SectionHeader
-            eyebrow={agenda_page.eyebrow}
-            title={agenda_page.titulo}
-            subtitle={agenda_page.subtitulo}
-            invert
-          />
+    <main className="sobre-piedra bajo-cabecera bg-stone pb-12 lg:pb-20">
+      <div className="contenedor">
+        <EditableSection onEdit={() => setHeaderModalOpen(true)}>
+          <SectionHeader as="h1" eyebrow={agenda_page.eyebrow} title={agenda_page.titulo} subtitle={agenda_page.subtitulo} centrado />
         </EditableSection>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-          {/* ─── Formulario ─── */}
-          <form onSubmit={onSubmit} className="border border-primary/20 bg-stone p-6 md:p-8">
-
-            {sent ? (
-              <div className="border border-gold/50 bg-gold/10 p-6 text-center">
-                <CalendarDays className="mx-auto mb-3 text-gold" size={32} />
-                <p className="font-cinzel text-lg font-semibold text-primary">¡Cita agendada!</p>
-                <p className="mt-2 text-sm font-light text-primary/70">
-                  Recibirá un correo de confirmación. Nuestro equipo lo contactará para confirmar el horario.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSent(false)}
-                  className="mt-5 text-xs font-bold uppercase tracking-widest text-gold underline-offset-4 hover:underline"
-                >
-                  Agendar otra cita
-                </button>
-                <ChatInviteBanner />
-              </div>
-            ) : (
-              <>
-                <div className="grid gap-5 md:grid-cols-2">
-                  <Field label="Nombre completo" error={errors.nombre?.message}>
-                    <input {...register('nombre')} className="input-light" placeholder=" " />
-                  </Field>
-                  <Field label="Correo electrónico" error={errors.correo?.message}>
-                    <input {...register('correo')} type="email" className="input-light" placeholder=" " />
-                  </Field>
-                  <Field label="Teléfono" error={errors.telefono?.message}>
-                    <input {...register('telefono')} className="input-light" placeholder=" " />
-                  </Field>
-                  <Field label="Tipo de consulta" error={errors.tipoConsulta?.message}>
-                    <select {...register('tipoConsulta')} className="input-light">
-                      <option value="">Seleccione...</option>
-                      {TIPOS.map((t) => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Fecha" error={errors.fecha?.message}>
-                    <input
-                      {...register('fecha')}
-                      type="date"
-                      min={todayStr}
-                      className="input-light"
-                    />
-                  </Field>
-                  <Field label="Horario disponible" error={errors.hora?.message}>
-                    {loadingSlots ? (
-                      <div className="input-light flex items-center gap-2 text-primary/50">
-                        <Loader2 size={14} className="animate-spin" /> Cargando horarios...
-                      </div>
-                    ) : (
-                      <select
-                        {...register('hora')}
-                        className="input-light disabled:opacity-50"
-                        disabled={slots.length === 0}
-                      >
-                        <option value="">
-                          {fechaValue ? (slotsMsg ?? 'Seleccione horario') : 'Seleccione fecha primero'}
-                        </option>
-                        {slots.map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    )}
-                    {slotsMsg && !loadingSlots ? (
-                      <span className="mt-2 block text-sm text-amber-600">{slotsMsg}</span>
-                    ) : null}
-                  </Field>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          {cita ? (
+            <Enviado titulo="Cita agendada" otra="Agendar otra cita" onOtra={() => setCita(null)}>
+              <p className="text-xl font-semibold text-texto">{etiquetaDia(cita.fecha, todayStr)}, {cita.hora}</p>
+              <p>Recibirá un correo de confirmación. Nuestro equipo lo contactará para confirmar el horario.</p>
+            </Enviado>
+          ) : (
+            <form onSubmit={onSubmit} noValidate className="space-y-8 border-linea sm:rounded-[10px] sm:border sm:p-6 lg:p-8">
+              <fieldset>
+                <legend className="titulo-fila mb-3">Sus datos</legend>
+                <Campo etiqueta="Nombre completo" error={errors.nombre?.message}>
+                  {(c) => <input {...c} {...register('nombre')} autoComplete="name" />}
+                </Campo>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <Campo etiqueta="Correo electrónico" error={errors.correo?.message}>
+                    {(c) => <input {...c} {...register('correo')} type="email" autoComplete="email" />}
+                  </Campo>
+                  <Campo etiqueta="Teléfono" error={errors.telefono?.message}>
+                    {(c) => <input {...c} {...register('telefono')} type="tel" autoComplete="tel" />}
+                  </Campo>
                 </div>
+              </fieldset>
 
-                <Field label="Notas adicionales (opcional)" className="mt-5">
-                  <textarea
-                    {...register('mensaje')}
-                    rows={4}
-                    maxLength={500}
-                    className="input-light resize-none"
-                    placeholder="Describa brevemente el asunto si lo desea..."
-                  />
-                </Field>
+              <fieldset>
+                <legend className="titulo-fila mb-3">Tipo de consulta</legend>
+                <div className="grid gap-2.5 sm:grid-cols-[auto_auto_auto]">
+                  {TIPOS.map((t) => (
+                    <label key={t.value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-campo bg-panel px-4 text-base text-texto has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:font-semibold">
+                      <input {...register('tipoConsulta')} type="radio" value={t.value} className="h-5 w-5 shrink-0 accent-primary" />
+                      {t.label}
+                    </label>
+                  ))}
+                </div>
+                {errors.tipoConsulta && <MensajeError>{ELEGIR.tipoConsulta}</MensajeError>}
+                {esUrgencia && (
+                  <div className="mt-4 border-l-4 border-acento pl-4">
+                    <p className="text-base text-texto">{agenda_page.urgencia_texto}</p>
+                    <BotonesUrgencia className="mt-3" />
+                  </div>
+                )}
+              </fieldset>
 
-                <Button type="submit" className="mt-7 w-full" disabled={isSubmitting}>
-                  {isSubmitting ? 'Agendando...' : 'Confirmar cita'}
+              <fieldset>
+                <legend className="titulo-fila mb-3">Fecha y horario</legend>
+                <Campo etiqueta="Fecha" error={errors.fecha && ELEGIR.fecha} className="sm:max-w-64">
+                  {(c) => <input {...c} {...register('fecha')} type="date" min={todayStr} />}
+                </Campo>
+                <fieldset className="mt-5" aria-describedby="hora-aviso">
+                  <legend className="mb-1.5 text-base font-medium text-texto">Horario disponible</legend>
+                  <div id="hora-aviso" aria-live="polite" className="text-base text-suave">
+                    {loadingSlots
+                      ? <p className="flex min-h-11 items-center gap-2"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Cargando horarios…</p>
+                      : !fechaValue ? <p>Primero elija una fecha.</p>
+                      : slotsMsg && <p className="font-semibold text-texto">{slotsMsg}</p>}
+                  </div>
+                  {slots.length > 0 && !loadingSlots && (
+                    <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-5">
+                      {slots.map((s) => (
+                        <label key={s} className="relative cursor-pointer">
+                          <input {...register('hora')} type="radio" value={s} className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+                          <span className="flex min-h-11 items-center justify-center rounded-md border border-campo bg-panel text-base tabular-nums text-texto peer-checked:border-primary peer-checked:bg-primary peer-checked:font-semibold peer-checked:text-text-light peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">{s}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {errors.hora && fechaValue && !slotsMsg && <MensajeError>{ELEGIR.hora}</MensajeError>}
+                </fieldset>
+              </fieldset>
+
+              <Campo etiqueta="Notas adicionales" opcional ayuda="Describa brevemente el asunto si lo desea." error={errors.mensaje?.message}>
+                {(c) => <textarea {...c} {...register('mensaje')} rows={4} maxLength={500} />}
+              </Campo>
+
+              <div>
+                {serverError && <MensajeError className="!mt-0 mb-4 !text-base">{serverError}</MensajeError>}
+                <Button type="submit" className="w-full" cargando={isSubmitting && 'Agendando…'}>Confirmar cita</Button>
+              </div>
+            </form>
+          )}
+
+          <EditableSection onEdit={() => setSidebarModalOpen(true)} bottomButton>
+            <aside className="space-y-5">
+              <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+                <h2 className="titulo-fila">{agenda_page.horario_titulo}</h2>
+                <p className="mt-3 flex items-start gap-2.5 text-base font-semibold text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto1}</p>
+                <p className="mt-1.5 flex items-start gap-2.5 text-base text-texto"><Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />{agenda_page.horario_texto2}</p>
+                <p className="mt-4 border-t border-linea pt-4 text-base leading-relaxed text-texto">
+                  <Highlight text={agenda_page.urgencia_texto} phrases={['Respondemos las 24 horas.']} className="font-semibold" />
+                </p>
+                <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="mt-4 w-full">
+                  <IconoWhatsApp /> WhatsApp urgencias
                 </Button>
-
-                {serverError ? (
-                  <p className="mt-5 border border-red-400/50 bg-red-50 p-4 text-sm text-red-600">
-                    {serverError}
-                  </p>
-                ) : null}
-              </>
-            )}
-          </form>
-
-          {/* ─── Sidebar informativo ─── */}
-          <EditableSection onEdit={() => setSidebarModalOpen(true)}>
-          <aside className="space-y-5">
-            <div className="border border-primary/20 bg-stone p-6">
-              <h2 className="font-cinzel text-lg font-semibold text-gold">{agenda_page.horario_titulo}</h2>
-              <div className="mt-4 space-y-2 text-sm font-light text-primary/70">
-                <p className="flex items-center gap-2">
-                  <Clock size={14} className="shrink-0 text-gold" />
-                  {agenda_page.horario_texto1}
-                </p>
-                <p className="flex items-center gap-2">
-                  <Clock size={14} className="shrink-0 text-gold" />
-                  {agenda_page.horario_texto2}
-                </p>
               </div>
-              <div className="mt-5 border-t border-primary/20 pt-5">
-                <p className="text-xs font-light leading-relaxed text-primary/60">
-                  {agenda_page.urgencia_texto}
-                </p>
-                <a
-                  href="https://wa.me/593985222635"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-block text-xs font-bold uppercase tracking-widest text-gold hover:text-gold/80"
-                >
-                  WhatsApp urgencias →
-                </a>
+              <div data-aparece="" className="rounded-[10px] border border-linea bg-panel p-5 lg:p-6">
+                <h2 className="titulo-fila">{agenda_page.pasos_titulo}</h2>
+                <ol className="mt-4 space-y-3.5 text-base leading-snug text-texto">
+                  {agenda_page.pasos.map((step, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gold bg-primary text-sm font-semibold text-gold" aria-hidden="true">{i + 1}</span>
+                      <span className="pt-0.5">{step}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
-            </div>
-
-            <div className="border border-primary/20 bg-stone p-6">
-              <h2 className="font-cinzel text-lg font-semibold text-gold">{agenda_page.pasos_titulo}</h2>
-              <ol className="mt-4 space-y-3 text-sm font-light text-primary/70">
-                {agenda_page.pasos.map((step, i) => (
-                  <li key={step} className="flex gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-gold bg-primary font-cinzel text-[10px] text-gold">
-                      {i + 1}
-                    </span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </aside>
+            </aside>
           </EditableSection>
         </div>
       </div>
@@ -313,7 +272,7 @@ export default function AgendaPage() {
       >
         {(draft, setDraft) => (
           <>
-            <ConfigField label="Eyebrow (texto pequeño superior)">
+            <ConfigField label="Texto pequeño sobre el título">
               <ConfigInput value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
             </ConfigField>
             <ConfigField label="Título">

@@ -14,23 +14,22 @@ export default function CTANosotros() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-black px-4 py-24 text-center sm:px-6 lg:px-8">
-      <h2 className="mx-auto max-w-4xl font-trajan text-3xl font-bold uppercase tracking-[0.1em] text-white md:text-5xl">
-        {cta_nosotros.titulo}
-      </h2>
-      <p className="mx-auto mt-6 max-w-2xl text-lg font-light leading-8 text-text-muted">
-        {cta_nosotros.subtitulo}
-      </p>
-      <div className="mt-9 flex flex-col justify-center gap-4 sm:flex-row">
-        <Button href="/contacto">{cta_nosotros.boton_primary}</Button>
-        <Button href="/contacto?tipo=urgencia" variant="secondary">{cta_nosotros.boton_secondary}</Button>
+    <section className="bg-card-bg py-12 lg:py-20">
+      <div data-aparece="" className="contenedor text-center">
+        <h2 className="titulo-pagina mx-auto max-w-4xl uppercase max-[359px]:text-[1.625rem]">{cta_nosotros.titulo}</h2>
+        <div className="raya mt-5 w-24" />
+        <p className="entrada mx-auto mt-5">{cta_nosotros.subtitulo}</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:mt-9">
+          <Button href="/contacto">{cta_nosotros.boton_primary}</Button>
+          <Button href="/contacto?tipo=urgencia" variant="secondary">{cta_nosotros.boton_secondary}</Button>
+        </div>
       </div>
     </section>
     </EditableSection>
 
     <SectionEditModal
       clave="cta_nosotros"
-      title="Editar CTA final — Nosotros"
+      title="Editar cierre — Nosotros"
       value={cta_nosotros}
       open={modalOpen}
       onClose={() => setModalOpen(false)}

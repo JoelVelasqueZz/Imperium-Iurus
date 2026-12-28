@@ -272,7 +272,7 @@ export const CONFIG_DEFAULTS: SiteConfig = {
     whatsapp:  '+593 985 222 635',
     whatsapp_mensaje: 'Hola, necesito asistencia legal urgente de IMPERIUM IURIS',
     telefono:  '+593 XX XXX XXXX',
-    correo:    'contacto@imperiumiuris.ec',
+    correo:    '', // sin correo inventado: si está vacío, el sitio no lo muestra
     direccion: 'Guayaquil, Ecuador',
     horas:     'Lun-Vie 08:00-18:00',
     emergencia:'24/7 para urgencias penales',
@@ -468,7 +468,7 @@ export const CONFIG_DEFAULTS: SiteConfig = {
     ],
   },
   footer: {
-    descripcion: 'Defensa penal estrategica para personas, empresas y funcionarios frente a escenarios juridicos complejos.',
+    descripcion: 'Defensa penal estratégica para personas, empresas y funcionarios frente a escenarios jurídicos complejos.',
   },
   por_que_block: {
     titulo: 'Defendemos lo que una investigación puede poner en riesgo',
@@ -535,6 +535,20 @@ export const CONFIG_DEFAULTS: SiteConfig = {
 
 export function buildWhatsAppUrl(whatsapp: string, mensaje: string): string {
   return `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(mensaje)}`
+}
+
+/** Falso si el teléfono sigue sin configurar (vacío o el "+593 XX XXX XXXX" por defecto). */
+export function telefonoValido(telefono: string): boolean {
+  return !/x/i.test(telefono) && telefono.replace(/\D/g, '').length >= 7
+}
+
+/** Falso si la dirección abre la portada de la red y no un perfil. Solo se usa para avisar en Configuración. */
+export function esPerfil(url: string): boolean {
+  try {
+    return new URL(url).pathname.replace(/\//g, '') !== ''
+  } catch {
+    return false
+  }
 }
 
 export function generateSlots(cfg: HorarioCitasConfig): string[] {

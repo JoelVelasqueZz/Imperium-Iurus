@@ -25,8 +25,9 @@ async function syncSubscription(subscription: PushSubscription): Promise<boolean
   return res.ok
 }
 
-export default function PushNotificationToggle() {
+export default function PushNotificationToggle({ className = '' }: { className?: string }) {
   const [status, setStatus] = useState<Status>('checking')
+  const [fallo, setFallo] = useState(false)
 
   useEffect(() => {
     async function check() {
@@ -59,6 +60,7 @@ export default function PushNotificationToggle() {
   }, [])
 
   async function activar() {
+    setFallo(false)
     try {
       const registration = await navigator.serviceWorker.register('/sw.js')
       const permission = await Notification.requestPermission()
@@ -70,6 +72,7 @@ export default function PushNotificationToggle() {
       const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
       if (!publicKey) {
         console.error('[push] Falta NEXT_PUBLIC_VAPID_PUBLIC_KEY')
+        setFallo(true)
         return
       }
 
@@ -84,37 +87,28 @@ export default function PushNotificationToggle() {
       setStatus('on')
     } catch (err) {
       console.error('[push] Error activando notificaciones:', err)
+      setFallo(true)
     }
   }
 
   if (status === 'checking' || status === 'unsupported') return null
 
   if (status === 'on') {
-    return (
-      <div className="flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest text-emerald-400">
-        <BellRing size={15} className="shrink-0" />
-        Notificaciones activas
-      </div>
-    )
+    return <p className={className}><BellRing size={20} className="shrink-0" aria-hidden="true" /> Notificaciones activas</p>
   }
 
   if (status === 'denied') {
     return (
-      <div className="flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-[10px] font-medium uppercase tracking-widest text-text-muted/50">
-        <BellOff size={15} className="shrink-0" />
-        Notificaciones bloqueadas
-      </div>
+      <p className={`${className} !text-suave`}>
+        <BellOff size={20} className="shrink-0" aria-hidden="true" /> Notificaciones bloqueadas en el navegador
+      </p>
     )
   }
 
   return (
-    <button
-      type="button"
-      onClick={activar}
-      className="flex w-full items-center gap-3 rounded px-3 py-2.5 font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
-    >
-      <Bell size={15} className="shrink-0" />
-      Activar notificaciones
+    <button type="button" onClick={activar} className={className}>
+      <Bell size={20} className="shrink-0" aria-hidden="true" />
+      {fallo ? 'No se activaron. Reintentar' : 'Activar notificaciones'}
     </button>
   )
 }

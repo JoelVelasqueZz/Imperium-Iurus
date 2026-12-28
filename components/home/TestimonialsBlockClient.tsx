@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Reveal from '@/components/ui/Reveal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -21,23 +20,20 @@ export default function TestimonialsBlockClient({
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={testimonials_block.eyebrow}
           title={testimonials_block.titulo}
           subtitle={testimonials_block.subtitulo}
+          centrado
         />
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className={`mx-auto grid gap-4 lg:gap-6 ${quotes.length > 1 ? 'lg:grid-cols-3' : 'max-w-2xl'}`}>
           {quotes.map((quote, index) => (
-            <Reveal key={quote.texto} delay={index * 0.08}>
-              <blockquote className="h-full border border-border bg-card-bg p-8">
-                <p className="font-inter text-lg font-light italic leading-8 text-text-light">&ldquo;{quote.texto}&rdquo;</p>
-                <footer className="mt-6 font-cinzel text-xs font-semibold uppercase tracking-[0.25em] text-gold">
-                  {quote.autor}
-                </footer>
-              </blockquote>
-            </Reveal>
+            <blockquote key={index} data-aparece="" className="flex flex-col rounded-[10px] border border-linea bg-panel p-6 transition-colors hover:border-gold lg:p-8">
+              <p className="flex-1 text-lg italic leading-relaxed text-texto lg:text-xl lg:leading-relaxed">&ldquo;{quote.texto}&rdquo;</p>
+              <footer className="mt-4 text-base font-semibold text-gold">{quote.autor}</footer>
+            </blockquote>
           ))}
         </div>
       </div>
@@ -54,7 +50,7 @@ export default function TestimonialsBlockClient({
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -65,12 +61,12 @@ export default function TestimonialsBlockClient({
               <Input value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
             </Field>
           </div>
-          <p className="text-[11px] text-text-muted/60">
+          <p className="text-sm text-suave">
             Estos testimonios se muestran solo mientras no haya testimonios aprobados en /admin/testimonios.
           </p>
           <div className="grid gap-4 md:grid-cols-3">
             {draft.testimonios.map((testimonio, i) => (
-              <div key={testimonio.texto || `testimonio-${i}`} className="space-y-2 border border-border bg-card-bg p-4">
+              <div key={i} className="space-y-2 rounded-md border border-linea p-4">
                 <Textarea
                   rows={3}
                   value={testimonio.texto}

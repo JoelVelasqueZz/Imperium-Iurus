@@ -1,15 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
-import { Lock } from 'lucide-react'
+import Button from '@/components/ui/Button'
+import Campo, { MensajeError } from '@/components/ui/Campo'
+import CampoContrasena from '@/components/ui/CampoContrasena'
 
 function LoginForm() {
   const router       = useRouter()
   const searchParams = useSearchParams()
-  const redirect     = searchParams.get('redirect') ?? '/admin/agenda'
+  // Solo se vuelve a una pantalla del panel, nunca a otra dirección.
+  const destino      = searchParams.get('redirect') ?? ''
+  const redirect     = destino.startsWith('/admin/') ? destino : '/admin/agenda'
 
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
@@ -35,76 +39,28 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-      <div>
-        <label htmlFor="admin-login-email" className="mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted">
-          Correo electrónico
-        </label>
-        <input
-          id="admin-login-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          autoComplete="email"
-          className="w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/50 outline-none focus:border-gold"
-          placeholder="admin@imperiumiuris.ec"
-        />
-      </div>
-      <div>
-        <label htmlFor="admin-login-password" className="mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted">
-          Contraseña
-        </label>
-        <input
-          id="admin-login-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          autoComplete="current-password"
-          className="w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/50 outline-none focus:border-gold"
-          placeholder="••••••••"
-        />
-      </div>
-
-      {error && (
-        <p className="border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-400">
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="mt-2 w-full border border-gold bg-gold py-3 font-montserrat text-xs font-bold uppercase tracking-widest text-primary transition-colors hover:bg-gold/90 disabled:opacity-60"
-      >
-        {loading ? 'Verificando...' : 'Ingresar al panel'}
-      </button>
+    <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <Campo etiqueta="Correo electrónico">
+        {(c) => <input {...c} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />}
+      </Campo>
+      <CampoContrasena etiqueta="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+      {error && <MensajeError>{error}</MensajeError>}
+      <Button type="submit" className="w-full" cargando={loading && 'Verificando…'}>Ingresar al panel</Button>
     </form>
   )
 }
 
 export default function AdminLoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <main className="flex min-h-dvh justify-center bg-fondo px-4 pb-10 pt-10 sm:items-center">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center border border-gold/40 bg-gold/10">
-            <Lock size={20} className="text-gold" />
-          </div>
-          <p className="font-cinzel text-[10px] uppercase tracking-[0.4em] text-gold/50">
-            Panel de administración
-          </p>
-          <h1 className="mt-1 font-cinzel text-2xl font-bold uppercase tracking-widest text-gold">
-            Imperium Iuris
-          </h1>
-        </div>
-        <div className="border border-border bg-card-bg p-8">
-          <Suspense fallback={null}>
-            <LoginForm />
-          </Suspense>
-        </div>
+        <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-14 w-auto" priority />
+        <h1 className="mt-4 font-trajan text-2xl font-bold text-texto">Panel de administración</h1>
+        <p className="mt-1 text-base text-suave">Imperium Iuris</p>
+        <Suspense fallback={null}>
+          <LoginForm />
+        </Suspense>
       </div>
-    </div>
+    </main>
   )
 }

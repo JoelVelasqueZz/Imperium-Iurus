@@ -14,22 +14,14 @@ export default function FinalCTA() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-black px-4 py-28 text-center sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <h2 className="font-trajan text-4xl font-bold uppercase tracking-[0.1em] text-white md:text-6xl">
-          {final_cta.titulo}
-        </h2>
-        <div className="mx-auto mt-6 h-px w-24 origin-center animate-[fadeInUp_1.2s_ease-out_forwards] bg-gold" />
-        <p className="mx-auto mt-7 max-w-2xl text-lg font-light leading-8 text-text-muted">
-          {final_cta.subtitulo}
-        </p>
-        <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Button href={final_cta.boton_url} className="px-12 py-5 text-sm">
-            {final_cta.boton}
-          </Button>
-          <Button href={final_cta.boton2_url} variant="secondary" className="px-12 py-5 text-sm">
-            {final_cta.boton2}
-          </Button>
+    <section className="bg-card-bg py-12 lg:py-20">
+      <div data-aparece="" className="contenedor text-center">
+        <h2 className="titulo-pagina uppercase">{final_cta.titulo}</h2>
+        <div className="raya mt-5 w-24" />
+        <p className="entrada mx-auto mt-5">{final_cta.subtitulo}</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:mt-9">
+          <Button href={final_cta.boton_url}>{final_cta.boton}</Button>
+          <Button href={final_cta.boton2_url} variant="secondary">{final_cta.boton2}</Button>
         </div>
       </div>
     </section>
@@ -37,7 +29,7 @@ export default function FinalCTA() {
 
     <SectionEditModal
       clave="final_cta"
-      title="Editar CTA final"
+      title="Editar cierre"
       value={final_cta}
       open={modalOpen}
       onClose={() => setModalOpen(false)}

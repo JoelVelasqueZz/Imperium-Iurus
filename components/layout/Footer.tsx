@@ -4,13 +4,14 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Facebook, Instagram, Linkedin } from 'lucide-react'
-import { BRAND, NAV_LINKS } from '@/lib/constants'
+import { BRAND, type NAV_LINKS } from '@/lib/constants'
+import { telefonoValido } from '@/lib/config-utils'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
 import { Field, Textarea } from '@/components/admin/ConfigFormControls'
 
-export default function Footer() {
+export default function Footer({ enlaces }: { enlaces: typeof NAV_LINKS }) {
   const [modalOpen, setModalOpen] = useState(false)
   const { contacto, redes_sociales, footer } = useSiteConfig()
   const updateConfig = useUpdateConfig()
@@ -21,32 +22,23 @@ export default function Footer() {
     { href: redes_sociales.facebook,  Icon: Facebook,  label: 'Facebook'  },
   ].filter((s) => s.href)
 
+  const enlace = 'inline-flex min-h-11 items-center text-base text-suave transition-colors hover:text-gold-bright hover:underline hover:underline-offset-4'
+
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <footer className="border-t border-gold/10 bg-[#0D1624]/20 backdrop-blur-2xl">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.2fr_0.8fr_1fr] lg:px-8">
+    {/* En el teléfono se deja sitio para la barra fija de Llamar y WhatsApp. */}
+    <footer className="border-t border-linea bg-barra pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="contenedor grid gap-8 py-10 md:grid-cols-[1.3fr_0.9fr_1fr] lg:gap-14 lg:py-14">
         <div>
-          <div className="mb-5 flex items-center gap-3">
-            <Image
-              src="/logo_sinletras.jpeg"
-              alt="Logo Imperium Iuris"
-              width={58}
-              height={53}
-              className="h-12 w-auto object-contain"
-            />
-            <span className="font-trajan text-lg font-bold uppercase tracking-[0.15em] text-gold">
-              {BRAND.name}
-            </span>
+          <div className="flex items-center gap-2.5">
+            <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-11 w-auto" />
+            <span className="font-trajan text-lg font-bold text-gold">{BRAND.name}</span>
           </div>
-          <p className="max-w-md font-montserrat text-sm font-light leading-7 text-text-muted">
-            {footer.descripcion}
-          </p>
-          <p className="mt-5 font-cinzel text-xs uppercase tracking-[0.28em] text-gold-light">
-            {BRAND.location}
-          </p>
+          <p className="mt-4 max-w-[45ch] text-base leading-relaxed text-suave">{footer.descripcion}</p>
+          <p className="mt-3 text-base font-medium text-gold">{BRAND.location}</p>
           {socialLinks.length > 0 && (
-            <div className="mt-5 flex gap-3">
+            <div className="mt-3 flex gap-2">
               {socialLinks.map(({ href, Icon, label }) => (
                 <a
                   key={label}
@@ -54,69 +46,46 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="flex h-8 w-8 items-center justify-center border border-gold/20 text-text-muted transition-colors hover:border-gold hover:text-gold focus-gold"
+                  className="flex h-11 w-11 items-center justify-center rounded-md border border-linea text-texto transition-colors hover:border-gold-bright hover:text-gold-bright"
                 >
-                  <Icon size={14} />
+                  <Icon size={20} aria-hidden="true" />
                 </a>
               ))}
             </div>
           )}
         </div>
 
-        <div>
-          <h2 className="mb-4 font-cinzel text-sm font-semibold uppercase tracking-widest text-gold">
-            Navegacion
-          </h2>
-          <div className="grid gap-3">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="focus-gold text-sm font-light text-text-muted transition-colors hover:text-gold"
-              >
-                {link.label}
-              </Link>
+        <nav aria-label="Pie de página">
+          <h2 className="mb-1 text-lg font-semibold text-gold">Navegación</h2>
+          <ul className="grid grid-cols-2 md:grid-cols-1">
+            {enlaces.map((link) => (
+              <li key={link.href}><Link href={link.href} className={enlace}>{link.label}</Link></li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </nav>
 
         <div>
-          <h2 className="mb-4 font-cinzel text-sm font-semibold uppercase tracking-widest text-gold">
-            Contacto
-          </h2>
-          <div className="space-y-3 text-sm font-light text-text-muted">
-            <p>{contacto.direccion}</p>
-            <p>{contacto.telefono}</p>
-            <p>{contacto.correo}</p>
-            <p>{contacto.horas} | {contacto.emergencia}</p>
-          </div>
+          <h2 className="mb-1 text-lg font-semibold text-gold">Contacto</h2>
+          <ul className="text-base text-suave">
+            <li className="py-2">{contacto.direccion}</li>
+            {telefonoValido(contacto.telefono) && (
+              <li><a href={`tel:${contacto.telefono.replace(/[^\d+]/g, '')}`} className={`${enlace} !text-texto`}>{contacto.telefono}</a></li>
+            )}
+            {contacto.correo && (
+              <li><a href={`mailto:${contacto.correo}`} className={`${enlace} break-all`}>{contacto.correo}</a></li>
+            )}
+            <li className="py-2">{contacto.horas} | {contacto.emergencia}</li>
+          </ul>
         </div>
       </div>
 
-      <div className="border-t border-gold/10 px-4 py-5">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
-          <span className="text-xs font-light uppercase tracking-[0.2em] text-text-muted">
-            © {new Date().getFullYear()} {BRAND.name}. Todos los derechos reservados.
-          </span>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-1">
-            <Link
-              href="/legal/terminos"
-              className="text-xs font-light text-text-muted transition-colors hover:text-gold focus-gold"
-            >
-              Términos y Condiciones
-            </Link>
-            <Link
-              href="/legal/privacidad"
-              className="text-xs font-light text-text-muted transition-colors hover:text-gold focus-gold"
-            >
-              Política de Privacidad
-            </Link>
-            <Link
-              href="/legal/cookies"
-              className="text-xs font-light text-text-muted transition-colors hover:text-gold focus-gold"
-            >
-              Política de Cookies
-            </Link>
+      <div className="border-t border-linea">
+        <div className="contenedor flex flex-col gap-1 py-4 text-sm text-suave lg:flex-row lg:items-center lg:justify-between">
+          <span>© {new Date().getFullYear()} {BRAND.name}. Todos los derechos reservados.</span>
+          <div className="flex flex-wrap gap-x-6">
+            <Link href="/legal/terminos" className={`${enlace} !text-sm`}>Términos y Condiciones</Link>
+            <Link href="/legal/privacidad" className={`${enlace} !text-sm`}>Política de Privacidad</Link>
+            <Link href="/legal/cookies" className={`${enlace} !text-sm`}>Política de Cookies</Link>
           </div>
         </div>
       </div>
@@ -125,7 +94,7 @@ export default function Footer() {
 
     <SectionEditModal
       clave="footer"
-      title="Editar footer"
+      title="Editar pie de página"
       value={footer}
       open={modalOpen}
       onClose={() => setModalOpen(false)}

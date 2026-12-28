@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { UserRound } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -16,28 +15,20 @@ export default function EquipoSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-stone px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <SectionHeader
-          title={equipo_block.titulo}
-          subtitle={equipo_block.subtitulo}
-          invert
-        />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={equipo_block.titulo} subtitle={equipo_block.subtitulo} centrado />
+        <ul className="grid gap-2.5 min-[360px]:grid-cols-2 min-[360px]:gap-3 lg:grid-cols-4 lg:gap-5">
           {equipo_block.especialistas.map((name, index) => (
-            <Reveal key={name} delay={index * 0.04}>
-              <article className="border border-primary/15 bg-stone-light p-6 text-center transition-colors hover:border-gold">
-                <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-gold/60 bg-primary text-gold">
-                  <UserRound size={28} aria-hidden="true" />
-                </div>
-                <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-primary">{name}</h3>
-              </article>
-            </Reveal>
+            <li key={index} data-aparece="" className="group rounded-[10px] border border-linea bg-panel px-4 py-3 max-[359px]:flex max-[359px]:items-center max-[359px]:gap-4 min-[360px]:px-2 min-[360px]:py-5 min-[360px]:text-center lg:px-5 lg:py-7">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold bg-primary text-gold transition-transform duration-300 group-hover:scale-110 min-[360px]:mx-auto min-[360px]:mb-3 lg:mb-4 lg:h-16 lg:w-16">
+                <UserRound className="h-6 w-6 lg:h-7 lg:w-7" aria-hidden="true" />
+              </span>
+              <h3 className="font-inter text-base font-semibold leading-snug text-texto lg:text-lg">{name}</h3>
+            </li>
           ))}
-        </div>
-        <p className="mt-12 text-center font-cinzel text-xl font-semibold tracking-wide text-gold">
-          {equipo_block.closing}
-        </p>
+        </ul>
+        <p data-aparece="" className="cierre mt-8 lg:mt-12">{equipo_block.closing}</p>
       </div>
     </section>
     </EditableSection>

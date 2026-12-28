@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import ServicesBlock from '@/components/home/ServicesBlock'
+import FinalCTA from '@/components/home/FinalCTA'
 import CatalogoServicios from '@/components/servicios/CatalogoServicios'
 import { getCatalogo } from '@/lib/catalogo'
 import { SITE_URL } from '@/lib/site'
@@ -14,7 +15,6 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/servicios`,
   },
 }
-import FinalCTA from '@/components/home/FinalCTA'
 
 export const revalidate = 300
 
@@ -22,9 +22,9 @@ export default async function ServiciosPage() {
   const areas = await getCatalogo()
 
   return (
-    <main className="pt-20">
+    <main>
       <CatalogoServicios areas={areas} />
-      <ServicesBlock bottomButton />
+      <ServicesBlock centrado />
       <FinalCTA />
     </main>
   )

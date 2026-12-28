@@ -1,17 +1,9 @@
 import { supabase } from '@/lib/supabase'
 import { notFound } from 'next/navigation'
+import type { Mensaje } from '@/lib/chats'
 import ChatAdmin from './ChatAdmin'
 
 export const dynamic = 'force-dynamic'
-
-type Mensaje = {
-  id: string
-  cliente_id: string
-  remitente: 'cliente' | 'abogado'
-  texto: string
-  created_at: string
-  leido: boolean
-}
 
 async function getCliente(clienteId: string) {
   const { data: { user }, error } = await supabase.auth.admin.getUserById(clienteId)
@@ -55,13 +47,5 @@ export default async function AdminChatClientePage({
 
   if (!cliente) notFound()
 
-  return (
-    <main className="flex h-screen flex-col bg-primary">
-      <ChatAdmin
-        clienteId={clienteId}
-        cliente={cliente}
-        mensajesIniciales={mensajes}
-      />
-    </main>
-  )
+  return <ChatAdmin clienteId={clienteId} cliente={cliente} mensajesIniciales={mensajes} />
 }

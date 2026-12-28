@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import PaginaLegal, { type EntradaIndice } from '@/components/legal/PaginaLegal'
+import CorreoContacto from '@/components/shared/CorreoContacto'
 import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -10,6 +11,15 @@ export const metadata: Metadata = {
 }
 
 const LAST_UPDATED = '30 de junio de 2026'
+
+const INDICE: EntradaIndice[] = [
+  ['que-son', 'I. ¿Qué son las cookies?'],
+  ['cookies-que-usamos', 'II. Cookies que Utilizamos'],
+  ['terceros', 'III. Cookies de Terceros'],
+  ['gestion', 'IV. Cómo Gestionar las Cookies'],
+  ['actualizaciones', 'V. Actualizaciones de esta Política'],
+  ['contacto-cookies', 'VI. Contacto'],
+]
 
 const cookieTable = [
   {
@@ -86,87 +96,71 @@ const cookieTable = [
 
 export default function CookiesPage() {
   return (
-    <main>
-      {/* Hero */}
-      <section className="premium-surface px-4 pb-16 pt-36 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold-light">
-            Legal
-          </p>
-          <h1 className="mt-4 font-trajan text-4xl font-bold uppercase tracking-[0.08em] text-white md:text-5xl">
-            Política de Cookies
-          </h1>
-          <p className="mt-5 text-sm font-light text-text-muted">
-            Última actualización: {LAST_UPDATED}
-          </p>
-          <p className="mt-4 max-w-2xl text-base font-light leading-8 text-text-light">
-            Esta política explica qué son las cookies, cuáles utilizamos en el Portal de IMPERIUM IURIS y cómo puede gestionarlas.
-          </p>
-        </div>
-      </section>
-
-      {/* Contenido */}
-      <section className="bg-primary px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl space-y-14">
+    <PaginaLegal
+      ruta="/legal/cookies"
+      titulo="Política de Cookies"
+      actualizado={LAST_UPDATED}
+      entrada="Esta política explica qué son las cookies, cuáles utilizamos en el Portal de IMPERIUM IURIS y cómo puede gestionarlas."
+      indice={INDICE}
+    >
 
           {/* Qué son las cookies */}
-          <article id="que-son" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="que-son">
+            <h2>
               I. ¿Qué son las cookies?
             </h2>
-            <div className="space-y-4 border-l border-gold/20 pl-6">
-              <p className="text-sm font-light leading-8 text-text-muted">
+            <div className="space-y-4">
+              <p>
                 Las cookies son pequeños archivos de texto que los sitios web almacenan en el dispositivo del usuario (ordenador, tablet, smartphone) cuando este los visita. Permiten que el sitio recuerde información sobre la visita, como el idioma preferido o el estado de sesión, lo que facilita la navegación y hace que el sitio sea más útil.
               </p>
-              <p className="text-sm font-light leading-8 text-text-muted">
-                Además de cookies HTTP (almacenadas en el navegador), este Portal puede utilizar mecanismos de almacenamiento web similares, como <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-gold-light">localStorage</code> y <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-gold-light">sessionStorage</code>, que cumplen funciones equivalentes.
+              <p>
+                Además de cookies HTTP (almacenadas en el navegador), este Portal puede utilizar mecanismos de almacenamiento web similares, como <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-sm text-texto">localStorage</code> y <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-sm text-texto">sessionStorage</code>, que cumplen funciones equivalentes.
               </p>
-              <p className="text-sm font-light leading-8 text-text-muted">
+              <p>
                 En virtud de la Ley Orgánica de Protección de Datos Personales del Ecuador (LOPDP) y los principios de transparencia e información, le informamos con detalle sobre el uso de estos mecanismos en nuestro Portal.
               </p>
             </div>
           </article>
 
           {/* Tabla de cookies */}
-          <article id="cookies-que-usamos" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="cookies-que-usamos">
+            <h2>
               II. Cookies que Utilizamos
             </h2>
-            <div className="space-y-10 border-l border-gold/20 pl-6">
+            <div className="space-y-10">
               {cookieTable.map((categoria) => (
                 <div key={categoria.categoria}>
                   <div className="mb-4">
-                    <p className="font-cinzel text-sm font-semibold text-gold-light">
+                    <p className="font-semibold text-texto">
                       {categoria.categoria}
                     </p>
-                    <p className="mt-1 text-sm font-light leading-7 text-text-muted">
+                    <p>
                       {categoria.descripcion}
                     </p>
                   </div>
                   <div className="space-y-3">
                     {categoria.cookies.map((cookie) => (
                       <div
-                        key={cookie.nombre}
-                        className="rounded-sm border border-gold/15 bg-secondary/40 p-5"
+                        key={cookie.nombre} className="border-t border-linea pt-4"
                       >
-                        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                           <div>
-                            <code className="font-mono text-sm font-semibold text-text-light">
+                            <code className="break-all font-mono text-base font-semibold text-texto">
                               {cookie.nombre}
                             </code>
-                            <span className="ml-3 text-xs font-light text-text-muted">
+                            <span className="block text-sm">
                               Proveedor: {cookie.proveedor}
                             </span>
                           </div>
-                          <span className="shrink-0 rounded-sm bg-gold/10 px-2 py-1 font-cinzel text-xs text-gold">
+                          <span className="shrink-0 text-sm text-suave">
                             {cookie.tipo}
                           </span>
                         </div>
-                        <p className="mb-2 text-sm font-light leading-7 text-text-muted">
+                        <p className="mt-1">
                           {cookie.finalidad}
                         </p>
-                        <p className="text-xs font-light text-text-muted">
-                          <span className="text-text-light">Duración:</span> {cookie.duracion}
+                        <p className="mt-1 text-sm">
+                          <span className="font-semibold text-texto">Duración:</span> {cookie.duracion}
                         </p>
                       </div>
                     ))}
@@ -177,40 +171,39 @@ export default function CookiesPage() {
           </article>
 
           {/* Cookies de terceros */}
-          <article id="terceros" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="terceros">
+            <h2>
               III. Cookies de Terceros
             </h2>
-            <div className="space-y-4 border-l border-gold/20 pl-6">
-              <p className="text-sm font-light leading-8 text-text-muted">
-                El único tercero que puede establecer cookies en su dispositivo desde el Portal de IMPERIUM IURIS es <strong className="font-medium text-text-light">Google LLC</strong>, durante el proceso de autenticación con Google OAuth. IMPERIUM IURIS no tiene control sobre las cookies que Google establece; su uso está sujeto a la{' '}
+            <div className="space-y-4">
+              <p>
+                El único tercero que puede establecer cookies en su dispositivo desde el Portal de IMPERIUM IURIS es <strong>Google LLC</strong>, durante el proceso de autenticación con Google OAuth. IMPERIUM IURIS no tiene control sobre las cookies que Google establece; su uso está sujeto a la{' '}
                 <a
                   href="https://policies.google.com/privacy"
                   target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gold underline-offset-4 hover:underline focus-gold"
+                  rel="noopener noreferrer" className="text-acento underline underline-offset-4"
                 >
                   Política de Privacidad de Google
                 </a>
                 .
               </p>
-              <p className="text-sm font-light leading-8 text-text-muted">
-                IMPERIUM IURIS <strong className="font-medium text-text-light">no utiliza</strong> cookies de publicidad comportamental, redes de retargeting, ni comparte datos de navegación con plataformas de anuncios de terceros.
+              <p>
+                IMPERIUM IURIS <strong>no utiliza</strong> cookies de publicidad comportamental, redes de retargeting, ni comparte datos de navegación con plataformas de anuncios de terceros.
               </p>
             </div>
           </article>
 
           {/* Cómo gestionar cookies */}
-          <article id="gestion" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="gestion">
+            <h2>
               IV. Cómo Gestionar las Cookies
             </h2>
-            <div className="space-y-6 border-l border-gold/20 pl-6">
+            <div className="space-y-6">
               <div>
-                <p className="mb-3 font-cinzel text-xs font-semibold uppercase tracking-wider text-gold-light">
+                <p className="font-semibold text-texto">
                   Desde el navegador
                 </p>
-                <p className="mb-4 text-sm font-light leading-8 text-text-muted">
+                <p className="mb-2">
                   Puede configurar su navegador para aceptar, rechazar o eliminar cookies en cualquier momento. Tenga en cuenta que deshabilitar las cookies estrictamente necesarias puede impedir el funcionamiento correcto del portal de cliente (inicio de sesión, chat, mis citas).
                 </p>
                 <div className="space-y-2">
@@ -220,13 +213,12 @@ export default function CookiesPage() {
                     { nav: 'Safari', url: 'https://support.apple.com/es-es/guide/safari/sfri11471/mac' },
                     { nav: 'Microsoft Edge', url: 'https://support.microsoft.com/es-es/microsoft-edge/eliminar-las-cookies-en-microsoft-edge-63947406-40ac-c3b8-57b9-2a946a29ae09' },
                   ].map((b) => (
-                    <div key={b.nav} className="flex items-center justify-between rounded-sm border border-gold/10 bg-secondary/30 px-5 py-3">
-                      <span className="text-sm font-light text-text-muted">{b.nav}</span>
+                    <div key={b.nav} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-linea">
+                      <span>{b.nav}</span>
                       <a
                         href={b.url}
                         target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-light text-gold underline-offset-4 hover:underline focus-gold"
+                        rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-acento underline underline-offset-4"
                       >
                         Ver instrucciones →
                       </a>
@@ -236,26 +228,26 @@ export default function CookiesPage() {
               </div>
 
               <div>
-                <p className="mb-3 font-cinzel text-xs font-semibold uppercase tracking-wider text-gold-light">
+                <p className="font-semibold text-texto">
                   Eliminar datos de sessionStorage / localStorage
                 </p>
-                <p className="text-sm font-light leading-8 text-text-muted">
+                <p>
                   Para eliminar los datos de almacenamiento de sesión almacenados por el Portal (por ejemplo, los datos de formulario guardados temporalmente), puede hacerlo desde las herramientas de desarrollador de su navegador:{' '}
-                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-text-light">F12</kbd>
+                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-sm text-texto">F12</kbd>
                   {' → '}
-                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-text-light">Application</kbd>
+                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-sm text-texto">Application</kbd>
                   {' → '}
-                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-text-light">Storage</kbd>
+                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-sm text-texto">Storage</kbd>
                   {' → '}
-                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-text-light">Clear site data</kbd>.
+                  <kbd className="rounded bg-secondary px-2 py-0.5 font-mono text-sm text-texto">Clear site data</kbd>.
                 </p>
               </div>
 
               <div>
-                <p className="mb-3 font-cinzel text-xs font-semibold uppercase tracking-wider text-gold-light">
+                <p className="font-semibold text-texto">
                   Cerrar sesión
                 </p>
-                <p className="text-sm font-light leading-8 text-text-muted">
+                <p>
                   Al hacer clic en «Cerrar sesión» en el portal de cliente, las cookies de sesión de Supabase son eliminadas automáticamente de su dispositivo.
                 </p>
               </div>
@@ -263,60 +255,34 @@ export default function CookiesPage() {
           </article>
 
           {/* Actualizaciones */}
-          <article id="actualizaciones" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="actualizaciones">
+            <h2>
               V. Actualizaciones de esta Política
             </h2>
-            <div className="space-y-4 border-l border-gold/20 pl-6">
-              <p className="text-sm font-light leading-8 text-text-muted">
+            <div className="space-y-4">
+              <p>
                 IMPERIUM IURIS puede actualizar esta Política de Cookies para reflejar cambios en las cookies utilizadas, la tecnología empleada o los requisitos legales aplicables. La fecha de última actualización figura siempre al inicio del documento.
               </p>
-              <p className="text-sm font-light leading-8 text-text-muted">
+              <p>
                 Le recomendamos revisar esta política periódicamente para mantenerse informado sobre cómo utilizamos las cookies.
               </p>
             </div>
           </article>
 
           {/* Contacto */}
-          <article id="contacto-cookies" className="scroll-mt-24">
-            <h2 className="mb-5 font-cinzel text-base font-semibold uppercase tracking-widest text-gold">
+          <article id="contacto-cookies">
+            <h2>
               VI. Contacto
             </h2>
-            <div className="space-y-4 border-l border-gold/20 pl-6">
-              <p className="text-sm font-light leading-8 text-text-muted">
+            <div className="space-y-4">
+              <p>
                 Si tiene preguntas sobre nuestra Política de Cookies, puede contactarnos en:
               </p>
-              <p className="text-sm font-light text-text-light">
-                Correo electrónico:{' '}
-                <a href="mailto:contacto@imperiumiuris.ec" className="text-gold underline-offset-4 hover:underline">
-                  contacto@imperiumiuris.ec
-                </a>
+              <p>
+                <CorreoContacto con="Correo electrónico: " sin="Escríbanos por el " />
               </p>
             </div>
           </article>
-
-          {/* Links relacionados */}
-          <div className="border-t border-gold/10 pt-10">
-            <p className="mb-5 font-cinzel text-xs font-semibold uppercase tracking-widest text-gold">
-              Documentos relacionados
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href="/legal/terminos"
-                className="text-sm font-light text-text-muted transition-colors hover:text-gold focus-gold"
-              >
-                → Términos y Condiciones
-              </Link>
-              <Link
-                href="/legal/privacidad"
-                className="text-sm font-light text-text-muted transition-colors hover:text-gold focus-gold"
-              >
-                → Política de Privacidad
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    </PaginaLegal>
   )
 }

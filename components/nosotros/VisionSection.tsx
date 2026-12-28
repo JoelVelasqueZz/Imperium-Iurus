@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Highlight from '@/components/ui/Highlight'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -14,15 +15,13 @@ export default function VisionSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-stone px-4 py-24 text-center sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <SectionHeader title={nosotros_page.vision_titulo} invert />
-        <p className="text-lg font-light leading-8 text-primary/70">
-          {nosotros_page.vision}
+    <section className="sobre-piedra bg-stone py-12 lg:py-20">
+      <div className="contenedor text-center">
+        <SectionHeader title={nosotros_page.vision_titulo} centrado className="mb-5 lg:mb-6" />
+        <p data-aparece="" className="entrada mx-auto">
+          <Highlight text={nosotros_page.vision} phrases={['más confiable, sofisticada e innovadora']} className="font-semibold text-texto" />
         </p>
-        <p className="mt-8 font-trajan text-2xl font-bold uppercase tracking-[0.1em] text-primary">
-          {nosotros_page.vision_tagline}
-        </p>
+        <p data-aparece="" className="mx-auto mt-7 max-w-4xl text-balance font-trajan text-xl font-bold uppercase leading-snug text-texto lg:mt-9 lg:text-[1.75rem] lg:tracking-[0.03em]">{nosotros_page.vision_tagline}</p>
       </div>
     </section>
     </EditableSection>
@@ -43,7 +42,7 @@ export default function VisionSection() {
           <Field label="Texto de la visión">
             <Textarea rows={4} value={draft.vision} onChange={(e) => setDraft((p) => ({ ...p, vision: e.target.value }))} />
           </Field>
-          <Field label="Tagline (frase final)">
+          <Field label="Frase final">
             <Input value={draft.vision_tagline} onChange={(e) => setDraft((p) => ({ ...p, vision_tagline: e.target.value }))} />
           </Field>
         </>
