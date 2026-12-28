@@ -13,23 +13,23 @@ type Props = {
 
 const MARCADOR: Record<Relleno, string> = {
   ninguno:  '',
-  contorno: 'border border-gold bg-transparent',
-  dorado:   'bg-gold',
-  claro:    'bg-text-light',
-  rojo:     'bg-red-500',
-  atenuado: 'bg-text-muted/50',
+  contorno: 'border border-acento bg-transparent',
+  dorado:   'bg-acento',
+  claro:    'bg-texto',
+  rojo:     'bg-peligro',
+  atenuado: 'bg-suave',
 }
 
 export default function Indicador({ texto, forma = 'punto', relleno = 'ninguno', resaltado = false, atenuado = false }: Props) {
   return (
-    <span className="inline-flex items-center gap-2 font-montserrat text-xs">
+    <span className="inline-flex items-center gap-2 font-inter text-base">
       {relleno !== 'ninguno' && (
         <span
           aria-hidden="true"
           className={`inline-block h-2 w-2 shrink-0 ${forma === 'punto' ? 'rounded-full' : ''} ${MARCADOR[relleno]}`}
         />
       )}
-      <span className={resaltado ? 'font-semibold text-text-light' : atenuado ? 'text-text-muted/80' : 'text-text-light'}>
+      <span className={resaltado ? 'font-semibold text-texto' : atenuado ? 'text-suave' : 'text-texto'}>
         {texto}
       </span>
     </span>

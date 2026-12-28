@@ -27,7 +27,7 @@ type Props = {
 }
 
 const CLASE_CAMPO =
-  'focus-gold h-10 min-w-0 max-w-full rounded-md border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] px-3 font-montserrat text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
+  'focus-gold h-11 min-w-0 max-w-full rounded-md border border-campo bg-fondo px-3 font-inter text-base text-texto focus:border-acento'
 
 export default function ReportesFiltros(p: Props) {
   const router = useRouter()
@@ -69,7 +69,7 @@ export default function ReportesFiltros(p: Props) {
     )
 
   return (
-    <div className="relative space-y-3 rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] p-3 sm:p-4">
+    <div className="relative space-y-3 rounded-[10px] border border-linea bg-panel p-3 sm:p-4">
       {/* Fila 1: períodos a la izquierda y el texto del período a la derecha. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <nav aria-label="Período" className="flex flex-wrap gap-1.5">
@@ -81,14 +81,14 @@ export default function ReportesFiltros(p: Props) {
                 href={hrefPeriodo(x.clave)}
                 scroll={false}
                 aria-current={activo ? 'true' : undefined}
-                className={`focus-gold inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 font-montserrat text-sm transition-colors ${activo ? 'border-gold bg-gold font-semibold text-[color:var(--crm-sobre-dorado)]' : 'border-[color:var(--crm-borde-fuerte)] text-[color:var(--crm-texto-2)] hover:border-[color:var(--crm-texto-sec)] hover:text-[color:var(--crm-texto)]'}`}
+                className={`focus-gold inline-flex h-11 items-center whitespace-nowrap rounded-full border px-3.5 font-inter text-base transition-colors ${activo ? 'border-acento bg-gold font-semibold text-primary' : 'border-campo text-texto hover:border-suave hover:text-texto'}`}
               >
                 {x.nombre}
               </Link>
             )
           })}
         </nav>
-        <p className="ml-auto font-montserrat text-sm text-[color:var(--crm-texto)]" aria-live="polite">{p.textoPeriodo}</p>
+        <p className="ml-auto font-inter text-base text-texto" aria-live="polite">{p.textoPeriodo}</p>
       </div>
 
       {/* Fila 2: Área, Canal y Responsable (en Equipo, solo Área y Canal). */}
@@ -101,19 +101,19 @@ export default function ReportesFiltros(p: Props) {
       )}
 
       {p.periodo === 'personalizado' && (
-        <form onSubmit={ver} noValidate className="flex flex-wrap items-end gap-3 border-t border-[color:var(--crm-borde)] pt-3">
+        <form onSubmit={ver} noValidate className="flex flex-wrap items-end gap-3 border-t border-linea pt-3">
           <div>
-            <label htmlFor="rep-desde" className="mb-1 block font-montserrat text-xs text-[color:var(--crm-texto-sec)]">Desde</label>
+            <label htmlFor="rep-desde" className="mb-1 block font-inter text-sm text-suave">Desde</label>
             <input id="rep-desde" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} className={CLASE_CAMPO} />
           </div>
           <div>
-            <label htmlFor="rep-hasta" className="mb-1 block font-montserrat text-xs text-[color:var(--crm-texto-sec)]">Hasta</label>
+            <label htmlFor="rep-hasta" className="mb-1 block font-inter text-sm text-suave">Hasta</label>
             <input id="rep-hasta" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} className={CLASE_CAMPO} />
           </div>
-          <button type="submit" className="focus-gold h-10 rounded-full bg-gold px-5 font-montserrat text-sm font-semibold text-[color:var(--crm-sobre-dorado)] transition-colors hover:bg-gold-bright">
+          <button type="submit" className="focus-gold h-11 rounded-full bg-gold px-5 font-inter text-base font-semibold text-primary transition-colors hover:bg-gold-bright">
             Ver
           </button>
-          {error && <p role="alert" className="w-full font-montserrat text-xs text-[color:var(--crm-peligro)]">{error}</p>}
+          {error && <p role="alert" className="w-full font-inter text-sm text-peligro">{error}</p>}
         </form>
       )}
     </div>

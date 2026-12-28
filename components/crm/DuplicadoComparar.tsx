@@ -109,24 +109,24 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
         <legend className="sr-only">Elige la ficha que se conserva</legend>
         <div className="grid gap-4 md:grid-cols-2">
           {[a, b].map((f) => (
-            <div key={f.id} className={`border bg-card-bg p-5 ${conserva === f.id && !resuelto ? 'border-gold' : 'border-border'}`}>
-              <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
+            <div key={f.id} className={`border bg-panel p-5 ${conserva === f.id && !resuelto ? 'border-acento' : 'border-linea'}`}>
+              <label className="flex items-center gap-3 font-inter text-sm text-texto">
                 <input
                   type="radio" name="conserva" value={f.id} checked={conserva === f.id}
                   onChange={() => setConserva(f.id)} className="focus-gold h-4 w-4 accent-gold"
                 />
-                <span className="font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{f.nombre}</span>
-                <span className="text-text-muted">{resuelto ? (f.fusionado_en ? '(fusionada)' : '') : conserva === f.id ? '(se conserva)' : '(se fusiona)'}</span>
+                <span className="font-inter text-base font-semibold text-texto">{f.nombre}</span>
+                <span className="text-suave">{resuelto ? (f.fusionado_en ? '(fusionada)' : '') : conserva === f.id ? '(se conserva)' : '(se fusiona)'}</span>
               </label>
-              <dl className="mt-4 space-y-2 font-montserrat text-xs">
+              <dl className="mt-4 space-y-2 font-inter text-sm">
                 {FILAS.map((fila) => (
                   <div key={fila.etiqueta} className="grid grid-cols-[110px_1fr] gap-3">
-                    <dt className="text-xs uppercase tracking-wide text-text-muted">{fila.etiqueta}</dt>
-                    <dd className="min-w-0 truncate text-text-light" title={fila.valor(f, etapas)}>{fila.valor(f, etapas)}</dd>
+                    <dt className="text-sm text-suave">{fila.etiqueta}</dt>
+                    <dd className="min-w-0 truncate text-texto" title={fila.valor(f, etapas)}>{fila.valor(f, etapas)}</dd>
                   </div>
                 ))}
               </dl>
-              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-4 inline-block font-montserrat text-xs text-gold hover:underline">Ver ficha</Link>
+              <Link href={`/admin/crm/contactos/${f.id}`} className="focus-gold mt-2 inline-flex min-h-11 items-center font-inter text-base text-acento hover:underline">Ver ficha</Link>
             </div>
           ))}
         </div>
@@ -157,7 +157,7 @@ export default function DuplicadoComparar({ parId, estado, coincidencia, puedeRe
             <label htmlFor="dup-motivo" className={CLASE_ETIQUETA}>Motivo (obligatorio)</label>
             <textarea id="dup-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className={CLASE_INPUT}
               aria-invalid={errorMotivo ? true : undefined} aria-describedby={errorMotivo ? 'dup-motivo-error' : undefined} />
-            {errorMotivo && <p id="dup-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{errorMotivo}</p>}
+            {errorMotivo && <p id="dup-motivo-error" className="mt-1 font-inter text-sm text-peligro">{errorMotivo}</p>}
           </div>
         </PanelAccion>
       )}

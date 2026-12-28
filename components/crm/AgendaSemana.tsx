@@ -43,21 +43,21 @@ export default function AgendaSemana({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           {!hayCitas && (
-            <p className="border border-border bg-card-bg px-4 py-6 text-center font-montserrat text-xs text-text-muted">No hay citas esta semana.</p>
+            <p className="rounded-[10px] border border-linea bg-panel px-4 py-6 text-center font-inter text-sm text-suave">No hay citas esta semana.</p>
           )}
           {visibles.map((d) => (
-            <section key={d.fecha} id={`dia-${d.fecha}`} aria-labelledby={`dia-t-${d.fecha}`} className="scroll-mt-24 border border-border bg-card-bg">
-              <h2 id={`dia-t-${d.fecha}`} className={`border-b border-border px-4 py-2.5 ${TITULO_SECCION}`}>
+            <section key={d.fecha} id={`dia-${d.fecha}`} aria-labelledby={`dia-t-${d.fecha}`} className="scroll-mt-24 rounded-[10px] border border-linea bg-panel">
+              <h2 id={`dia-t-${d.fecha}`} className={`border-b border-linea px-4 py-2.5 ${TITULO_SECCION}`}>
                 {d.titulo}
               </h2>
               {(d.feriado || d.bloqueos.length > 0) && (
-                <div className="space-y-1 border-b border-border px-4 py-2 font-montserrat text-xs text-text-muted">
+                <div className="space-y-1 border-b border-linea px-4 py-2 font-inter text-sm text-suave">
                   {d.feriado && <p>Feriado</p>}
                   {d.bloqueos.map((b) => <p key={b}>Ausencia: {b}</p>)}
                 </div>
               )}
               {d.citas.length > 0 && (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-linea">
                   {d.citas.map((c) => (
                     <FilaCita key={c.id} cita={c} activa={c.id === sel} mostrarAbogado={mostrarAbogado}
                       onSel={() => setSel(c.id === sel ? null : c.id)} />
@@ -68,15 +68,15 @@ export default function AgendaSemana({
           ))}
         </div>
 
-        <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 border border-border bg-card-bg p-4 xl:sticky xl:top-6">
+        <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 rounded-[10px] border border-linea bg-panel p-4 xl:sticky xl:top-6">
           {seleccionada ? (
-            <div aria-live="polite" className="space-y-1 font-montserrat text-xs">
+            <div aria-live="polite" className="space-y-1 font-inter text-sm">
               <p className={TITULO_SECCION}>Cita seleccionada</p>
-              <p className="pt-1 text-sm text-text-light">{tituloDia(seleccionada.fecha)}</p>
-              <p className="whitespace-nowrap text-gold">{rangoHora(seleccionada)}</p>
-              <p className="break-words text-text-light">
+              <p className="pt-1 text-base text-texto">{tituloDia(seleccionada.fecha)}</p>
+              <p className="whitespace-nowrap text-acento">{rangoHora(seleccionada)}</p>
+              <p className="break-words text-texto">
                 {seleccionada.nombre}
-                {(mostrarAbogado || !seleccionada.abogado) && <span className="text-text-muted">, {seleccionada.abogado ?? 'Sin abogado'}</span>}
+                {(mostrarAbogado || !seleccionada.abogado) && <span className="text-suave">, {seleccionada.abogado ?? 'Sin abogado'}</span>}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
                 <span className="flex flex-wrap items-center gap-x-3">
@@ -84,17 +84,17 @@ export default function AgendaSemana({
                   <EtiquetaPorMarcar cita={seleccionada} />
                 </span>
                 {seleccionada.solicitud_id && seleccionada.codigo && !seleccionada.caso_visible && (
-                  <span className="whitespace-nowrap text-text-muted">Caso {seleccionada.codigo}</span>
+                  <span className="whitespace-nowrap text-suave">Caso {seleccionada.codigo}</span>
                 )}
                 {seleccionada.solicitud_id && seleccionada.codigo && seleccionada.caso_visible && (
-                  <Link href={`/admin/crm/solicitudes/${seleccionada.solicitud_id}?tab=citas`} className="focus-gold whitespace-nowrap text-gold underline underline-offset-2">
+                  <Link href={`/admin/crm/solicitudes/${seleccionada.solicitud_id}?tab=citas`} className="focus-gold whitespace-nowrap text-acento underline underline-offset-2">
                     Ver caso {seleccionada.codigo}
                   </Link>
                 )}
               </div>
             </div>
           ) : (
-            <p aria-live="polite" className="font-montserrat text-xs text-text-muted">Selecciona una cita de la lista para ver sus acciones.</p>
+            <p aria-live="polite" className="font-inter text-sm text-suave">Selecciona una cita de la lista para ver sus acciones.</p>
           )}
           <CitaAcciones layout="panel" cita={seleccionada} onCambio={() => setSel(null)} />
         </aside>

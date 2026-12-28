@@ -50,8 +50,8 @@ function rangoAusencia(desde: string, hasta: string): string {
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{etiqueta}</dt>
-      <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
+      <dt className="font-inter text-sm text-suave">{etiqueta}</dt>
+      <dd className="mt-1 break-words font-inter text-base text-texto">{children}</dd>
     </div>
   )
 }
@@ -113,15 +113,15 @@ export default async function FichaPersonalPage({ params, searchParams }: {
         {ficha.es_abogado && (
           <section aria-labelledby="areas">
             <h2 id="areas" className={TITULO}>Áreas de referencia</h2>
-            <p className="mt-1 font-montserrat text-xs text-text-muted">Sirven para ordenar las sugerencias de asignación; no dan acceso a ningún caso.</p>
+            <p className="mt-1 font-inter text-sm text-suave">Sirven para ordenar las sugerencias de asignación; no dan acceso a ningún caso.</p>
             {areas.length === 0 ? (
-              <p className="mt-3 font-montserrat text-xs text-text-muted">Sin áreas vinculadas.</p>
+              <p className="mt-3 font-inter text-sm text-suave">Sin áreas vinculadas.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+              <ul className="mt-3 divide-y divide-linea rounded-[10px] border border-linea bg-panel">
                 {areas.map((a) => (
-                  <li key={a.area_id} className="break-words px-5 py-3 font-montserrat text-xs text-text-light">
+                  <li key={a.area_id} className="break-words px-5 py-3 font-inter text-sm text-texto">
                     {nombreArea(a.area_id)}
-                    <span className="text-text-muted">, {(REFERENCIA[a.rol_referencia] ?? a.rol_referencia).toLowerCase()}{a.competencia_acreditada ? ', competencia acreditada' : ''}</span>
+                    <span className="text-suave">, {(REFERENCIA[a.rol_referencia] ?? a.rol_referencia).toLowerCase()}{a.competencia_acreditada ? ', competencia acreditada' : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -210,7 +210,7 @@ export default async function FichaPersonalPage({ params, searchParams }: {
             <Dato etiqueta="Cuenta de acceso">{ficha.user_id ? 'Enlazada' : 'Sin cuenta (la invitación por correo se habilitará más adelante)'}</Dato>
           </dl>
           {propia ? (
-            <p className="font-montserrat text-xs text-text-muted">No puedes cambiar el rol ni desactivar tu propia cuenta.</p>
+            <p className="font-inter text-sm text-suave">No puedes cambiar el rol ni desactivar tu propia cuenta.</p>
           ) : (
             <AccesoPanel
               id={id}
@@ -225,17 +225,17 @@ export default async function FichaPersonalPage({ params, searchParams }: {
         <section aria-labelledby="historial-cuenta">
           <h2 id="historial-cuenta" className={TITULO}>Historial de la cuenta</h2>
           {historial.length === 0 ? (
-            <p className="mt-3 font-montserrat text-xs text-text-muted">Sin altas, cambios de rol ni desactivaciones registrados.</p>
+            <p className="mt-3 font-inter text-sm text-suave">Sin altas, cambios de rol ni desactivaciones registrados.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+            <ul className="mt-3 divide-y divide-linea rounded-[10px] border border-linea bg-panel">
               {historial.map((h) => (
-                <li key={h.id} className="space-y-0.5 px-5 py-3 font-montserrat text-xs">
-                  <p className="text-text-light">
+                <li key={h.id} className="space-y-0.5 px-5 py-3 font-inter text-sm">
+                  <p className="text-texto">
                     <span className="font-semibold">{h.etiqueta}</span>
                     {h.detalle && <span>: {h.detalle}</span>}
                   </p>
-                  {h.motivo && <p className="break-words text-text-light/80">Motivo: {h.motivo}</p>}
-                  <p className="text-text-muted">{formatoFechaHora(h.created_at)}{h.autor ? `, por ${h.autor}` : ''}</p>
+                  {h.motivo && <p className="break-words text-texto">Motivo: {h.motivo}</p>}
+                  <p className="text-suave">{formatoFechaHora(h.created_at)}{h.autor ? `, por ${h.autor}` : ''}</p>
                 </li>
               ))}
             </ul>
@@ -252,18 +252,18 @@ export default async function FichaPersonalPage({ params, searchParams }: {
       <CabeceraPagina
         volver={puede(personal.rol, 'personal.ver') ? { href: '/admin/crm/personal', etiqueta: 'Personal' } : undefined}
         titulo={nombre}
-        subtitulo={veFicha ? <p className="text-xs text-text-muted">{etiquetaRol}{!ficha.activo && ', inactivo'}</p> : undefined}
+        subtitulo={veFicha ? <p className="text-sm text-suave">{etiquetaRol}{!ficha.activo && ', inactivo'}</p> : undefined}
       />
 
       {pestanas.length > 1 && (
-        <nav aria-label="Secciones de la ficha" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
+        <nav aria-label="Secciones de la ficha" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-linea">
           {pestanas.map((clave) => (
             <Link
               key={clave}
               href={`/admin/crm/personal/${id}?tab=${clave}`}
               aria-current={pestana === clave ? 'page' : undefined}
-              className={`focus-gold -mb-px border-b-2 pb-3 font-montserrat text-sm font-medium transition-colors ${
-                pestana === clave ? 'border-gold text-gold' : 'border-transparent text-text-muted hover:text-gold/80'
+              className={`focus-gold -mb-px inline-flex min-h-11 items-center border-b-2 font-inter text-base font-medium transition-colors ${
+                pestana === clave ? 'border-acento text-acento' : 'border-transparent text-suave hover:text-acento'
               }`}
             >
               {ETIQUETA_PESTANA[clave]}

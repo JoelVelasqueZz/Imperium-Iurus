@@ -87,7 +87,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
     }
   }
 
-  const campoError = (c: string) => (campos[c] ? <p id={`est-${c}-error`} className="mt-1 font-montserrat text-xs text-red-400">{campos[c]}</p> : null)
+  const campoError = (c: string) => (campos[c] ? <p id={`est-${c}-error`} className="mt-1 font-inter text-sm text-peligro">{campos[c]}</p> : null)
 
   return (
     <PanelAccion
@@ -106,7 +106,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
     >
       {opciones === null && <Esqueleto variante="bloque" cuantos={1} etiqueta="Cargando estados disponibles" />}
       {opciones && opciones.length === 0 && !error && (
-        <p className="font-montserrat text-xs text-text-muted">No hay cambios de estado disponibles para ti desde el estado actual.</p>
+        <p className="font-inter text-sm text-suave">No hay cambios de estado disponibles para ti desde el estado actual.</p>
       )}
       {opciones && opciones.length > 0 && (
         <>
@@ -145,7 +145,7 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
       )}
       {conflictoCitas && hacia === 'descartada' && (
         <>
-          <p className="font-montserrat text-xs text-gold">El caso tiene conflicto de interés y citas activas. Indica quién las cancela y por qué: se cancelarán y el caso se descartará.</p>
+          <p className="font-inter text-sm text-acento">El caso tiene conflicto de interés y citas activas. Indica quién las cancela y por qué: se cancelarán y el caso se descartará.</p>
           <div>
             <label htmlFor="est-origen" className={CLASE_ETIQUETA}>Quién cancela las citas</label>
             <select id="est-origen" value={origen} onChange={(e) => setOrigen(e.target.value)} className={CLASE_INPUT}>
@@ -164,8 +164,8 @@ export default function CambiarEstadoPanel({ solicitudId, estados, onHecho, onCa
         </>
       )}
       {conCitas && !conflictoCitas && (
-        <p className="font-montserrat text-xs text-text-muted">
-          <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=citas`} className="focus-gold text-gold underline underline-offset-2">Ver las citas del caso para cancelarlas</Link>
+        <p className="font-inter text-sm text-suave">
+          <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=citas`} className="focus-gold text-acento underline underline-offset-2">Ver las citas del caso para cancelarlas</Link>
         </p>
       )}
     </PanelAccion>

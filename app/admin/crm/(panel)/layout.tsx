@@ -12,10 +12,10 @@ export const dynamic = 'force-dynamic'
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-primary px-6">
-      <div className="max-w-md border border-border bg-card-bg p-8 text-center">
-        <h1 className="font-cinzel text-lg text-gold">{titulo}</h1>
-        <p className="mt-3 font-montserrat text-xs leading-relaxed text-text-muted">{texto}</p>
+    <div className="flex min-h-screen items-center justify-center bg-fondo px-6">
+      <div className="max-w-md rounded-[10px] border border-linea bg-panel p-8 text-center">
+        <h1 className="font-trajan text-lg text-acento">{titulo}</h1>
+        <p className="mt-3 font-inter text-sm leading-relaxed text-suave">{texto}</p>
         <div className="mt-6 flex justify-center"><BotonSalir /></div>
       </div>
     </div>

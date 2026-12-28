@@ -54,11 +54,11 @@ export default function ValidacionLista() {
   }
 
   const columnas: Columna<FilaSolicitud>[] = [
-    { clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true, render: (f) => f.codigo },
+    { clave: 'codigo', titulo: 'Código', ancho: '108px', noCortar: true, render: (f) => f.codigo },
     { clave: 'contacto', titulo: 'Contacto', ancho: 'auto', render: (f) => f.contacto ?? '—', texto: (f) => f.contacto ?? '' },
     { clave: 'urgencia', titulo: 'Urgencia', ancho: '14%', render: (f) => <IndicadorUrgencia urgencia={f.urgencia} /> },
     { clave: 'canal', titulo: 'Canal', ancho: '16%', render: (f) => etiquetaDe(ETIQUETA_CANAL_ORIGEN, f.canal_origen) || '—' },
-    { clave: 'recibida', titulo: 'Recibida', ancho: '176px', noCortar: true, render: (f) => formatoFechaHora(f.fecha_recepcion) },
+    { clave: 'recibida', titulo: 'Recibida', ancho: '200px', noCortar: true, render: (f) => formatoFechaHora(f.fecha_recepcion) },
   ]
 
   return (
@@ -102,7 +102,7 @@ export default function ValidacionLista() {
               <label htmlFor="val-motivo" className={CLASE_ETIQUETA}>Motivo{descartando ? ' (obligatorio)' : ' (opcional)'}</label>
               <textarea id="val-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className={CLASE_INPUT}
                 aria-invalid={errorMotivo ? true : undefined} aria-describedby={errorMotivo ? 'val-motivo-error' : undefined} />
-              {errorMotivo && <p id="val-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{errorMotivo}</p>}
+              {errorMotivo && <p id="val-motivo-error" className="mt-1 font-inter text-sm text-peligro">{errorMotivo}</p>}
             </div>
           </PanelAccion>
         )

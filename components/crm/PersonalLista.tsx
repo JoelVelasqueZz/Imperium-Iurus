@@ -87,7 +87,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (
         <span className="block min-w-0">
           <span className="block break-words">{f.nombres} {f.apellidos}</span>
-          {f.correo && <span className="block break-words text-xs text-text-muted">{f.correo}</span>}
+          {f.correo && <span className="block break-words text-sm text-suave">{f.correo}</span>}
         </span>
       ),
       texto: (f) => `${f.nombres} ${f.apellidos}${f.correo ? `, ${f.correo}` : ''}`,
@@ -95,7 +95,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
     { clave: 'rol', titulo: 'Rol', ancho: '14%', render: (f) => etiquetaRol(f.rol) },
     ...(gestionaCuentas ? [{
       clave: 'estado', titulo: 'Estado', ancho: '12%',
-      render: (f: FilaPersonal) => <span className={f.activo && !f.sin_cuenta ? '' : 'text-text-muted'}>{estadoCuenta(f)}</span>,
+      render: (f: FilaPersonal) => <span className={f.activo && !f.sin_cuenta ? '' : 'text-suave'}>{estadoCuenta(f)}</span>,
       texto: (f: FilaPersonal) => estadoCuenta(f),
     }] : []),
     {
@@ -103,7 +103,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
       render: (f) => (f.es_abogado ? (
         <span className="block">
           <span className="block">{f.matricula ?? 'Sin matrícula'}</span>
-          <span className="block text-xs text-text-muted">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
+          <span className="block text-sm text-suave">{f.habilitacion_verificada ? 'Habilitación verificada' : 'Habilitación sin verificar'}</span>
         </span>
       ) : ''),
       texto: (f) => (f.es_abogado ? `${f.matricula ?? 'Sin matrícula'}, ${f.habilitacion_verificada ? 'habilitación verificada' : 'habilitación sin verificar'}` : ''),
@@ -221,7 +221,7 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
               : 'La persona recupera el acceso al CRM con su rol actual.'}
           >
             <div>
-              <label htmlFor="crm-motivo" className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">
+              <label htmlFor="crm-motivo" className="mb-1 block font-inter text-sm text-suave">
                 Motivo{desactivando ? ' (obligatorio)' : ' (opcional)'}
               </label>
               <textarea
@@ -232,9 +232,9 @@ export default function PersonalLista({ roles, miId, gestionaCuentas, puedeEdita
                 maxLength={500}
                 aria-invalid={errorMotivo ? true : undefined}
                 aria-describedby={errorMotivo ? 'crm-motivo-error' : undefined}
-                className="focus-gold w-full border border-border bg-primary px-3 py-2 font-montserrat text-xs text-text-light focus:border-gold"
+                className="focus-gold w-full rounded-[10px] border border-linea bg-fondo px-3 py-2 font-inter text-sm text-texto focus:border-acento"
               />
-              {errorMotivo && <p id="crm-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{errorMotivo}</p>}
+              {errorMotivo && <p id="crm-motivo-error" className="mt-1 font-inter text-sm text-peligro">{errorMotivo}</p>}
             </div>
           </PanelAccion>
         )

@@ -129,22 +129,22 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
         {datos?.sin_referencias && <Franja tipo="info">El área no tiene personal vinculado (o el catálogo no está disponible): se muestran todos los abogados habilitados.</Franja>}
         {!datos && !errorCarga && <Esqueleto variante="bloque" etiqueta="Cargando sugerencias" />}
         {datos && datos.items.length === 0 && (
-          <p className="font-montserrat text-xs text-text-muted">No hay abogados habilitados disponibles. Verifica la habilitación en «Personal» o elige a otra persona.</p>
+          <p className="font-inter text-sm text-suave">No hay abogados habilitados disponibles. Verifica la habilitación en «Personal» o elige a otra persona.</p>
         )}
         {datos && datos.items.length > 0 && (
-          <ul className="divide-y divide-border border border-border bg-card-bg">
+          <ul className="divide-y divide-linea rounded-[10px] border border-linea bg-panel">
             {datos.items.map((s) => (
               <li key={s.personal_id}>
-                <label className="flex cursor-pointer items-start gap-3 px-4 py-3 font-montserrat text-xs focus-within:bg-gold/5">
+                <label className="flex cursor-pointer items-start gap-3 px-4 py-3 font-inter text-sm focus-within:bg-acento/5">
                   <input type="radio" name="persona" value={s.personal_id} checked={personalId === s.personal_id}
                     onChange={() => setPersonalId(s.personal_id)} className="focus-gold mt-0.5" />
                   <span className="min-w-0">
-                    <span className="block text-sm text-text-light">{s.nombre}</span>
-                    <span className="block text-text-muted">
+                    <span className="block text-base text-texto">{s.nombre}</span>
+                    <span className="block text-suave">
                       {GRUPO[s.grupo]}, carga {s.carga}{s.capacidad !== null ? ` de ${s.capacidad}` : ' (sin límite)'}
                       {s.misma_ciudad && ', misma ciudad que el contacto'}
                     </span>
-                    {s.en_limite && <span className="block text-gold">En su límite de capacidad: aprobarla exigirá la autorización de Dirección con motivo.</span>}
+                    {s.en_limite && <span className="block text-acento">En su límite de capacidad: aprobarla exigirá la autorización de Dirección con motivo.</span>}
                   </span>
                 </label>
               </li>
@@ -154,7 +154,7 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
       </fieldset>
 
       <div>
-        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-montserrat text-xs text-gold underline underline-offset-2">
+        <button type="button" onClick={() => setVerOtras((v) => !v)} className="focus-gold font-inter text-sm text-acento underline underline-offset-2 -my-3 inline-block py-3">
           {verOtras ? 'Ocultar otras personas' : 'Elegir a otra persona (apoyo, perito…)'}
         </button>
         {verOtras && (
@@ -174,12 +174,12 @@ export default function ProponerEquipoForm({ solicitudId, codigo, admiteEquipo, 
           <select id="rol" value={rol} onChange={(e) => setRol(e.target.value)} className={CLASE_INPUT} aria-invalid={campos.rol ? true : undefined}>
             {ROLES_EQUIPO.map((r) => <option key={r.valor} value={r.valor}>{r.etiqueta}</option>)}
           </select>
-          {campos.rol && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.rol}</p>}
+          {campos.rol && <p className="mt-1 font-inter text-sm text-peligro">{campos.rol}</p>}
         </div>
         <div>
           <label htmlFor="funciones" className={CLASE_ETIQUETA}>Funciones (opcional)</label>
           <input id="funciones" value={funciones} maxLength={500} onChange={(e) => setFunciones(e.target.value)} className={CLASE_INPUT} />
-          {campos.funciones && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.funciones}</p>}
+          {campos.funciones && <p className="mt-1 font-inter text-sm text-peligro">{campos.funciones}</p>}
         </div>
       </div>
 

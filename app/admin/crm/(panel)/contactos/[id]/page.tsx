@@ -23,8 +23,8 @@ const RELLENO_FASE = { por_atender: 'contorno', en_tramite: 'dorado', activo: 'c
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="font-montserrat text-xs uppercase tracking-wide text-text-muted">{etiqueta}</dt>
-      <dd className="mt-1 break-words font-montserrat text-sm text-text-light">{children}</dd>
+      <dt className="font-inter text-sm text-suave">{etiqueta}</dt>
+      <dd className="mt-1 break-words font-inter text-base text-texto">{children}</dd>
     </div>
   )
 }
@@ -53,7 +53,7 @@ export default async function ContactoPage({
     ['Identificación', c.identificacion && (
       <>
         {etiquetaDe(ETIQUETA_IDENTIFICACION, c.tipo_identificacion)} {c.identificacion}
-        {c.no_validado && <span className="ml-2 text-xs text-text-muted">(no validado)</span>}
+        {c.no_validado && <span className="ml-2 text-sm text-suave">(no validado)</span>}
       </>
     )],
     ['Ciudad', c.ciudad],
@@ -73,16 +73,16 @@ export default async function ContactoPage({
         titulo={c.nombre}
         subtitulo={
           <>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-suave">
               <span>{c.tipo === 'empresa' ? 'Empresa' : 'Persona'}</span>
               <Indicador forma="punto" relleno="dorado" texto={ETIQUETA_ETAPA[c.etapa_relacion] ?? c.etapa_relacion} />
-              {c.reserva_reforzada && <span className="text-gold">Reserva reforzada</span>}
+              {c.reserva_reforzada && <span className="text-acento">Reserva reforzada</span>}
               {c.fusionado_en && <span>Ficha fusionada</span>}
             </p>
             {c.completar_apellidos && permisos.editar && (
-              <p className="mt-3 text-xs text-text-muted">
+              <p className="mt-3 text-sm text-suave">
                 Falta separar los apellidos.{' '}
-                <Link href={`/admin/crm/contactos/${c.id}/editar`} className="focus-gold text-gold underline-offset-2 hover:underline">Completar apellidos</Link>
+                <Link href={`/admin/crm/contactos/${c.id}/editar`} className="focus-gold text-acento underline-offset-2 hover:underline -my-3 inline-block py-3">Completar apellidos</Link>
               </p>
             )}
           </>
@@ -117,14 +117,14 @@ export default async function ContactoPage({
       <section aria-labelledby="ct-solicitudes">
         <h2 id="ct-solicitudes" className={TITULO_SECCION}>Solicitudes</h2>
         {solicitudes.length === 0 ? (
-          <p className="mt-3 font-montserrat text-xs leading-relaxed text-text-muted">Este contacto no tiene solicitudes visibles para ti.</p>
+          <p className="mt-3 font-inter text-sm leading-relaxed text-suave">Este contacto no tiene solicitudes visibles para ti.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+          <ul className="mt-3 divide-y divide-linea rounded-[10px] border border-linea bg-panel">
             {solicitudes.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 px-5 py-3 font-montserrat text-xs">
-                <Link href={`/admin/crm/solicitudes/${s.id}`} className="focus-gold text-text-light hover:text-gold">{s.codigo}</Link>
+              <li key={s.id} className="flex items-center justify-between gap-4 px-5 py-3 font-inter text-sm">
+                <Link href={`/admin/crm/solicitudes/${s.id}`} className="focus-gold text-texto hover:text-acento -my-3 inline-block py-3">{s.codigo}</Link>
                 <Indicador forma="punto" relleno={RELLENO_FASE[FASE_ESTADO[s.estado as Estado] ?? 'terminado']} texto={ETIQUETA_ESTADO[s.estado as Estado] ?? s.estado} />
-                <span className="text-text-muted">{formatoFecha(s.created_at)}</span>
+                <span className="text-suave">{formatoFecha(s.created_at)}</span>
               </li>
             ))}
           </ul>
@@ -134,11 +134,11 @@ export default async function ContactoPage({
       {duplicados.length > 0 && (
         <section aria-labelledby="ct-duplicados">
           <h2 id="ct-duplicados" className={TITULO_SECCION}>Posibles duplicados pendientes</h2>
-          <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+          <ul className="mt-3 divide-y divide-linea rounded-[10px] border border-linea bg-panel">
             {duplicados.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-4 px-5 py-3 font-montserrat text-xs">
-                <span className="text-text-muted">{d.coincidencia === 'correo' ? 'Mismo correo' : d.coincidencia === 'telefono' ? 'Mismo teléfono' : 'Mismo nombre'}</span>
-                <Link href={`/admin/crm/duplicados/${d.id}`} className="focus-gold text-gold underline-offset-2 hover:underline">Comparar</Link>
+              <li key={d.id} className="flex items-center justify-between gap-4 px-5 py-3 font-inter text-sm">
+                <span className="text-suave">{d.coincidencia === 'correo' ? 'Mismo correo' : d.coincidencia === 'telefono' ? 'Mismo teléfono' : 'Mismo nombre'}</span>
+                <Link href={`/admin/crm/duplicados/${d.id}`} className="focus-gold text-acento underline-offset-2 hover:underline -my-3 inline-block py-3">Comparar</Link>
               </li>
             ))}
           </ul>

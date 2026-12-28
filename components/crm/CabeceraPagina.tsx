@@ -1,11 +1,12 @@
 import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 import InfoAyuda from '@/components/crm/InfoAyuda'
 
-const CLASE_VOLVER = 'focus-gold inline-block font-montserrat text-xs text-text-muted hover:text-gold'
+const CLASE_VOLVER = 'focus-gold inline-flex min-h-11 items-center gap-1 font-inter text-base text-suave hover:text-acento'
 
 /** Enlace de volver a la sección de origen. Lo usa la cabecera; suelto solo cuando la página aún no tiene título. */
 export function EnlaceVolver({ href, etiqueta }: { href: string; etiqueta: string }) {
-  return <Link href={href} className={CLASE_VOLVER}>← {etiqueta}</Link>
+  return <Link href={href} className={CLASE_VOLVER}><ChevronLeft size={18} aria-hidden="true" />{etiqueta}</Link>
 }
 
 type Props = {
@@ -31,13 +32,13 @@ export default function CabeceraPagina({ volver, titulo, subtitulo, ayuda, accio
       <div className="flex min-w-0 items-center gap-4">
         {adorno}
         <div className="min-w-0">
-          {volver && <div className={enLinea ? 'mb-0.5' : 'mb-2'}><EnlaceVolver href={volver.href} etiqueta={volver.etiqueta} /></div>}
+          {volver && <div className={enLinea ? '-mt-2' : '-mt-2 mb-1'}><EnlaceVolver href={volver.href} etiqueta={volver.etiqueta} /></div>}
           <div className={enLinea ? 'flex flex-wrap items-baseline gap-x-4 gap-y-1' : undefined}>
           <div className="flex items-center gap-3">
-            <h1 className="min-w-0 break-words font-cinzel text-[28px] font-bold leading-tight text-gold">{titulo}</h1>
+            <h1 className="min-w-0 break-words font-trajan text-2xl font-bold leading-tight text-acento lg:text-3xl">{titulo}</h1>
             {ayuda && <InfoAyuda id="ayuda-pagina" texto={ayuda} />}
           </div>
-          {subtitulo && <div className={`${enLinea ? 'min-w-0' : 'mt-2'} break-words font-montserrat text-sm text-text-light/90`}>{subtitulo}</div>}
+          {subtitulo && <div className={`${enLinea ? 'min-w-0' : 'mt-2'} break-words font-inter text-base text-texto`}>{subtitulo}</div>}
           </div>
         </div>
       </div>

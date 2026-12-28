@@ -22,10 +22,10 @@ const FILAS_VISIBLES = 5
 const ALTO_FILA = 72
 
 const TONO: Record<TareaFila['tono'], string> = {
-  vencida: 'font-semibold text-[color:var(--crm-peligro)]',
-  hoy: 'font-semibold text-[color:var(--crm-dorado)]',
-  futura: 'text-[color:var(--crm-texto-2)]',
-  sin_fecha: 'text-[color:var(--crm-texto-sec)]',
+  vencida: 'font-semibold text-peligro',
+  hoy: 'font-semibold text-acento',
+  futura: 'text-texto',
+  sin_fecha: 'text-suave',
 }
 
 const TEXTO_ACCESO: Record<string, string> = { reservado: 'Caso reservado', no_disponible: 'Caso no disponible' }
@@ -63,17 +63,17 @@ export default function TableroTareas({ filas, totales, hrefs }: Props) {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!sinTareas && (
-        <div role="group" aria-label="Filtrar tareas" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-[10px] border border-[color:var(--crm-borde)] p-[3px]">
+        <div role="group" aria-label="Filtrar tareas" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-[10px] border border-linea p-[3px]">
           {pestanas.map((p) => (
             <button
               key={p.clave}
               type="button"
               aria-pressed={pestana === p.clave}
               onClick={() => { setPestana(p.clave); setCompletando(null) }}
-              className={`focus-gold min-h-[32px] rounded-lg px-3 font-montserrat text-[13px] transition-colors ${
+              className={`focus-gold min-h-11 rounded-lg px-3 font-inter text-sm transition-colors ${
                 pestana === p.clave
-                  ? 'bg-[var(--crm-activo)] font-semibold text-[color:var(--crm-texto)]'
-                  : 'text-[color:var(--crm-texto-2)] hover:text-[color:var(--crm-texto)]'
+                  ? 'bg-texto/10 font-semibold text-texto'
+                  : 'text-texto hover:text-texto'
               }`}
             >
               {p.texto}
@@ -87,38 +87,38 @@ export default function TableroTareas({ filas, totales, hrefs }: Props) {
         <div className="md:h-full">
           {visibles.length === 0 && n === 0 ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center px-4 text-center md:h-full">
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-[color:var(--crm-exito)]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-acento" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="9.5" />
                 <path d="M7.8 12.4l2.9 2.9 5.5-5.8" />
               </svg>
-              <p className="mt-3 font-montserrat text-[15px] font-semibold text-[color:var(--crm-texto)]">{vacio.titulo}</p>
-              <p className="mt-1 font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">{vacio.texto}</p>
+              <p className="mt-3 font-inter text-base font-semibold text-texto">{vacio.titulo}</p>
+              <p className="mt-1 font-inter text-sm text-suave">{vacio.texto}</p>
             </div>
           ) : visibles.length === 0 ? (
-            <p className="py-4 font-montserrat text-sm text-[color:var(--crm-texto-sec)]">No hay tareas en esta vista.</p>
+            <p className="py-4 font-inter text-base text-suave">No hay tareas en esta vista.</p>
           ) : (
-            <ul className="divide-y divide-[color:var(--crm-borde)]">
+            <ul className="divide-y divide-linea">
               {visibles.map((t) => {
                 const abierta = completando === t.id
                 return (
                   <li key={t.id} className={abierta ? 'py-3' : 'flex min-h-[72px] items-center md:h-[72px]'}>
                     <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_176px_96px]">
                       <div className="min-w-0">
-                        <p title={t.descripcion} className="line-clamp-2 break-words font-montserrat text-sm font-semibold leading-[1.35] text-[color:var(--crm-texto)]">{t.descripcion}</p>
-                        <p className="mt-0.5 flex items-center gap-2 overflow-hidden whitespace-nowrap font-montserrat text-xs text-[color:var(--crm-texto-sec)]">
+                        <p title={t.descripcion} className="line-clamp-2 break-words font-inter text-base font-semibold leading-[1.35] text-texto">{t.descripcion}</p>
+                        <p className="mt-0.5 flex items-center gap-2 overflow-hidden whitespace-nowrap font-inter text-sm text-suave">
                           {t.acceso === 'enlace' && t.codigo && t.solicitud_id
-                            ? <Link href={`/admin/crm/solicitudes/${t.solicitud_id}?tab=cronologia`} className="focus-gold shrink-0 font-semibold text-[color:var(--crm-dorado)] hover:underline">{t.codigo}</Link>
+                            ? <Link href={`/admin/crm/solicitudes/${t.solicitud_id}?tab=cronologia`} className="focus-gold shrink-0 font-semibold text-acento hover:underline -my-3 inline-block py-3">{t.codigo}</Link>
                             : TEXTO_ACCESO[t.acceso] ? <span className="shrink-0">{TEXTO_ACCESO[t.acceso]}</span> : null}
                           {/* Tarea de otra persona: se dice de quién es. En las propias no se muestra nada. */}
                           {!t.es_mia && t.responsable && <span className="min-w-0 truncate" title={`A cargo de ${t.responsable}`}>a cargo de {t.responsable}</span>}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className={`font-montserrat text-[13px] ${TONO[t.tono]}`}>{t.estadoTexto}</p>
-                        {t.fechaTexto && <p className="mt-0.5 font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{t.fechaTexto}</p>}
+                        <p className={`font-inter text-sm ${TONO[t.tono]}`}>{t.estadoTexto}</p>
+                        {t.fechaTexto && <p className="mt-0.5 font-inter text-sm text-suave">{t.fechaTexto}</p>}
                         {/* La etiqueta describe el plazo, no el caso: va con la fecha. */}
                         {t.es_plazo_juridico && (
-                          <span className="mt-1 inline-block whitespace-nowrap rounded-md border border-[color:var(--crm-borde-fuerte)] px-1.5 py-px text-xs leading-4 text-[color:var(--crm-texto-2)]">
+                          <span className="mt-1 inline-block whitespace-nowrap rounded-md border border-campo px-1.5 py-px text-sm leading-4 text-texto">
                             {t.plazo_verificado ? 'Plazo jurídico verificado' : 'Plazo jurídico'}
                           </span>
                         )}
@@ -131,7 +131,7 @@ export default function TableroTareas({ filas, totales, hrefs }: Props) {
                             aria-expanded={abierta}
                             aria-label={`Completar: ${t.descripcion}`}
                             onClick={() => setCompletando(abierta ? null : t.id)}
-                            className="focus-gold inline-flex h-8 items-center rounded-lg border border-[color:var(--crm-borde-fuerte)] px-3 font-montserrat text-[13px] font-semibold text-[color:var(--crm-texto-2)] transition-colors hover:border-[color:var(--crm-dorado)] hover:text-[color:var(--crm-texto)]"
+                            className="focus-gold inline-flex h-11 items-center rounded-md border border-campo px-3 font-inter text-sm font-semibold text-texto transition-colors hover:border-acento hover:text-texto"
                           >
                             Completar
                           </button>
@@ -154,15 +154,15 @@ export default function TableroTareas({ filas, totales, hrefs }: Props) {
             </ul>
           )}
           {visibles.length > 0 && visibles.length < FILAS_VISIBLES && (
-            <p className="border-t border-[color:var(--crm-borde)] py-3 font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">No hay más tareas en esta vista.</p>
+            <p className="border-t border-linea py-3 font-inter text-sm text-suave">No hay más tareas en esta vista.</p>
           )}
         </div>
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[color:var(--crm-borde)] pt-2.5">
-        <p className="font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">Mostrando {visibles.length} de {n}</p>
-        <Link href={hrefs[pestana]} className="focus-gold font-montserrat text-[13px] font-semibold text-gold hover:underline">
-          {n > FILAS_VISIBLES ? `Ver las ${n} tareas →` : 'Ir a Tareas →'}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-linea pt-2.5">
+        <p className="font-inter text-sm text-suave">Mostrando {visibles.length} de {n}</p>
+        <Link href={hrefs[pestana]} className="focus-gold font-inter text-sm font-semibold text-acento hover:underline -my-3 inline-block py-3">
+          {n > FILAS_VISIBLES ? `Ver las ${n} tareas` : 'Ir a Tareas'}
         </Link>
       </div>
     </div>

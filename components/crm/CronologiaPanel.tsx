@@ -280,14 +280,14 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
                 type="button"
                 aria-pressed={activo}
                 onClick={() => { if (g !== grupo) { setItems([]); setCursor(null); setAccion(null); setGrupo(g) } }}
-                className={`focus-gold inline-flex h-[34px] items-center gap-2 rounded-full border px-3 font-montserrat text-[13px] font-semibold transition-colors ${
+                className={`focus-gold inline-flex h-11 items-center gap-2 rounded-full border px-3 font-inter text-sm font-semibold transition-colors ${
                   activo
-                    ? 'border-[color:var(--crm-texto)] bg-[var(--crm-texto)] text-[color:var(--crm-sobre-dorado)]'
-                    : 'border-[color:var(--crm-borde-fuerte)] text-[color:var(--crm-texto-2)] hover:border-[color:var(--crm-dorado)]'
+                    ? 'border-texto bg-texto text-primary'
+                    : 'border-campo text-texto hover:border-acento'
                 }`}
               >
                 {etiqueta}
-                {n !== null && <span className={`text-xs ${activo ? 'text-[color:var(--crm-gris-azul)]' : 'text-[color:var(--crm-texto-sec)]'}`}>{n}</span>}
+                {n !== null && <span className={`text-sm ${activo ? 'text-campo' : 'text-suave'}`}>{n}</span>}
               </button>
             )
           })}
@@ -309,7 +309,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       </div>
 
       {tareaForm && verTarea && (
-        <div id="cr-tarea" className="border border-border bg-card-bg px-5 py-4">
+        <div id="cr-tarea" className="rounded-[10px] border border-linea bg-panel px-5 py-4">
           <p className={`mb-4 ${TITULO_SECCION}`}>Nueva tarea</p>
           <TareaForm
             solicitudId={solicitudId}
@@ -326,7 +326,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       )}
 
       {puedeRegistrar && verRegistro && (
-        <form id="cr-form" onSubmit={(e) => { e.preventDefault(); void registrar() }} className="space-y-4 border border-border bg-card-bg px-5 py-4">
+        <form id="cr-form" onSubmit={(e) => { e.preventDefault(); void registrar() }} className="space-y-4 rounded-[10px] border border-linea bg-panel px-5 py-4">
           <p className={TITULO_SECCION}>Registrar actividad</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -349,7 +349,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
             <label htmlFor="cr-desc" className={CLASE_ETIQUETA}>Descripción</label>
             <textarea id="cr-desc" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} maxLength={5000} required className={CLASE_INPUT}
               aria-invalid={campos.descripcion ? true : undefined} aria-describedby={campos.descripcion ? 'cr-desc-error' : undefined} />
-            {campos.descripcion && <p id="cr-desc-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.descripcion}</p>}
+            {campos.descripcion && <p id="cr-desc-error" className="mt-1 font-inter text-sm text-peligro">{campos.descripcion}</p>}
           </div>
           {!soloNotas && (
             <div>
@@ -358,7 +358,7 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
             </div>
           )}
           {permiteJuridico && (
-            <label className="flex items-center gap-2 font-montserrat text-sm text-text-light">
+            <label className="flex items-center gap-2 font-inter text-base text-texto">
               <input type="checkbox" checked={juridica} onChange={(e) => setJuridica(e.target.checked)} className="accent-gold" />
               Nota jurídica (no visible para asistencia)
             </label>
@@ -375,22 +375,22 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
       {error && <Franja tipo="error">{error}</Franja>}
       {cargando && items.length === 0 && <Esqueleto variante="bloque" etiqueta="Cargando cronología" cuantos={4} />}
       {!(cargando && items.length === 0) && !error && (
-        <div aria-busy={cargando || undefined} className="rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] px-6 pb-4 pt-2">
+        <div aria-busy={cargando || undefined} className="rounded-[10px] border border-linea bg-panel px-6 pb-4 pt-2">
           {vacio && (
-            <p className="my-4 font-montserrat text-sm text-[color:var(--crm-texto-sec)]">
+            <p className="my-4 font-inter text-base text-suave">
               {grupo === 'todo' ? 'Aún no hay actividades. Registra la primera llamada, mensaje o nota del caso.' : 'No hay registros de este tipo.'}
             </p>
           )}
           {enPendiente.length > 0 && (
             <section>
               <h2 className={ENCABEZADO}>Pendiente</h2>
-              <ol className="divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">{enPendiente.map((t) => actividad(t, true))}</ol>
+              <ol className="divide-y divide-linea border-t border-linea">{enPendiente.map((t) => actividad(t, true))}</ol>
             </section>
           )}
           {dias.map((d) => (
             <section key={d.rotulo}>
               <h2 className={ENCABEZADO}>{d.rotulo}</h2>
-              <ol className="divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
+              <ol className="divide-y divide-linea border-t border-linea">
                 {d.entradas.map((e) => ('actividad' in e ? actividad(e.actividad) : (
                   <Registro
                     key={e.clave}
@@ -407,14 +407,14 @@ export default function CronologiaPanel({ solicitudId, puedeRegistrar, permiteJu
         </div>
       )}
       <div ref={centinela} />
-      <p className="font-montserrat text-xs text-[color:var(--crm-texto-sec)]" aria-live="polite">
+      <p className="font-inter text-sm text-suave" aria-live="polite">
         {!cargando && grupo !== 'estado' && cursor ? `Mostrando ${items.length} de ${total} actividades` : ''}
       </p>
     </div>
   )
 }
 
-const ENCABEZADO = 'mb-1.5 mt-4 font-montserrat text-[13px] font-semibold text-[color:var(--crm-texto-sec)]'
+const ENCABEZADO = 'mb-1.5 mt-4 font-inter text-sm font-semibold text-suave'
 
 function Registro({ tipo, titulo, meta, tachado = false, acciones, panel }: {
   tipo: string
@@ -429,13 +429,13 @@ function Registro({ tipo, titulo, meta, tachado = false, acciones, panel }: {
     <li className="py-3">
       <div className="flex items-start gap-3.5">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-          tipo === 'tarea' ? 'bg-[var(--crm-fase-tramite-fondo)] text-[color:var(--crm-fase-tramite)]' : 'bg-[var(--crm-activo)] text-[color:var(--crm-texto-2)]'
+          tipo === 'tarea' ? 'border border-acento text-acento' : 'bg-texto/10 text-texto'
         }`}>
           <Icono size={16} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={`whitespace-pre-wrap break-words font-montserrat text-sm font-semibold leading-[1.45] ${tachado ? 'text-[color:var(--crm-texto-sec)] line-through' : 'text-[color:var(--crm-texto)]'}`}>{titulo}</p>
-          <div className="mt-1 break-words font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">{meta}</div>
+          <p className={`whitespace-pre-wrap break-words font-inter text-base font-semibold leading-[1.45] ${tachado ? 'text-suave line-through' : 'text-texto'}`}>{titulo}</p>
+          <div className="mt-1 break-words font-inter text-sm text-suave">{meta}</div>
         </div>
         {acciones && <div className="flex shrink-0 items-center gap-2">{acciones}</div>}
       </div>

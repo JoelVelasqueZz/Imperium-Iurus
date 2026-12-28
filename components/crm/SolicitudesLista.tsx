@@ -80,7 +80,7 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
     {
       clave: 'codigo', titulo: 'Código', ancho: '96px', noCortar: true,
       render: (f) => (
-        <span className="inline-flex items-center gap-2 font-semibold tabular-nums text-[color:var(--crm-texto)]">
+        <span className="inline-flex items-center gap-2 font-semibold tabular-nums text-texto">
           {/* Bajo 1100 px no hay columna Urgencia: el punto acompaña al código. */}
           <span className="inline-flex min-[1100px]:hidden"><PuntoUrgencia soloPunto urgencia={f.urgencia} /></span>
           {f.codigo}
@@ -93,13 +93,13 @@ export default function SolicitudesLista({ estados, urgencias, areas, titulares,
         const asunto = [[f.area, f.servicio].filter(Boolean).join(', '), f.requiere_validacion ? '(por validar)' : ''].filter(Boolean).join(' ')
         // Bajo 1100 px no hay columna Titular (solo la tienen los roles que reciben `titulares`).
         const conTitular = [titulares ? f.titular : null, asunto].filter(Boolean).join(', ')
-        const segunda = 'mt-0.5 truncate text-xs text-[color:var(--crm-texto-sec)]'
+        const segunda = 'mt-0.5 truncate text-sm text-suave'
         return (
           // `contain`: el texto largo no ensancha la columna; se corta con elipsis a partir de su ancho mínimo.
-          <span className="block min-w-[216px] [contain:inline-size]">
-            <span className="flex items-center gap-1.5 font-semibold text-[color:var(--crm-texto)]">
+          <span className="block md:min-w-[216px] md:[contain:inline-size]">
+            <span className="flex items-center gap-1.5 font-semibold text-texto">
               <span className="min-w-0 truncate" title={f.contacto ?? undefined}>{f.contacto ?? '—'}</span>
-              {f.reserva_reforzada && <Lock size={13} role="img" aria-label="Reserva reforzada" className="shrink-0 text-[color:var(--crm-dorado)]" />}
+              {f.reserva_reforzada && <Lock size={13} role="img" aria-label="Reserva reforzada" className="shrink-0 text-acento" />}
             </span>
             {asunto && <span className={`${segunda} hidden min-[1100px]:block`} title={asunto}>{asunto}</span>}
             {conTitular && <span className={`${segunda} block min-[1100px]:hidden`} title={conTitular}>{conTitular}</span>}

@@ -38,14 +38,14 @@ export default function ElegirSolicitud({ prefijo }: { /** Se le añade el id de
       </div>
       <div aria-live="polite">
         {cargando && filas.length === 0 && <Esqueleto etiqueta="Buscando casos" cuantos={5} />}
-        {!cargando && filas.length === 0 && <p className="font-montserrat text-xs text-text-muted">No hay casos que coincidan.</p>}
+        {!cargando && filas.length === 0 && <p className="font-inter text-sm text-suave">No hay casos que coincidan.</p>}
       </div>
       {filas.length > 0 && (
-        <ul className="divide-y divide-border border border-border bg-card-bg">
+        <ul className="divide-y divide-linea rounded-[10px] border border-linea bg-panel">
           {filas.map((f) => (
             <li key={f.id}>
-              <Link href={destino(f.id)} className="focus-gold block px-5 py-3 font-montserrat text-xs text-text-light hover:bg-white/5">
-                <span className="text-gold">{f.codigo}</span>{f.contacto ? `, ${f.contacto}` : ''}{f.estado_etiqueta ? `, ${f.estado_etiqueta}` : ''}
+              <Link href={destino(f.id)} className="focus-gold block px-5 py-3 font-inter text-sm text-texto hover:bg-texto/5">
+                <span className="text-acento">{f.codigo}</span>{f.contacto ? `, ${f.contacto}` : ''}{f.estado_etiqueta ? `, ${f.estado_etiqueta}` : ''}
               </Link>
             </li>
           ))}

@@ -26,7 +26,7 @@ export function sumarMes(mes: string, n: number) {
 }
 
 const BOTON_MES =
-  'focus-gold flex h-8 w-8 items-center justify-center rounded-md border border-[color:var(--crm-borde-fuerte)] text-[color:var(--crm-texto-2)] enabled:hover:border-[color:var(--crm-dorado)] disabled:opacity-40'
+  'focus-gold flex h-11 w-11 items-center justify-center rounded-md border border-campo text-texto enabled:hover:border-acento disabled:opacity-40'
 
 type Props = {
   mes: string
@@ -47,20 +47,20 @@ export default function CalendarioMes({ mes, hoy, dias, elegido, onElegir, onMes
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted">2. Día</h2>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-inter text-sm font-medium text-suave">2. Día</h2>
+        <div className="flex items-center gap-1 sm:gap-2">
           <button type="button" aria-label="Mes anterior" className={BOTON_MES} disabled={mes <= hoy.slice(0, 7)} onClick={() => onMes(sumarMes(mes, -1))}>‹</button>
-          <span aria-live="polite" className="min-w-[9.5rem] text-center font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{titulo}</span>
+          <span aria-live="polite" className="min-w-[8.5rem] text-center font-inter text-base font-semibold text-texto">{titulo}</span>
           <button type="button" aria-label="Mes siguiente" className={BOTON_MES} onClick={() => onMes(sumarMes(mes, 1))}>›</button>
         </div>
       </div>
 
-      <div aria-hidden="true" className="mt-2 grid grid-cols-7 gap-1 text-center font-montserrat text-xs font-semibold text-[color:var(--crm-texto-sec)]">
+      <div aria-hidden="true" className="mt-2 grid grid-cols-7 gap-1 text-center font-inter text-sm font-semibold text-suave">
         {SEMANA.map((d) => <span key={d}>{d}</span>)}
       </div>
 
-      <div className="mt-1 grid auto-rows-[44px] grid-cols-7 gap-1">
+      <div className="mt-1 grid auto-rows-[52px] grid-cols-7 gap-1">
         {Array.from({ length: 42 }, (_, i) => {
           const n = i - huecos + 1
           if (n < 1 || n > total) return <span key={i} />
@@ -81,26 +81,26 @@ export default function CalendarioMes({ mes, hoy, dias, elegido, onElegir, onMes
             !libre && dia?.motivo !== 'sin_cupo' && (dias || pasado) && 'sin atención',
           ].filter(Boolean).join(', ')
           const clase = sel
-            ? 'border-[color:var(--crm-dorado)] bg-[var(--crm-dorado)] text-[color:var(--crm-sobre-dorado)]'
+            ? 'border-acento bg-gold text-primary'
             : libre
-              ? `bg-primary text-[color:var(--crm-texto)] hover:border-[color:var(--crm-dorado)] ${fecha === hoy ? 'border-[color:var(--crm-dorado)]' : 'border-[color:var(--crm-borde-fuerte)]'}`
-              : `cursor-not-allowed bg-[var(--crm-activo)] text-[color:var(--crm-texto-sec)] opacity-50 ${fecha === hoy ? 'border-[color:var(--crm-dorado)]' : 'border-transparent'}`
+              ? `bg-fondo text-texto hover:border-acento ${fecha === hoy ? 'border-acento' : 'border-campo'}`
+              : `cursor-not-allowed bg-texto/10 text-suave opacity-50 ${fecha === hoy ? 'border-acento' : 'border-transparent'}`
           return (
             <button key={fecha} type="button" disabled={!libre} aria-pressed={sel} aria-label={aria} onClick={() => onElegir(fecha)}
-              className={`focus-gold flex min-w-0 flex-col items-center justify-center rounded-lg border font-montserrat leading-none ${clase}`}>
-              <span className="text-sm font-semibold">{n}</span>
-              {nota && <span className="mt-1 whitespace-nowrap text-xs leading-none">{nota}</span>}
+              className={`focus-gold flex min-w-0 flex-col items-center justify-center rounded-lg border font-inter leading-none ${clase}`}>
+              <span className="text-base font-semibold">{n}</span>
+              {nota && <span className={`mt-1 whitespace-nowrap text-sm leading-none ${feriado ? 'max-sm:hidden' : ''}`}>{nota}</span>}
             </button>
           )
         })}
       </div>
 
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-montserrat text-xs text-[color:var(--crm-texto-sec)]">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-inter text-sm text-suave">
         {[
-          ['Disponible', 'border-[color:var(--crm-borde-fuerte)] bg-primary'],
-          ['Seleccionado', 'border-[color:var(--crm-dorado)] bg-[var(--crm-dorado)]'],
-          ['Sin atención', 'border-transparent bg-[var(--crm-borde-fuerte)]'],
-          ['Hoy', 'border-[color:var(--crm-dorado)]'],
+          ['Disponible', 'border-campo bg-fondo'],
+          ['Seleccionado', 'border-acento bg-gold'],
+          ['Sin atención', 'border-transparent bg-texto/20'],
+          ['Hoy', 'border-acento'],
         ].map(([texto, muestra]) => (
           <li key={texto} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-[3px] border ${muestra}`} />

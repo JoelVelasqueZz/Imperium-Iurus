@@ -134,7 +134,7 @@ export default function EquipoPanel(p: Props) {
         onChange={(e) => setMotivoCapacidad(e.target.value)} className={CLASE_INPUT}
         aria-invalid={campos.motivo_capacidad ? true : undefined}
       />
-      {campos.motivo_capacidad && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo_capacidad}</p>}
+      {campos.motivo_capacidad && <p className="mt-1 font-inter text-sm text-peligro">{campos.motivo_capacidad}</p>}
     </div>
   )
   const extraCapacidad = pideCapacidad ? { supera_capacidad: true, motivo_capacidad: motivoCapacidad } : {}
@@ -162,27 +162,27 @@ export default function EquipoPanel(p: Props) {
           )}
         </div>
         {p.miembros.length === 0 ? (
-          <p className="mt-3 font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]">
+          <p className="mt-3 font-inter text-sm text-suave">
             Todavía no hay nadie propuesto. {p.puedeProponer ? 'Cuando el encargo esté aceptado, usa «Proponer equipo».' : 'Coordinación o Dirección proponen el equipo.'}
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
+          <ul className="mt-3 divide-y divide-linea border-t border-linea">
             {p.miembros.map((m) => {
               const enLimite = m.capacidad !== null && m.carga !== null && m.carga >= m.capacidad
               const abierto = ESTADOS_ABIERTOS.has(m.estado)
               return (
-                <li key={m.id} className={`py-3 font-montserrat text-xs ${abierto ? '' : 'opacity-60'}`}>
+                <li key={m.id} className={`py-3 font-inter text-sm ${abierto ? '' : 'text-suave'}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm text-text-light">{m.nombre} <span className="text-text-muted">({m.rol_etiqueta})</span></p>
-                      <p className="mt-0.5 text-text-muted">
+                      <p className="text-base text-texto">{m.nombre} <span className="text-suave">({m.rol_etiqueta})</span></p>
+                      <p className="mt-0.5 text-suave">
                         {m.estado_etiqueta}
                         {m.carga !== null && <>, carga {m.carga}{m.capacidad !== null ? ` de ${m.capacidad}` : ' (sin límite)'}</>}
-                        {enLimite && abierto && <span className="text-gold">, en su límite</span>}
+                        {enLimite && abierto && <span className="text-acento">, en su límite</span>}
                       </p>
-                      {m.funciones && <p className="mt-0.5 text-text-muted">Funciones: {m.funciones}</p>}
-                      {m.supera_capacidad && <p className="mt-0.5 text-gold">Autorizado sobre su capacidad: {m.motivo_supera_capacidad}</p>}
-                      {m.motivo_rechazo && <p className="mt-0.5 text-text-muted">Motivo del rechazo: {m.motivo_rechazo}</p>}
+                      {m.funciones && <p className="mt-0.5 text-suave">Funciones: {m.funciones}</p>}
+                      {m.supera_capacidad && <p className="mt-0.5 text-acento">Autorizado sobre su capacidad: {m.motivo_supera_capacidad}</p>}
+                      {m.motivo_rechazo && <p className="mt-0.5 text-suave">Motivo del rechazo: {m.motivo_rechazo}</p>}
                     </div>
                     {!p.soloLectura && (
                       <div className="flex flex-wrap gap-2">
@@ -204,19 +204,19 @@ export default function EquipoPanel(p: Props) {
       {/* Pasos de la asignación */}
       <section aria-labelledby="eq-pasos" className={TARJETA_EJECUTIVA}>
         {conTitularActivo ? (
-          <h2 id="eq-pasos" className="font-montserrat text-xs font-normal text-text-muted">
-            Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>
+          <h2 id="eq-pasos" className="font-inter text-sm font-normal text-suave">
+            Revisión de conflictos: <span className="text-texto">{p.conflicto.etiqueta}</span>
           </h2>
         ) : (
           <h2 id="eq-pasos" className={TITULO_SECCION}>Asignación en tres pasos</h2>
         )}
-        {!conTitularActivo && <ol className="mt-3 space-y-1.5 font-montserrat text-xs leading-relaxed text-text-muted">
-          <li><span className="text-gold">1.</span> Revisión de conflictos: <span className="text-text-light">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
-          <li><span className="text-gold">2.</span> Dirección acepta el encargo y aprueba al equipo propuesto.</li>
-          <li><span className="text-gold">3.</span> La persona asignada confirma desde «Mis asignaciones»; el titular lleva el caso a «En curso».</li>
+        {!conTitularActivo && <ol className="mt-3 space-y-1.5 font-inter text-sm leading-relaxed text-suave">
+          <li><span className="text-acento">1.</span> Revisión de conflictos: <span className="text-texto">{p.conflicto.etiqueta}</span>. Debe ser «Sin conflicto» para aceptar el encargo.</li>
+          <li><span className="text-acento">2.</span> Dirección acepta el encargo y aprueba al equipo propuesto.</li>
+          <li><span className="text-acento">3.</span> La persona asignada confirma desde «Mis asignaciones»; el titular lleva el caso a «En curso».</li>
         </ol>}
         {p.puedeProponer && !p.admiteEquipo && !p.soloLectura && (
-          <p className="mt-3 font-montserrat text-xs text-text-muted">El equipo se propone cuando Dirección acepta el encargo.</p>
+          <p className="mt-3 font-inter text-sm text-suave">El equipo se propone cuando Dirección acepta el encargo.</p>
         )}
       </section>
 
@@ -238,7 +238,7 @@ export default function EquipoPanel(p: Props) {
             <label htmlFor="eq-detalle" className={CLASE_ETIQUETA}>Detalle de la revisión</label>
             <textarea id="eq-detalle" rows={3} maxLength={2000} value={detalle} onChange={(e) => setDetalle(e.target.value)} className={CLASE_INPUT}
               aria-invalid={campos.detalle ? true : undefined} />
-            {campos.detalle && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.detalle}</p>}
+            {campos.detalle && <p className="mt-1 font-inter text-sm text-peligro">{campos.detalle}</p>}
           </div>
         </PanelAccion>
       )}
@@ -267,7 +267,7 @@ export default function EquipoPanel(p: Props) {
             <label htmlFor="eq-motivo" className={CLASE_ETIQUETA}>Motivo</label>
             <textarea id="eq-motivo" rows={2} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} className={CLASE_INPUT}
               aria-invalid={campos.motivo ? true : undefined} />
-            {campos.motivo && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo}</p>}
+            {campos.motivo && <p className="mt-1 font-inter text-sm text-peligro">{campos.motivo}</p>}
           </div>
         </PanelAccion>
       )}
@@ -294,7 +294,7 @@ export default function EquipoPanel(p: Props) {
                 <option key={c.id} value={c.id}>{c.nombres} {c.apellidos}</option>
               ))}
             </select>
-            {campos.nuevo_titular_id && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.nuevo_titular_id}</p>}
+            {campos.nuevo_titular_id && <p className="mt-1 font-inter text-sm text-peligro">{campos.nuevo_titular_id}</p>}
           </div>
           <div>
             <label htmlFor="eq-motivo-re" className={CLASE_ETIQUETA}>Motivo</label>
@@ -303,13 +303,13 @@ export default function EquipoPanel(p: Props) {
               <option value="">Elige un motivo</option>
               {p.motivosReasignacion.map((m) => <option key={m.valor} value={m.valor}>{m.etiqueta}</option>)}
             </select>
-            {campos.motivo && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo}</p>}
+            {campos.motivo && <p className="mt-1 font-inter text-sm text-peligro">{campos.motivo}</p>}
           </div>
           <div>
             <label htmlFor="eq-detalle-re" className={CLASE_ETIQUETA}>Detalle (opcional)</label>
             <textarea id="eq-detalle-re" rows={2} maxLength={1000} value={detalle} onChange={(e) => setDetalle(e.target.value)} className={CLASE_INPUT} />
           </div>
-          <label className="flex items-center gap-2 font-montserrat text-xs text-text-light">
+          <label className="flex items-center gap-2 font-inter text-sm text-texto">
             <input type="checkbox" checked={entrega} onChange={(e) => setEntrega(e.target.checked)} className="focus-gold" />
             La entrega del caso quedó documentada
           </label>

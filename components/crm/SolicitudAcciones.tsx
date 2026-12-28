@@ -112,7 +112,7 @@ export default function SolicitudAcciones({ solicitudId, codigo, updatedAt, rese
           delicada etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'} guardando={guardando} error={error}
           resumen={reservada
             ? 'El caso dejará de estar restringido.'
-            : <>Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>}</>}
+            : <>Solo lo verán Dirección y quienes estén activos en el equipo del caso. Dejará de aparecer en búsquedas, listados, conteos y avisos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-acento">Al guardar dejarás de ver este caso.</span>}</>}
           onGuardar={() => llamar(`/api/admin/crm/solicitudes/${solicitudId}`, 'PATCH', { updated_at: updatedAt, reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />

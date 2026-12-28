@@ -59,16 +59,16 @@ export type PropsBarra = {
 export default function AgendaBarra(p: PropsBarra) {
   const etiquetaPeriodo = p.vista === 'semana' ? 'semana' : 'mes'
   const segmento = (activo: boolean) =>
-    `focus-gold px-4 py-1.5 font-montserrat text-xs font-medium transition-colors ${activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-gold'}`
+    `focus-gold inline-flex min-h-11 items-center px-4 font-inter text-base font-medium transition-colors ${activo ? 'bg-acento/10 text-acento' : 'text-suave hover:text-acento'}`
   return (
     <div className="space-y-3">
-      <div className="border border-border bg-card-bg px-4 py-3">
+      <div className="rounded-[10px] border border-linea bg-panel px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <nav aria-label={`Navegar por ${etiquetaPeriodo}`} className="flex flex-wrap items-center gap-2">
             <Link href={p.hrefAnterior} aria-label={`${etiquetaPeriodo === 'semana' ? 'Semana' : 'Mes'} anterior`} className={BOTON_BARRA}>‹</Link>
             <Link href={p.hrefSiguiente} aria-label={`${etiquetaPeriodo === 'semana' ? 'Semana' : 'Mes'} siguiente`} className={BOTON_BARRA}>›</Link>
             <Link href={p.hrefHoy} className={BOTON_BARRA}>Hoy</Link>
-            <span aria-live="polite" className="ml-1 font-montserrat text-sm text-text-light">{p.rango}</span>
+            <span aria-live="polite" className="ml-1 font-inter text-base text-texto">{p.rango}</span>
           </nav>
 
           {p.selector && (
@@ -76,7 +76,7 @@ export default function AgendaBarra(p: PropsBarra) {
               {Object.entries(p.ocultos).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <div>
                 <label htmlFor="ag-abogado" className={CLASE_ETIQUETA}>Abogado</label>
-                <select id="ag-abogado" name="abogado" defaultValue={p.selector.elegidoId ?? undefined} className={`${CLASE_INPUT} py-1.5 text-xs`}>
+                <select id="ag-abogado" name="abogado" defaultValue={p.selector.elegidoId ?? undefined} className={`${CLASE_INPUT}`}>
                   {p.selector.abogados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                 </select>
               </div>
@@ -84,14 +84,14 @@ export default function AgendaBarra(p: PropsBarra) {
             </form>
           )}
 
-          <div role="group" aria-label="Vista" className="inline-flex border border-border sm:ml-auto">
+          <div role="group" aria-label="Vista" className="inline-flex overflow-hidden rounded-md border border-campo sm:ml-auto">
             <Link href={p.hrefSemana} aria-current={p.vista === 'semana' ? 'page' : undefined} className={segmento(p.vista === 'semana')}>Semana</Link>
-            <Link href={p.hrefMes} aria-current={p.vista === 'mes' ? 'page' : undefined} className={`${segmento(p.vista === 'mes')} border-l border-border`}>Mes</Link>
+            <Link href={p.hrefMes} aria-current={p.vista === 'mes' ? 'page' : undefined} className={`${segmento(p.vista === 'mes')} border-l border-linea`}>Mes</Link>
           </div>
         </div>
 
         {/* En Semana cada cita ya dice su estado en texto. */}
-        {p.vista === 'mes' && <ul aria-label="Leyenda de estados" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3">
+        {p.vista === 'mes' && <ul aria-label="Leyenda de estados" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-linea pt-3">
           {ESTADOS_LEYENDA.map((e) => (
             <li key={e.estado}>
               <Indicador texto={e.etiqueta} relleno={RELLENO_ESTADO[e.estado]} atenuado={e.estado === 'cancelada'} />
@@ -102,7 +102,7 @@ export default function AgendaBarra(p: PropsBarra) {
       </div>
 
       {(p.nombreAbogado || p.horario) && (
-        <p className="font-montserrat text-xs text-text-muted">
+        <p className="font-inter text-sm text-suave">
           {p.nombreAbogado && p.horario ? `${p.nombreAbogado}: atiende ${p.horario}` : p.horario ? `Atiende ${p.horario}` : p.nombreAbogado}
         </p>
       )}

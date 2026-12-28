@@ -169,7 +169,7 @@ export default async function AgendaPage({ searchParams }: {
 
       {abogados.length === 0 || !elegido ? (
         <>
-          <p className="font-montserrat text-xs text-text-muted">
+          <p className="font-inter text-sm text-suave">
             {alcance === 'propio'
               ? 'Tu ficha no está marcada como abogado, así que no tienes agenda propia.'
               : 'Aún no hay abogados activos. Marca a una persona como abogado en su ficha del personal.'}
@@ -192,10 +192,10 @@ export default async function AgendaPage({ searchParams }: {
             nombreAbogado={elegido.nombre}
           />
           {franjas.length === 0 && (
-            <p className="border border-border bg-card-bg px-4 py-3 font-montserrat text-xs text-text-muted">
+            <p className="rounded-[10px] border border-linea bg-panel px-4 py-3 font-inter text-sm text-suave">
               Este abogado aún no tiene horario configurado.{' '}
               {puedeEditarHorario(personal) && (
-                <Link href={`/admin/crm/personal/${elegido.id}/horario`} className="focus-gold text-gold underline underline-offset-2">Configurar su horario</Link>
+                <Link href={`/admin/crm/personal/${elegido.id}/horario`} className="focus-gold text-acento underline underline-offset-2">Configurar su horario</Link>
               )}
             </p>
           )}

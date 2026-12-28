@@ -84,7 +84,7 @@ export default function AccesoPanel({ id, nombre, rol, activo, updatedAt, roles 
     }
   }
 
-  const campoError = (c: string) => (errores[c] ? <p id={`acc-${c}-error`} className="mt-1 font-montserrat text-xs text-red-400">{errores[c]}</p> : null)
+  const campoError = (c: string) => (errores[c] ? <p id={`acc-${c}-error`} className="mt-1 font-inter text-sm text-peligro">{errores[c]}</p> : null)
   const desactivando = accion === 'desactivar'
 
   return (

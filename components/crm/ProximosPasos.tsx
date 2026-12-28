@@ -18,9 +18,9 @@ export type TareaPendiente = {
 }
 
 export const BOTON_FILA =
-  'focus-gold inline-flex h-[34px] shrink-0 items-center rounded-lg border border-[color:var(--crm-borde-fuerte)] px-3 font-montserrat text-[13px] font-semibold text-[color:var(--crm-texto-2)] transition-colors hover:border-[color:var(--crm-dorado)] hover:text-[color:var(--crm-texto)]'
+  'focus-gold inline-flex h-11 shrink-0 items-center rounded-lg border border-campo px-3 font-inter text-sm font-semibold text-texto transition-colors hover:border-acento hover:text-texto'
 export const MARCA_HECHA =
-  'inline-flex h-[34px] shrink-0 items-center rounded-lg bg-[var(--crm-fase-activo-fondo)] px-3 font-montserrat text-[13px] font-semibold text-[color:var(--crm-exito-texto)]'
+  'inline-flex h-11 shrink-0 items-center rounded-lg border border-acento px-3 font-inter text-sm font-semibold text-texto'
 
 /** «Vence el 21 dic, 12:00, a cargo de …»; en rojo lo que dice cuánto lleva vencida. */
 export function MetaTarea({ t }: { t: { vence_at: string | null; responsable: string | null } }) {
@@ -29,7 +29,7 @@ export function MetaTarea({ t }: { t: { vence_at: string | null; responsable: st
   return (
     <>
       {t.vence_at ? `Vence el ${fechaCorta(t.vence_at, ahora)}` : 'Sin fecha'}
-      {plazo?.vencida && <span className="font-semibold text-[color:var(--crm-peligro)]">{`, ${plazo.texto.toLowerCase()}`}</span>}
+      {plazo?.vencida && <span className="font-semibold text-peligro">{`, ${plazo.texto.toLowerCase()}`}</span>}
       {t.responsable ? `, a cargo de ${t.responsable}` : ''}
     </>
   )
@@ -48,20 +48,20 @@ export default function ProximosPasos({ solicitudId, tareas }: { solicitudId: st
     <section className={TARJETA_EJECUTIVA}>
       <div className="flex items-center justify-between gap-3">
         <h2 className={TITULO_TARJETA_EJECUTIVA}>Próximos pasos</h2>
-        <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=cronologia`} className="focus-gold font-montserrat text-[13px] text-[color:var(--crm-dorado)] hover:underline">Ver cronología</Link>
+        <Link href={`/admin/crm/solicitudes/${solicitudId}?tab=cronologia`} className="focus-gold font-inter text-sm text-acento hover:underline -my-3 inline-block py-3">Ver cronología</Link>
       </div>
       {lista.length === 0 ? (
-        <p className="mt-3 font-montserrat text-sm text-[color:var(--crm-texto-sec)]">No hay tareas abiertas.</p>
+        <p className="mt-3 font-inter text-base text-suave">No hay tareas abiertas.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-[color:var(--crm-borde)]">
+        <ul className="mt-2 divide-y divide-linea">
           {lista.map((t) => {
             const hecha = !!hechas[t.id]
             return (
               <li key={t.id} className="py-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className={`break-words font-montserrat text-sm font-semibold ${hecha ? 'text-[color:var(--crm-texto-sec)] line-through' : 'text-[color:var(--crm-texto)]'}`}>{t.descripcion}</p>
-                    <p className="mt-1 font-montserrat text-xs text-[color:var(--crm-texto-sec)]"><MetaTarea t={t} /></p>
+                    <p className={`break-words font-inter text-base font-semibold ${hecha ? 'text-suave line-through' : 'text-texto'}`}>{t.descripcion}</p>
+                    <p className="mt-1 font-inter text-sm text-suave"><MetaTarea t={t} /></p>
                   </div>
                   {hecha
                     ? <span className={MARCA_HECHA}>Hecha</span>

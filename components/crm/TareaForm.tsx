@@ -68,12 +68,12 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
     }
   }
 
-  const err = (c: string) => campos[c] && <p id={`tf-${c}-error`} className="mt-1 font-montserrat text-xs text-red-400">{campos[c]}</p>
+  const err = (c: string) => campos[c] && <p id={`tf-${c}-error`} className="mt-1 font-inter text-sm text-peligro">{campos[c]}</p>
   const inv = (c: string) => (campos[c] ? { 'aria-invalid': true as const, 'aria-describedby': `tf-${c}-error` } : {})
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void guardar() }} className="max-w-2xl space-y-5">
-      <p className="font-montserrat text-xs text-text-muted">Caso {codigo}</p>
+      <p className="font-inter text-sm text-suave">Caso {codigo}</p>
       <div>
         <label htmlFor="tf-descripcion" className={CLASE_ETIQUETA}>Tarea</label>
         <textarea id="tf-descripcion" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} maxLength={5000} required className={CLASE_INPUT} {...inv('descripcion')} />
@@ -96,12 +96,12 @@ export default function TareaForm({ solicitudId, codigo, responsables, responsab
       </div>
       {permiteJuridico && (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 font-montserrat text-sm text-text-light">
+          <label className="flex items-center gap-2 font-inter text-base text-texto">
             <input type="checkbox" checked={plazo} onChange={(e) => setPlazo(e.target.checked)} className="accent-gold" />
             Es un plazo jurídico (lo verifica el titular o Dirección)
           </label>
           {!plazo && (
-            <label className="flex items-center gap-2 font-montserrat text-sm text-text-light">
+            <label className="flex items-center gap-2 font-inter text-base text-texto">
               <input type="checkbox" checked={juridica} onChange={(e) => setJuridica(e.target.checked)} className="accent-gold" />
               Tarea jurídica (no visible para asistencia)
             </label>

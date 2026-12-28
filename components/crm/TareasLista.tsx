@@ -50,7 +50,7 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
           <span className="block">
             <Indicador texto={t.vence_at ? formatoFecha(t.vence_at) : '—'} forma="cuadrado" relleno={vencida ? 'rojo' : 'ninguno'} resaltado={vencida} />
             {/* La hora va debajo; con el cuadrado de vencida, alineada con la fecha. */}
-            {t.vence_at && <span className={`block text-[12px] text-text-muted ${vencida ? 'pl-4' : ''}`}>{formatoHora(t.vence_at)}</span>}
+            {t.vence_at && <span className={`block text-sm text-suave ${vencida ? 'pl-4' : ''}`}>{formatoHora(t.vence_at)}</span>}
           </span>
         )
       },
@@ -61,11 +61,11 @@ export default function TareasLista({ verTodas }: { verTodas: boolean }) {
       clave: 'plazo', titulo: 'Tipo', ancho: '120px', dosLineas: true, prioridad: 'baja',
       render: (t) => t.es_plazo_juridico
         ? <Indicador texto={t.plazo_verificado_at ? 'Plazo verificado' : 'Plazo por verificar'} relleno={t.plazo_verificado_at ? 'dorado' : 'contorno'} />
-        : <span className="text-text-muted">Seguimiento</span>,
+        : <span className="text-suave">Seguimiento</span>,
     },
-    { clave: 'caso', titulo: 'Caso', ancho: '84px', noCortar: true, render: (t) => t.codigo ?? '—', principal: true },
+    { clave: 'caso', titulo: 'Caso', ancho: '104px', noCortar: true, render: (t) => t.codigo ?? '—', principal: true },
     { clave: 'responsable', titulo: 'Responsable', ancho: '16%', prioridad: 'baja', render: (t) => t.responsable ?? '—', texto: (t) => t.responsable ?? '' },
-    { clave: 'estado', titulo: 'Estado', ancho: '104px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
+    { clave: 'estado', titulo: 'Estado', ancho: '120px', render: (t) => (t.caso_cerrado ? 'Caso cerrado' : (ESTADO[t.estado_tarea ?? ''] ?? '—')) },
   ]
 
   return (

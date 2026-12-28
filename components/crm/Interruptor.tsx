@@ -34,13 +34,13 @@ export default function Interruptor({ activo, onCambiar, etiqueta, etiquetaAcces
         aria-describedby={ayuda ? idAyuda : undefined}
         disabled={deshabilitado}
         onClick={() => onCambiar(!activo)}
-        className={`focus-gold relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          activo ? 'bg-gold' : 'bg-white/[0.15]'
+        className={`focus-gold relative mt-0.5 inline-flex h-6 w-11 after:absolute after:-inset-2.5 after:content-[''] shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          activo ? 'bg-acento' : 'bg-campo'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`inline-block h-5 w-5 rounded-full bg-primary shadow transition-transform ${activo ? 'translate-x-[22px]' : 'translate-x-0.5'}`}
+          className={`inline-block h-5 w-5 rounded-full bg-fondo shadow transition-transform ${activo ? 'translate-x-[22px]' : 'translate-x-0.5'}`}
         />
       </button>
       {(etiqueta || ayuda) && (
@@ -48,12 +48,12 @@ export default function Interruptor({ activo, onCambiar, etiqueta, etiquetaAcces
           {etiqueta && (
             <span
               id={idEtiqueta}
-              className={`block break-words font-montserrat text-sm ${atenuada ? 'text-text-muted' : 'text-text-light'}`}
+              className={`block break-words font-inter text-base ${atenuada ? 'text-suave' : 'text-texto'}`}
             >
               {etiqueta}
             </span>
           )}
-          {ayuda && <span id={idAyuda} className="mt-0.5 block font-montserrat text-xs leading-relaxed text-text-muted">{ayuda}</span>}
+          {ayuda && <span id={idAyuda} className="mt-0.5 block font-inter text-sm leading-relaxed text-suave">{ayuda}</span>}
         </div>
       )}
     </div>

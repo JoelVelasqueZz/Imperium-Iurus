@@ -17,10 +17,10 @@ export type ClienteCaso = {
 export type DatoCaso = { etiqueta: string; valor: React.ReactNode; bien?: boolean }
 
 const TIPO_ID: Record<string, string> = { cedula: 'Cédula', ruc: 'RUC', pasaporte: 'Pasaporte', extranjera: 'Identificación' }
-const SECUNDARIO = 'font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]'
+const SECUNDARIO = 'font-inter text-sm text-suave'
 const BOTON =
-  'focus-gold inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--crm-borde-fuerte)] px-3 font-montserrat text-[13px] font-semibold text-[color:var(--crm-texto-2)] transition-colors hover:border-[color:var(--crm-dorado)] hover:text-[color:var(--crm-texto)]'
-const ENLACE = 'focus-gold text-[color:var(--crm-dorado)] underline-offset-2 hover:underline'
+  'focus-gold inline-flex h-11 items-center gap-1.5 rounded-lg border border-campo px-3 font-inter text-sm font-semibold text-texto transition-colors hover:border-acento hover:text-texto'
+const ENLACE = 'focus-gold text-acento underline-offset-2 hover:underline -my-3 inline-block py-3'
 
 function Cliente({ c }: { c: ClienteCaso }) {
   const e164 = c.telefono ? normalizarTelefono(c.telefono) : null
@@ -29,7 +29,7 @@ function Cliente({ c }: { c: ClienteCaso }) {
   const identidad = [c.identificacion ? `${TIPO_ID[c.tipo_identificacion ?? ''] ?? 'Identificación'} ${c.identificacion}` : null, c.ciudad].filter(Boolean).join(', ')
   return (
     <>
-      <p className="break-words font-montserrat text-[15px] font-semibold text-[color:var(--crm-texto)]">
+      <p className="break-words font-inter text-base font-semibold text-texto">
         {c.id ? <Link href={`/admin/crm/contactos/${c.id}`} className={ENLACE}>{c.nombre}</Link> : c.nombre}
       </p>
       {identidad && <p className={`mt-1 break-words ${SECUNDARIO}`}>{identidad}</p>}
@@ -63,11 +63,11 @@ export default function CasoResumen({ descripcion, bloques, pasos, cliente, sinC
       <div className="min-w-0 space-y-5 lg:col-span-2">
         <section className={`${TARJETA_EJECUTIVA} space-y-4`}>
           <h2 className={TITULO_TARJETA_EJECUTIVA}>El pedido</h2>
-          <p className="max-w-[68ch] whitespace-pre-wrap break-words font-montserrat text-[15px] leading-[1.6] text-[color:var(--crm-texto-menu)]">{descripcion}</p>
+          <p className="max-w-[68ch] whitespace-pre-wrap break-words font-inter text-base leading-[1.6] text-texto">{descripcion}</p>
           {bloques.map((b) => (
-            <div key={b.etiqueta} className="rounded-[10px] bg-[var(--crm-superficie-hundida)] px-4 py-3.5">
-              <p className="font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{b.etiqueta}</p>
-              <p className="mt-1 whitespace-pre-wrap break-words font-montserrat text-[15px] text-[color:var(--crm-texto)]">{b.texto}</p>
+            <div key={b.etiqueta} className="rounded-[10px] bg-fondo px-4 py-3.5">
+              <p className="font-inter text-sm text-suave">{b.etiqueta}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words font-inter text-base text-texto">{b.texto}</p>
             </div>
           ))}
         </section>
@@ -81,11 +81,11 @@ export default function CasoResumen({ descripcion, bloques, pasos, cliente, sinC
         </section>
         <section className={TARJETA_EJECUTIVA}>
           <h2 className={`mb-1.5 ${TITULO_TARJETA_EJECUTIVA}`}>Datos del caso</h2>
-          <dl className="divide-y divide-[color:var(--crm-borde)]">
+          <dl className="divide-y divide-linea">
             {datos.map((d) => (
               <div key={d.etiqueta} className="flex justify-between gap-4 py-2.5">
                 <dt className={SECUNDARIO}>{d.etiqueta}</dt>
-                <dd className={`min-w-0 break-words text-right font-montserrat text-sm ${d.bien ? 'text-[color:var(--crm-exito-texto)]' : 'text-[color:var(--crm-texto)]'}`}>{d.valor}</dd>
+                <dd className={`min-w-0 break-words text-right font-inter text-base ${d.bien ? 'text-texto' : 'text-texto'}`}>{d.valor}</dd>
               </div>
             ))}
           </dl>

@@ -43,21 +43,21 @@ export default function ContactosLista({ etapas, puedeCrear, puedeEditar }: Prop
       render: (f) => (
         <>
           {f.nombre}
-          {f.completar_apellidos && <span className="ml-2 text-xs text-text-muted/80">(completar apellidos)</span>}
+          {f.completar_apellidos && <span className="ml-2 text-sm text-suave">(completar apellidos)</span>}
         </>
       ),
       texto: (f) => f.nombre + (f.completar_apellidos ? ' (completar apellidos)' : ''),
     },
     {
-      clave: 'identificacion', titulo: 'Identificación', ancho: '16.5%', prioridad: 'baja',
+      clave: 'identificacion', titulo: 'Identificación', ancho: '14.5%', prioridad: 'baja',
       render: (f) => f.identificacion
-        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-xs text-text-muted/80">(no validado)</span>}</>
+        ? <>{f.identificacion}{f.tipo_identificacion === 'ruc' && !f.identificacion_validada && <span className="ml-2 text-sm text-suave">(no validado)</span>}</>
         : '—',
       texto: (f) => f.identificacion ?? '',
     },
     { clave: 'telefono', titulo: 'Teléfono', ancho: '13%', render: (f) => f.telefono ?? '—', texto: (f) => f.telefono ?? '' },
     { clave: 'correo', titulo: 'Correo', ancho: '14%', render: (f) => f.correo ?? '—', texto: (f) => f.correo ?? '' },
-    { clave: 'etapa', titulo: 'Etapa', ancho: '148px', noCortar: true, prioridad: 'baja', render: (f) => etiquetaEtapa(f.etapa_relacion), texto: (f) => etiquetaEtapa(f.etapa_relacion) },
+    { clave: 'etapa', titulo: 'Etapa', ancho: '172px', noCortar: true, prioridad: 'baja', render: (f) => etiquetaEtapa(f.etapa_relacion), texto: (f) => etiquetaEtapa(f.etapa_relacion) },
     { clave: 'alta', titulo: 'Alta', ancho: '112px', noCortar: true, render: (f) => formatoFecha(f.created_at) },
   ]
 

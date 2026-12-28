@@ -41,24 +41,24 @@ export default function FilaCita({
       if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSel() }
     },
   }
-  const clase = `relative cursor-pointer px-4 font-montserrat text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold ${activa ? 'bg-gold/10' : 'hover:bg-white/5'}`
+  const clase = `relative cursor-pointer px-4 font-inter text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acento ${activa ? 'bg-acento/10' : 'hover:bg-texto/5'}`
   const codigo = cita.solicitud_id && cita.codigo && (cita.caso_visible
     ? (
       <Link
         href={`/admin/crm/solicitudes/${cita.solicitud_id}?tab=citas`}
         onClick={(e) => e.stopPropagation()}
-        className="focus-gold whitespace-nowrap text-gold underline underline-offset-2"
+        className="focus-gold whitespace-nowrap text-acento underline underline-offset-2"
       >
         {cita.codigo}
       </Link>
     )
-    : <span className="text-text-muted">{cita.codigo}</span>)
+    : <span className="text-suave">{cita.codigo}</span>)
 
   // Cancelada: una sola línea atenuada; el motivo sale al pasar el ratón.
   if (cancelada) {
     return (
-      <li {...seleccionable} title={motivo ?? undefined} className={`${clase} flex items-center gap-4 whitespace-nowrap py-1.5 text-text-muted/80`}>
-        {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
+      <li {...seleccionable} title={motivo ?? undefined} className={`${clase} flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 py-2 text-suave sm:flex-nowrap sm:whitespace-nowrap`}>
+        {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-acento" />}
         <span className="shrink-0">{mostrarFecha && `${formatoDia(cita.fecha)}, `}{rangoHora(cita)}</span>
         <span className="shrink-0">{cita.estado_etiqueta}</span>
         <span className="min-w-0 flex-1 truncate">{cita.nombre}{abogado && `, ${abogado}`}</span>
@@ -67,11 +67,11 @@ export default function FilaCita({
     )
   }
   return (
-    <li {...seleccionable} className={`${clase} py-3 text-text-light`}>
-      {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-1 md:grid md:grid-cols-[120px_130px_minmax(160px,1fr)_auto]">
-        <div className="shrink-0 whitespace-nowrap text-gold">
-          {mostrarFecha && <span className="block text-xs text-text-muted">{formatoDia(cita.fecha)}</span>}
+    <li {...seleccionable} className={`${clase} py-3 text-texto`}>
+      {activa && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-acento" />}
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-1 md:grid md:grid-cols-[130px_140px_minmax(140px,1fr)_auto]">
+        <div className="shrink-0 whitespace-nowrap text-acento">
+          {mostrarFecha && <span className="block text-sm text-suave">{formatoDia(cita.fecha)}</span>}
           {rangoHora(cita)}
         </div>
         <div className="shrink-0 whitespace-nowrap">
@@ -80,7 +80,7 @@ export default function FilaCita({
         </div>
         <div className="min-w-[10rem] flex-1 md:min-w-0">
           <p className="truncate" title={cita.nombre}>{cita.nombre}</p>
-          {abogado && <p className="truncate text-xs text-text-muted" title={abogado}>{abogado}</p>}
+          {abogado && <p className="truncate text-sm text-suave" title={abogado}>{abogado}</p>}
         </div>
         <div className="shrink-0 whitespace-nowrap text-right">
           {codigo}

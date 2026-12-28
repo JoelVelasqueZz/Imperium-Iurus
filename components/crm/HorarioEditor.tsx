@@ -29,14 +29,14 @@ function estadoDe(inicial: FranjaHorario[]): Estado {
 const COLUMNAS = 'sm:grid-cols-[132px_auto_minmax(0,1fr)] lg:grid-cols-[132px_minmax(0,1fr)] xl:grid-cols-[132px_auto_minmax(0,1fr)]'
 const BARRA_ABAJO = 'sm:col-span-1 lg:col-span-2 xl:col-span-1'
 const CAMPO_HORA =
-  'focus-gold h-11 w-[80px] rounded-md border border-border bg-primary px-2 font-montserrat text-sm text-text-light focus:border-gold [&::-webkit-calendar-picker-indicator]:hidden'
+  'focus-gold h-11 w-[80px] rounded-md border border-linea bg-fondo px-2 font-inter text-base text-texto focus:border-acento [&::-webkit-calendar-picker-indicator]:hidden'
 
 function Barra({ franjas, escala }: { franjas: FranjaHorario[]; escala: Escala }) {
   return (
-    <div aria-hidden="true" className="relative h-2.5 w-full rounded-full bg-white/[0.08]">
+    <div aria-hidden="true" className="relative h-2.5 w-full rounded-full bg-texto/10">
       {franjas.map((f, i) => {
         const t = tramo(f, escala)
-        return t && <span key={i} className="absolute top-0 h-full rounded-full bg-gold" style={{ left: `${t.izquierda}%`, width: `${t.ancho}%` }} />
+        return t && <span key={i} className="absolute top-0 h-full rounded-full bg-acento" style={{ left: `${t.izquierda}%`, width: `${t.ancho}%` }} />
       })}
     </div>
   )
@@ -62,7 +62,7 @@ function Marcas({ escala }: { escala: Escala }) {
       {escala.marcas.filter((_, i) => i % cada === 0).map((m) => (
         <span
           key={m.minuto}
-          className="absolute top-0 font-montserrat text-xs tabular-nums text-text-muted"
+          className="absolute top-0 font-inter text-sm tabular-nums text-suave"
           style={{
             left: `${m.pct}%`,
             transform: m.pct === 0 ? 'none' : m.pct === 100 ? 'translateX(-100%)' : 'translateX(-50%)',
@@ -194,16 +194,16 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
           <p className={AYUDA}>{resumen}</p>
         </div>
         {editable && (
-          <button type="button" onClick={copiarLunes} disabled={!lunesAtiende || guardando} className={`${BOTON_BARRA} shrink-0`}>
+          <button type="button" onClick={copiarLunes} disabled={!lunesAtiende || guardando} className={BOTON_BARRA}>
             Copiar el lunes a los días hábiles
           </button>
         )}
       </div>
 
-      {!editable && <p className="font-montserrat text-xs text-text-muted">Solo Dirección modifica el horario.</p>}
+      {!editable && <p className="font-inter text-sm text-suave">Solo Dirección modifica el horario.</p>}
 
       <div>
-        <ul className="divide-y divide-white/[0.08]">
+        <ul className="divide-y divide-linea">
           {DIAS.map(({ dia, nombre }, indice) => {
             const atiende = editable ? estado.atiende[dia] : guardado.some((f) => f.dia_semana === dia)
             const del: (FranjaHorario & { clave?: number })[] = editable ? franjasDelDia(estado.franjas, dia) : franjasDelDia(guardado, dia)
@@ -216,13 +216,13 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                   {editable && (
                     <Interruptor activo={atiende} onCambiar={(x) => encender(dia, x)} etiquetaAccesible={`Atiende el ${nombre}`} deshabilitado={guardando} />
                   )}
-                  <span className={`font-montserrat text-sm ${atiende ? 'text-text-light' : 'text-text-muted'}`}>{mayuscula(nombre)}</span>
+                  <span className={`font-inter text-base ${atiende ? 'text-texto' : 'text-suave'}`}>{mayuscula(nombre)}</span>
                 </div>
 
                 {/* b) Franjas. */}
                 <div className="min-w-0">
                   {!atiende ? (
-                    <p className="flex min-h-11 items-center font-montserrat text-sm text-text-muted">No atiende</p>
+                    <p className="flex min-h-11 items-center font-inter text-base text-suave">No atiende</p>
                   ) : editable ? (
                     <div className="flex items-start gap-2">
                       <div className="space-y-2">
@@ -232,7 +232,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                               type="time" step={900} value={f.hora_inicio} aria-label={`Desde, ${nombre}, franja ${i + 1}`}
                               onChange={(e) => cambiar(f.clave!, 'hora_inicio', e.target.value)} className={CAMPO_HORA}
                             />
-                            <span className="font-montserrat text-xs text-text-muted">a</span>
+                            <span className="font-inter text-sm text-suave">a</span>
                             <input
                               type="time" step={900} value={f.hora_fin} aria-label={`Hasta, ${nombre}, franja ${i + 1}`}
                               onChange={(e) => cambiar(f.clave!, 'hora_fin', e.target.value)} className={CAMPO_HORA}
@@ -240,7 +240,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                             {del.length > 1 && (
                               <button
                                 type="button" onClick={() => quitar(f.clave!)} aria-label={`Quitar franja ${i + 1} del ${nombre}`}
-                                className="focus-gold flex h-10 w-8 items-center justify-center rounded-md text-lg leading-none text-text-muted hover:text-gold"
+                                className="focus-gold flex h-11 w-8 items-center justify-center rounded-md text-lg leading-none text-suave hover:text-acento"
                               >
                                 ×
                               </button>
@@ -251,7 +251,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                       <button
                         type="button" onClick={() => agregar(dia)} disabled={!nueva}
                         aria-label={`Agregar franja el ${nombre}`} title={nueva ? undefined : 'No queda tiempo libre en el día'}
-                        className="focus-gold flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-lg leading-none text-text-light transition-colors enabled:hover:border-gold enabled:hover:text-gold disabled:opacity-40"
+                        className="focus-gold flex h-11 w-10 shrink-0 items-center justify-center rounded-md border border-linea text-lg leading-none text-texto transition-colors enabled:hover:border-acento enabled:hover:text-acento disabled:opacity-40"
                       >
                         +
                       </button>
@@ -259,7 +259,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
                   ) : (
                     <div className="flex min-h-11 flex-col justify-center">
                       {del.map((f, i) => (
-                        <p key={i} className="font-montserrat text-sm tabular-nums text-text-light">{f.hora_inicio} a {f.hora_fin}</p>
+                        <p key={i} className="font-inter text-base tabular-nums text-texto">{f.hora_inicio} a {f.hora_fin}</p>
                       ))}
                     </div>
                   )}
@@ -277,7 +277,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
 
                 {errores.length > 0 && (
                   <div className={`space-y-0.5 sm:col-span-3 lg:col-span-2 xl:col-span-3`}>
-                    {errores.map((t) => <p key={t} className="font-montserrat text-xs text-red-400">{t}</p>)}
+                    {errores.map((t) => <p key={t} className="font-inter text-sm text-peligro">{t}</p>)}
                   </div>
                 )}
               </li>
@@ -302,7 +302,7 @@ export default function HorarioEditor({ personalId, inicial, editable }: {
       )}
 
       {editable && (
-        <div className="flex flex-wrap justify-end gap-3 border-t border-white/[0.08] pt-5">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-linea pt-5">
           <button type="button" onClick={descartar} disabled={guardando} className={BOTON_SECUNDARIO}>Descartar</button>
           <button type="button" onClick={() => void guardar()} disabled={guardando} className={BOTON_PRIMARIO}>
             {guardando ? 'Guardando…' : 'Guardar horario'}

@@ -19,7 +19,7 @@ function textoTareas(t: NonNullable<ResumenCaso['tareas']>): React.ReactNode {
     return (
       <>
         {t.abiertas}
-        <span className="text-[color:var(--crm-peligro)]">{`, ${t.vencidas} ${t.vencidas === 1 ? 'vencida' : 'vencidas'}`}</span>
+        <span className="text-peligro">{`, ${t.vencidas} ${t.vencidas === 1 ? 'vencida' : 'vencidas'}`}</span>
       </>
     )
   }
@@ -49,16 +49,16 @@ export default function CasoDatosClave({ r, id }: { r: ResumenCaso; id: string }
   return (
     <section
       aria-label="Datos clave del caso"
-      className="grid divide-y divide-[color:var(--crm-borde)] overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0"
+      className="grid divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0"
     >
       {celdas.map((c) => (
         <Link
           key={c.etiqueta}
           href={`/admin/crm/solicitudes/${id}?tab=${c.tab}`}
-          className="focus-gold min-w-0 px-4 py-3 transition-colors hover:bg-[var(--crm-activo)] focus-visible:ring-inset focus-visible:ring-offset-0"
+          className="focus-gold min-w-0 px-4 py-3 transition-colors hover:bg-texto/10 focus-visible:ring-inset focus-visible:ring-offset-0"
         >
-          <span className="block font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{c.etiqueta}</span>
-          <span className="mt-1 block break-words font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{c.valor}</span>
+          <span className="block font-inter text-sm text-suave">{c.etiqueta}</span>
+          <span className="mt-1 block break-words font-inter text-base font-semibold text-texto">{c.valor}</span>
         </Link>
       ))}
     </section>

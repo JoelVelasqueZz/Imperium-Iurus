@@ -6,6 +6,7 @@ import { AvisosProvider } from '@/components/crm/AvisosProvider'
 import CrmNav from '@/components/crm/CrmNav'
 import CrmTopBar from '@/components/crm/CrmTopBar'
 import { NombreUbicacionContext } from '@/components/crm/UbicacionNombre'
+import { useTemaPanel } from '@/components/admin/MarcoPanel'
 import type { SeccionMenu } from '@/lib/crm/permisos'
 
 type Props = {
@@ -23,6 +24,7 @@ type Props = {
  */
 export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombre, rolEtiqueta, children }: Props) {
   const pathname = usePathname()
+  const { claro } = useTemaPanel()
   // El menú queda abierto solo en la ruta donde se abrió: al navegar (también con «atrás») se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null)
   const abierto = abiertoEn === pathname
@@ -49,10 +51,10 @@ export default function CrmArmazon({ items, contadores, mostrarPanelAdmin, nombr
   return (
     <AvisosProvider>
     <NombreUbicacionContext.Provider value={setNombreUbicacion}>
-    <div className="flex min-h-screen bg-primary">
+    <div className="flex min-h-dvh bg-fondo">
       {/* Solo en el CRM: el hueco de la barra de desplazamiento queda reservado, así que aparezca o no la barra
           no mueve el encabezado ni la lista. Se quita al salir del CRM (el elemento deja de existir). */}
-      <style>{'html { scrollbar-gutter: stable; }'}</style>
+      <style>{`html { scrollbar-gutter: stable; ${claro ? 'color-scheme: light; background: #DDD7C8;' : ''} }`}</style>
       <CrmNav items={items} contadores={contadores} mostrarPanelAdmin={mostrarPanelAdmin} abierto={abierto} onCerrar={cerrar} />
       <div className="min-w-0 flex-1 lg:ml-56">
         <CrmTopBar

@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BarChart3, Bell, CalendarDays, Clock, ClipboardCheck, Copy, FileText, History, LayoutDashboard, LayoutPanelLeft, ListTodo, ShieldCheck, UserCog, Users, UsersRound, X } from 'lucide-react'
+import { BarChart3, Bell, CalendarDays, Clock, ClipboardCheck, Copy, FileText, History, LayoutDashboard, LayoutPanelLeft, ListTodo, Moon, ShieldCheck, Sun, UserCog, Users, UsersRound, X } from 'lucide-react'
+import { useTemaPanel } from '@/components/admin/MarcoPanel'
 import type { SeccionMenu } from '@/lib/crm/permisos'
 
 const ICONOS = {
@@ -39,6 +41,7 @@ const ENFOCABLES = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-
 
 export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abierto, onCerrar }: Props) {
   const pathname = usePathname()
+  const { claro, alternar } = useTemaPanel()
   const panel = useRef<HTMLElement>(null)
   const cerrarRef = useRef(onCerrar)
   useEffect(() => { cerrarRef.current = onCerrar })
@@ -85,7 +88,7 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
   return (
     <>
       {abierto && (
-        <div aria-hidden="true" onClick={() => onCerrar(true)} className="fixed inset-0 z-40 bg-black/60 lg:hidden" />
+        <div aria-hidden="true" onClick={() => onCerrar(true)} className="fixed inset-0 z-40 bg-black/70 lg:hidden" />
       )}
       <aside
         id="crm-menu"
@@ -93,26 +96,26 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
         role={abierto ? 'dialog' : undefined}
         aria-modal={abierto ? true : undefined}
         aria-label={abierto ? 'Menú del CRM' : undefined}
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-[var(--crm-fondo-menu)] transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-linea bg-barra transition-transform duration-200 lg:z-30 lg:w-56 lg:max-w-none lg:translate-x-0 lg:visible ${
           abierto ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-      {/* Marca centrada (en móvil, con el botón de cerrar) */}
-      <div className="relative border-b border-border px-5 py-5 text-center">
-        <p className="font-cinzel text-lg font-bold uppercase tracking-[0.35em] text-gold">CRM</p>
-        <p className="mt-0.5 font-cinzel text-[10px] uppercase tracking-[0.3em] text-gold/50">Imperium Iuris</p>
+      {/* Marca (en móvil, con el botón de cerrar) */}
+      <div className="relative flex items-center gap-2.5 border-b border-linea px-5 py-4">
+        <Image src="/isotipo-aguila-menu.png" alt="" width={225} height={192} className="h-9 w-auto" priority />
+        <p className="font-trajan text-sm font-bold leading-tight text-acento">Imperium Iuris<span className="block text-texto">CRM</span></p>
         <button
           type="button"
           data-cerrar-menu
           onClick={() => onCerrar(true)}
           aria-label="Cerrar menú"
-          className="focus-gold absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded text-text-muted hover:bg-white/5 hover:text-gold lg:hidden"
+          className="focus-gold absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-suave hover:bg-texto/5 hover:text-acento lg:hidden"
         >
           <X size={20} aria-hidden="true" />
         </button>
       </div>
 
-      <nav aria-label="Secciones del CRM" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
+      <nav aria-label="Secciones del CRM" className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
         {items.map(({ href, label, icono }) => {
           const Icono = ICONOS[icono]
           const activo = href === '/admin/crm' ? pathname === href : pathname.startsWith(href)
@@ -123,32 +126,40 @@ export default function CrmNav({ items, contadores = {}, mostrarPanelAdmin, abie
               href={href}
               onClick={alElegir}
               aria-current={activo ? 'page' : undefined}
-              className={`focus-gold flex items-center gap-3 rounded px-3 py-[9px] font-montserrat text-sm font-medium transition-colors ${
-                activo ? 'bg-gold/10 text-gold' : 'text-text-muted hover:bg-white/5 hover:text-gold/80'
+              className={`focus-gold flex min-h-11 items-center gap-3 rounded-md px-3 font-inter text-base font-medium transition-colors lg:text-sm ${
+                activo ? 'bg-texto/10 font-semibold text-acento' : 'text-texto hover:bg-texto/10'
               }`}
             >
-              <Icono size={15} className="shrink-0" aria-hidden="true" />
+              <Icono size={20} className="shrink-0" aria-hidden="true" />
               <span className="flex-1">{label}</span>
               {pendientes > 0 && (
-                <span className="font-montserrat text-xs tabular-nums text-gold">{pendientes}</span>
+                <span className="font-inter text-sm font-semibold tabular-nums text-acento">{pendientes}</span>
               )}
             </Link>
           )
         })}
       </nav>
 
-      {mostrarPanelAdmin && (
-        <div className="border-t border-border p-3">
+      <div className="space-y-1 border-t border-linea p-2">
+        <button
+          type="button"
+          onClick={alternar}
+          className="focus-gold flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left font-inter text-base font-medium text-texto transition-colors hover:bg-texto/10 lg:text-sm"
+        >
+          {claro ? <Moon size={20} className="shrink-0" aria-hidden="true" /> : <Sun size={20} className="shrink-0" aria-hidden="true" />}
+          {claro ? 'Modo oscuro' : 'Modo claro'}
+        </button>
+        {mostrarPanelAdmin && (
           <Link
             href="/admin/agenda"
             onClick={alElegir}
-            className="focus-gold flex items-center gap-3 rounded px-3 py-2.5 font-montserrat text-sm font-medium text-text-muted transition-colors hover:bg-white/5 hover:text-gold/80"
+            className="focus-gold flex min-h-11 items-center gap-3 rounded-md px-3 font-inter text-base font-medium text-texto transition-colors hover:bg-texto/10 lg:text-sm"
           >
-            <LayoutPanelLeft size={15} className="shrink-0" aria-hidden="true" />
+            <LayoutPanelLeft size={20} className="shrink-0" aria-hidden="true" />
             Panel admin
           </Link>
-        </div>
-      )}
+        )}
+      </div>
       </aside>
     </>
   )

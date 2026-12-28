@@ -36,7 +36,7 @@ function Resaltado({ texto, busqueda }: { texto: string; busqueda: string }) {
   return (
     <>
       {texto.slice(0, c.inicio)}
-      <span className="font-semibold text-gold">{texto.slice(c.inicio, c.fin)}</span>
+      <span className="font-semibold text-acento">{texto.slice(c.inicio, c.fin)}</span>
       {texto.slice(c.fin)}
     </>
   )
@@ -154,12 +154,12 @@ export default function SelectorBuscable({
         onClick={() => (abierto ? cerrar(true) : abrir())}
         onKeyDown={teclasBoton}
         style={{ width: ancho }}
-        className={`focus-gold flex max-w-full items-center gap-2 pl-3 pr-2.5 text-left font-montserrat ${
+        className={`focus-gold flex max-w-full items-center gap-2 pl-3 pr-2.5 text-left font-inter ${
           barra
-            ? 'h-[42px] sm:max-w-[240px] rounded-[10px] border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
+            ? 'h-12 sm:max-w-[240px] rounded-md border border-campo bg-panel text-base text-texto focus:border-acento'
             : compacto
-            ? 'h-[38px] border border-border bg-card-bg text-xs text-text-light focus:border-gold'
-            : 'h-10 rounded-md border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] text-sm text-[color:var(--crm-texto-2)] focus:border-gold'
+            ? 'h-12 rounded-md border border-campo bg-panel text-base text-texto focus:border-acento'
+            : 'h-12 rounded-md border border-campo bg-panel text-base text-texto focus:border-acento'
         }`}
       >
         <span className="min-w-0 flex-1 truncate">{rotulo}</span>
@@ -169,11 +169,11 @@ export default function SelectorBuscable({
       {abierto && (
         <div
           ref={panel}
-          className="absolute inset-x-0 z-40 mt-1 overflow-hidden rounded-md border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] shadow-xl shadow-black/40 sm:right-auto sm:top-full sm:w-max sm:min-w-full sm:max-w-[min(440px,calc(100vw-1rem))]"
+          className="absolute inset-x-0 z-40 mt-1 overflow-hidden rounded-md border border-linea bg-panel shadow-xl shadow-black/40 sm:right-auto sm:top-full sm:w-max sm:min-w-full sm:max-w-[min(440px,calc(100vw-1rem))]"
         >
           {buscable && (
-            <div className="flex items-center gap-2 border-b border-[color:var(--crm-borde)] px-3">
-              <Search size={16} className="shrink-0 text-[color:var(--crm-texto-sec)]" aria-hidden="true" />
+            <div className="flex items-center gap-2 border-b border-linea px-3">
+              <Search size={16} className="shrink-0 text-suave" aria-hidden="true" />
               <input
                 ref={campo}
                 type="text"
@@ -193,7 +193,7 @@ export default function SelectorBuscable({
                 }}
                 onKeyDown={teclasPanel}
                 // 16 px en móvil: con menos, iOS hace zoom al enfocar.
-                className="h-10 w-0 min-w-0 flex-1 bg-transparent font-montserrat text-[16px] text-[color:var(--crm-texto-menu)] outline-none placeholder:text-[color:var(--crm-texto-sec)] sm:text-[14px]"
+                className="h-11 w-0 min-w-0 flex-1 bg-transparent font-inter text-base text-texto outline-none placeholder:text-suave"
               />
             </div>
           )}
@@ -205,7 +205,7 @@ export default function SelectorBuscable({
             tabIndex={-1}
             aria-activedescendant={buscable ? undefined : idOpcion(indice)}
             onKeyDown={buscable ? undefined : teclasPanel}
-            className="max-h-[320px] overflow-y-auto py-1 outline-none [color-scheme:dark]"
+            className="max-h-[320px] overflow-y-auto py-1 outline-none"
           >
             {visibles.map((o, i) => (
               <li
@@ -217,16 +217,16 @@ export default function SelectorBuscable({
                 // El foco no sale del buscador al hacer clic.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => elegir(o)}
-                className={`flex cursor-pointer items-center gap-3 px-3 py-2 font-montserrat text-[14px] text-[color:var(--crm-texto-menu)] ${i === indice ? 'bg-[var(--crm-activo)]' : ''}`}
+                className={`flex cursor-pointer items-center min-h-11 gap-3 px-3 py-2 font-inter text-base text-texto ${i === indice ? 'bg-texto/10' : ''}`}
               >
                 <span className="min-w-0 flex-1 break-words">
                   {o === todas ? o.etiqueta : <Resaltado texto={o.etiqueta} busqueda={busqueda} />}
                 </span>
-                {o.valor === elegida.valor && <Check size={16} className="shrink-0 text-gold" aria-hidden="true" />}
+                {o.valor === elegida.valor && <Check size={16} className="shrink-0 text-acento" aria-hidden="true" />}
               </li>
             ))}
           </ul>
-          <p role="status" className={busqueda.trim() && filtradas.length === 0 ? 'break-words px-3 pb-2 font-montserrat text-[14px] text-[color:var(--crm-texto-sec)]' : 'sr-only'}>
+          <p role="status" className={busqueda.trim() && filtradas.length === 0 ? 'break-words px-3 pb-2 font-inter text-sm text-suave' : 'sr-only'}>
             {busqueda.trim() && filtradas.length === 0 ? `Sin resultados para «${busqueda.trim()}»` : ''}
           </p>
         </div>

@@ -180,7 +180,7 @@ export default function AgendarCitaForm({
   const aviso = errorCarga ?? errorVerificar ?? (sinHorario ? (
     <>
       Este abogado aún no tiene horario configurado.
-      {actualizado.disp.horario_url && <> <Link href={actualizado.disp.horario_url} className="focus-gold text-gold underline underline-offset-2">Configurar su horario</Link></>}
+      {actualizado.disp.horario_url && <> <Link href={actualizado.disp.horario_url} className="focus-gold text-acento underline underline-offset-2">Configurar su horario</Link></>}
     </>
   ) : verificando ? 'Verificando…'
     : !actualizado ? 'Cargando disponibilidad…'
@@ -190,7 +190,7 @@ export default function AgendarCitaForm({
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (dia && elegido) void guardar(dia, elegido) }} className="grid items-start gap-4 lg:grid-cols-2">
       <section aria-label="Abogado y día" className={TARJETA_COMPACTA}>
-        <div className="mb-3 grid grid-cols-3 items-end gap-3 border-b border-[color:var(--crm-borde)] pb-3">
+        <div className="mb-3 grid grid-cols-3 items-end gap-3 border-b border-linea pb-3">
           <div className="col-span-2 min-w-0">
             <label htmlFor="ac-abogado" className={CLASE_ETIQUETA}>1. Abogado</label>
             <select id="ac-abogado" value={abogado} onChange={(e) => { setAbogado(e.target.value); olvidarHoras() }} className={CAMPO}>
@@ -199,7 +199,7 @@ export default function AgendarCitaForm({
           </div>
           <div>
             <p className={CLASE_ETIQUETA}>Duración</p>
-            <p className="flex h-11 items-center font-montserrat text-sm text-text-light">{duracionMin} minutos</p>
+            <p className="flex h-11 items-center font-inter text-base text-texto">{duracionMin} minutos</p>
           </div>
         </div>
         <CalendarioMes mes={mes} hoy={hoy} dias={actualizado?.dias ?? null} elegido={dia}
@@ -216,23 +216,23 @@ export default function AgendarCitaForm({
 
         <section aria-labelledby="ac-confirmar" className={`${TARJETA_COMPACTA} space-y-2`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="ac-confirmar" className="font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted">4. Confirmar</h2>
-            <p aria-live="polite" className="font-montserrat text-sm font-semibold text-[color:var(--crm-texto)]">{resumen}</p>
+            <h2 id="ac-confirmar" className="font-inter text-sm font-medium text-suave">4. Confirmar</h2>
+            <p aria-live="polite" className="font-inter text-base font-semibold text-texto">{resumen}</p>
           </div>
           {actual && (
-            <p className="text-right font-montserrat text-xs text-[color:var(--crm-texto-sec)]">Antes: {fmtFechaCorta(actual.fecha)} {actual.hora}</p>
+            <p className="text-right font-inter text-sm text-suave">Antes: {fmtFechaCorta(actual.fecha)} {actual.hora}</p>
           )}
 
           {modo === 'nueva' && (
             <div>
-              <label htmlFor="ac-mensaje" className="mb-1 block font-montserrat text-xs text-text-muted">Nota para la cita (opcional)</label>
+              <label htmlFor="ac-mensaje" className="mb-1 block font-inter text-sm text-suave">Nota para la cita (opcional)</label>
               <textarea id="ac-mensaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={2} maxLength={1000}
                 placeholder="Qué debe traer el cliente, temas a tratar…" className={`${CLASE_INPUT} block resize-y`} />
             </div>
           )}
 
           {tareaReagendar && (
-            <label className="flex items-start gap-2 font-montserrat text-xs text-text-light">
+            <label className="flex items-start gap-2 font-inter text-sm text-texto">
               <input type="checkbox" checked={completarTarea} onChange={(e) => setCompletarTarea(e.target.checked)} className="mt-0.5 accent-gold" />
               <span>Completar la tarea: «{tareaReagendar}»</span>
             </label>

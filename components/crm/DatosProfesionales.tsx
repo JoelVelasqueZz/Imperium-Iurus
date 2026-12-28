@@ -55,7 +55,7 @@ function Dato({ etiqueta, children, ayuda }: { etiqueta: string; children: React
   return (
     <div className="min-w-0">
       <dt className={CLASE_ETIQUETA}>{etiqueta}</dt>
-      <dd className="break-words font-montserrat text-sm text-text-light">{children}</dd>
+      <dd className="break-words font-inter text-base text-texto">{children}</dd>
       {ayuda && <dd className={AYUDA}>{ayuda}</dd>}
     </div>
   )
@@ -160,7 +160,7 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
           </Dato>
           {conEspecialidad && <Dato etiqueta="Especialidad">{base.especialidad ?? 'Sin registrar'}</Dato>}
         </dl>
-        <dl className="grid gap-5 border-t border-white/[0.08] pt-5">
+        <dl className="grid gap-5 border-t border-linea pt-5">
           {!abogadoFijo && <Dato etiqueta="Es abogado">{base.es_abogado ? 'Sí' : 'No'}</Dato>}
           <Dato etiqueta="Habilitación profesional" ayuda={AYUDA_HABILITACION}>
             {base.habilitacion_verificada
@@ -215,7 +215,7 @@ export default function DatosProfesionales({ ficha, editable, esDireccion }: Pro
           )}
         </div>
 
-        <div className="space-y-4 border-t border-white/[0.08] pt-5">
+        <div className="space-y-4 border-t border-linea pt-5">
           {!abogadoFijo && (
             <div>
               <Interruptor etiqueta="Es abogado" activo={v.esAbogado} onCambiar={(x) => { poner('esAbogado', x); if (!x) poner('verificada', false) }}

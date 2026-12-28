@@ -83,7 +83,7 @@ export default function AvisosLista() {
   const columnas: Columna<FilaAviso>[] = [
     { clave: 'estado', titulo: 'Estado', ancho: '110px', render: (a) => <Indicador texto={a.leida_at ? 'Leído' : 'Sin leer'} relleno={a.leida_at ? 'ninguno' : 'dorado'} atenuado={!!a.leida_at} /> },
     { clave: 'titulo', titulo: 'Aviso', ancho: 'auto', render: (a) => a.titulo, texto: (a) => a.titulo },
-    { clave: 'fecha', titulo: 'Recibido', ancho: '176px', noCortar: true, render: (a) => formatoFechaHora(a.created_at) },
+    { clave: 'fecha', titulo: 'Recibido', ancho: '200px', noCortar: true, render: (a) => formatoFechaHora(a.created_at) },
   ]
 
   async function marcar(a: FilaAviso): Promise<boolean> {

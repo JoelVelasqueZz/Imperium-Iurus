@@ -115,7 +115,7 @@ export default function AsignacionesLista() {
               <label htmlFor="asig-motivo" className={CLASE_ETIQUETA}>Motivo del rechazo</label>
               <textarea id="asig-motivo" rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} className={CLASE_INPUT}
                 aria-invalid={campos.motivo ? true : undefined} />
-              {campos.motivo && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo}</p>}
+              {campos.motivo && <p className="mt-1 font-inter text-sm text-peligro">{campos.motivo}</p>}
             </div>
           </PanelAccion>
         )

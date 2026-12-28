@@ -99,7 +99,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
   return (
     <div className="space-y-4">
       {hayAcciones && (
-        <div className="flex flex-wrap items-center gap-3 border border-border bg-card-bg px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-linea bg-panel px-4 py-2.5">
           {permisos.editar && <Link href={`/admin/crm/contactos/${contactoId}/editar`} className={BOTON_BARRA}>Editar</Link>}
           {permisos.crear_solicitud && <Link href={`/admin/crm/solicitudes/nueva?contacto=${contactoId}`} className={BOTON_BARRA}>Nueva solicitud</Link>}
           <MenuMasAcciones acciones={masAcciones} />
@@ -113,7 +113,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           etiquetaGuardar={reservada ? 'Quitar reserva' : 'Marcar reserva'}
           resumen={reservada
             ? 'La ficha dejará de estar restringida: la verán quienes ven los contactos normales.'
-            : <>Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-gold">Al guardar dejarás de ver este contacto.</span>}</>}
+            : <>Solo la verán Dirección y quienes estén activos en el equipo de algún caso de este contacto. Dejará de aparecer en búsquedas, listados y conteos de los demás.{pierdeAccesoAlReservar && <span className="mt-1 block text-acento">Al guardar dejarás de ver este contacto.</span>}</>}
           onGuardar={() => patch({ reserva_reforzada: !reservada }, reservada ? 'Reserva reforzada retirada.' : 'Reserva reforzada marcada.')}
           onCancelar={cerrar}
         />
@@ -130,7 +130,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
             <label htmlFor="ct-motivo" className={CLASE_ETIQUETA}>Motivo (obligatorio)</label>
             <textarea id="ct-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className={CLASE_INPUT}
               aria-invalid={errorCampo ? true : undefined} aria-describedby={errorCampo ? 'ct-motivo-error' : undefined} />
-            {errorCampo && <p id="ct-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{errorCampo}</p>}
+            {errorCampo && <p id="ct-motivo-error" className="mt-1 font-inter text-sm text-peligro">{errorCampo}</p>}
           </div>
         </PanelAccion>
       )}
@@ -154,7 +154,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           onCancelar={cerrar}
         >
           {otra
-            ? <p className="font-montserrat text-xs text-text-light">Otra ficha: <span className="text-gold">{otra.nombre}</span> <button type="button" onClick={() => setOtra(null)} className="focus-gold ml-2 text-text-muted underline">cambiar</button></p>
+            ? <p className="font-inter text-sm text-texto">Otra ficha: <span className="text-acento">{otra.nombre}</span> <button type="button" onClick={() => setOtra(null)} className="focus-gold ml-2 text-suave underline">cambiar</button></p>
             : <BuscadorContacto etiqueta="Buscar la otra ficha" excluirId={contactoId} onElegir={setOtra} />}
           <div>
             <label htmlFor="ct-coincidencia" className={CLASE_ETIQUETA}>Motivo de la sospecha</label>
@@ -181,13 +181,13 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           onCancelar={cerrar}
         >
           {otra
-            ? <p className="font-montserrat text-xs text-text-light">Ficha: <span className="text-gold">{otra.nombre}</span> <button type="button" onClick={() => setOtra(null)} className="focus-gold ml-2 text-text-muted underline">cambiar</button></p>
+            ? <p className="font-inter text-sm text-texto">Ficha: <span className="text-acento">{otra.nombre}</span> <button type="button" onClick={() => setOtra(null)} className="focus-gold ml-2 text-suave underline">cambiar</button></p>
             : <BuscadorContacto etiqueta={tipo === 'empresa' ? 'Buscar la persona' : 'Buscar la empresa'} tipo={tipo === 'empresa' ? 'persona' : 'empresa'} excluirId={contactoId} onElegir={setOtra} />}
           <div>
             <label htmlFor="ct-cargo" className={CLASE_ETIQUETA}>Cargo (opcional)</label>
             <input id="ct-cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} maxLength={120} className={CLASE_INPUT} />
           </div>
-          <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
+          <label className="flex items-center gap-3 font-inter text-sm text-texto">
             <input type="checkbox" checked={representante} onChange={(e) => setRepresentante(e.target.checked)} className="focus-gold h-4 w-4 accent-gold" />
             Es representante legal
           </label>
@@ -199,11 +199,11 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
           <h2 id="ct-vinculos" className={TITULO_SECCION}>
             {tipo === 'empresa' ? 'Personas de contacto' : 'Empresas vinculadas'}
           </h2>
-          <ul className="mt-3 divide-y divide-border border border-border bg-card-bg">
+          <ul className="mt-3 divide-y divide-linea rounded-[10px] border border-linea bg-panel">
             {vinculados.map((v) => (
-              <li key={v.id} className="flex items-center justify-between gap-3 px-5 py-3 font-montserrat text-xs">
-                <Link href={`/admin/crm/contactos/${v.id}`} className="focus-gold min-w-0 flex-1 truncate text-text-light hover:text-gold">{v.nombre}</Link>
-                <span className="shrink-0 text-text-muted">{[v.cargo, v.es_representante_legal ? 'Representante legal' : null].filter(Boolean).join(', ')}</span>
+              <li key={v.id} className="flex items-center justify-between gap-3 px-5 py-3 font-inter text-sm">
+                <Link href={`/admin/crm/contactos/${v.id}`} className="focus-gold -my-3 min-w-0 flex-1 truncate py-3 text-texto hover:text-acento">{v.nombre}</Link>
+                <span className="shrink-0 text-suave">{[v.cargo, v.es_representante_legal ? 'Representante legal' : null].filter(Boolean).join(', ')}</span>
                 {permisos.vincular && (
                   <button
                     type="button"
@@ -212,7 +212,7 @@ export default function ContactoAcciones({ contactoId, tipo, updatedAt, reservad
                       empresa_id: tipo === 'empresa' ? contactoId : v.id,
                       persona_id: tipo === 'empresa' ? v.id : contactoId,
                     }, 'Vínculo quitado.')}
-                    className="focus-gold shrink-0 text-text-muted underline hover:text-red-400"
+                    className="focus-gold shrink-0 text-suave underline hover:text-peligro -my-3 inline-block py-3"
                   >
                     Quitar
                   </button>

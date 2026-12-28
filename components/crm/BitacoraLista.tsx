@@ -49,7 +49,7 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
   ]
 
   const columnas: Columna<FilaBitacora>[] = [
-    { clave: 'fecha', titulo: 'Fecha', ancho: '176px', noCortar: true, render: (f) => formatoFechaHora(f.created_at), texto: (f) => formatoFechaHora(f.created_at) },
+    { clave: 'fecha', titulo: 'Fecha', ancho: '200px', noCortar: true, render: (f) => formatoFechaHora(f.created_at), texto: (f) => formatoFechaHora(f.created_at) },
     { clave: 'accion', titulo: 'Acción', ancho: '19%', render: (f) => f.accion_etiqueta, texto: (f) => f.accion_etiqueta },
     { clave: 'entidad', titulo: 'Entidad', ancho: '12%', render: (f) => f.entidad_etiqueta, texto: (f) => f.entidad_etiqueta },
     { clave: 'usuario', titulo: 'Usuario', ancho: '19%', render: (f) => f.usuario ?? 'Automático', texto: (f) => f.usuario ?? 'Automático' },
@@ -77,39 +77,39 @@ export default function BitacoraLista({ acciones, usuarios }: Props) {
         if (!fila || !verDetalle) return null
         return (
           <PanelAccion titulo={`Detalle: ${fila.accion_etiqueta}`} etiquetaGuardar="Cerrar" ocultarCancelar onGuardar={() => setVerDetalle(false)} onCancelar={() => setVerDetalle(false)}>
-            <dl className="space-y-3 font-montserrat text-xs">
+            <dl className="space-y-3 font-inter text-sm">
               <div>
-                <dt className="mb-1 text-xs uppercase tracking-wide text-text-muted">Cambios (antes → después)</dt>
+                <dt className="mb-1 text-sm text-suave">Cambios (antes → después)</dt>
                 <dd>
                   {fila.cambios.length > 0 ? (
-                    <ul className="space-y-1 text-text-light">{fila.cambios.map((l) => <li key={l}>{l}</li>)}</ul>
+                    <ul className="space-y-1 text-texto">{fila.cambios.map((l) => <li key={l}>{l}</li>)}</ul>
                   ) : (
-                    <p className="text-text-muted">Sin cambios de valores registrados.</p>
+                    <p className="text-suave">Sin cambios de valores registrados.</p>
                   )}
                 </dd>
               </div>
               {fila.detalle_lineas.length > 0 && (
                 <div>
-                  <dt className="mb-1 text-xs uppercase tracking-wide text-text-muted">Detalle</dt>
-                  <dd><ul className="space-y-1 text-text-light">{fila.detalle_lineas.map((l) => <li key={l}>{l}</li>)}</ul></dd>
+                  <dt className="mb-1 text-sm text-suave">Detalle</dt>
+                  <dd><ul className="space-y-1 text-texto">{fila.detalle_lineas.map((l) => <li key={l}>{l}</li>)}</ul></dd>
                 </div>
               )}
             </dl>
-            <details className="font-montserrat text-xs">
-              <summary className="focus-gold cursor-pointer text-text-muted hover:text-gold">Ver datos técnicos</summary>
+            <details className="font-inter text-sm">
+              <summary className="focus-gold cursor-pointer text-suave hover:text-acento">Ver datos técnicos</summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Antes</p>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.valores_antes)}</pre>
+                  <p className="mb-1 text-sm text-suave">Antes</p>
+                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-texto">{json(fila.valores_antes)}</pre>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Después</p>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.valores_despues)}</pre>
+                  <p className="mb-1 text-sm text-suave">Después</p>
+                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-texto">{json(fila.valores_despues)}</pre>
                 </div>
                 {fila.detalle !== null && fila.detalle !== undefined && (
                   <div className="sm:col-span-2">
-                    <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Detalle</p>
-                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-text-light">{json(fila.detalle)}</pre>
+                    <p className="mb-1 text-sm text-suave">Detalle</p>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-texto">{json(fila.detalle)}</pre>
                   </div>
                 )}
               </div>

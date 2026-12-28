@@ -241,13 +241,13 @@ export default function ListaSeleccionable<T>({
   return (
     <div className={tarjeta ? 'mx-auto w-full max-w-[1168px]' : undefined}>
       {/* ── Parte superior: título, buscador, filtros y acciones ─────────── */}
-      <div className="space-y-4 px-6 pb-4 pt-6">
+      <div className="space-y-4 px-4 pb-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
         {tarjeta ? (
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-baseline gap-3.5">
-              <h1 className="font-cinzel text-[30px] font-bold leading-tight tracking-wide text-[color:var(--crm-dorado)]">{titulo}</h1>
+              <h1 className="font-trajan text-2xl font-bold leading-tight text-acento lg:text-3xl">{titulo}</h1>
               {!cargando && !error && (
-                <span className="font-montserrat text-sm text-[color:var(--crm-texto-sec)]">{total} {total === 1 ? singular : plural}</span>
+                <span className="font-inter text-base text-suave">{total} {total === 1 ? singular : plural}</span>
               )}
             </div>
             {accionPrincipal && (
@@ -275,14 +275,14 @@ export default function ListaSeleccionable<T>({
                   type="button"
                   aria-pressed={activa}
                   onClick={() => cambiar(vistas, o.valor)}
-                  className={`focus-gold inline-flex h-9 items-center gap-2 rounded-full border px-3.5 font-montserrat text-[13px] font-semibold transition-colors ${
+                  className={`focus-gold inline-flex h-11 items-center gap-2 rounded-full border px-3.5 font-inter text-sm font-semibold transition-colors ${
                     activa
-                      ? 'border-[color:var(--crm-texto)] bg-[var(--crm-texto)] text-[color:var(--crm-sobre-dorado)]'
-                      : 'border-[color:var(--crm-borde-fuerte)] text-[color:var(--crm-texto-2)] hover:border-[color:var(--crm-dorado)]'
+                      ? 'border-texto bg-texto font-semibold text-fondo'
+                      : 'border-campo text-texto hover:border-acento'
                   }`}
                 >
                   {o.etiqueta}
-                  {n !== null && <span className={`text-xs ${activa ? 'text-[color:var(--crm-gris-azul)]' : 'text-[color:var(--crm-texto-sec)]'}`}>{n}</span>}
+                  {n !== null && <span className={`text-sm ${activa ? 'text-fondo' : 'text-suave'}`}>{n}</span>}
                 </button>
               )
             })}
@@ -294,7 +294,7 @@ export default function ListaSeleccionable<T>({
             {buscador && (
               <div className="relative min-w-[220px] flex-1">
                 <label htmlFor="crm-buscar" className="sr-only">{tarjeta ? `Buscar ${plural}` : 'Buscar'}</label>
-                <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+                <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-suave" />
                 <input
                   id="crm-buscar"
                   type="search"
@@ -303,16 +303,16 @@ export default function ListaSeleccionable<T>({
                   onChange={(e) => setQ(e.target.value)}
                   placeholder={buscador.placeholder}
                   className={tarjeta
-                    ? 'focus-gold h-[42px] w-full rounded-[10px] border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] pl-9 pr-3 font-montserrat text-sm text-[color:var(--crm-texto)] placeholder:text-[color:var(--crm-texto-sec)] focus:border-gold'
-                    : 'focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/80 focus:border-gold'}
+                    ? 'campo !pl-10'
+                    : 'campo !pl-10'}
                 />
               </div>
             )}
             {filtros.filter((f) => f.tipo !== 'vistas').map((f) => (
-              <div key={f.nombre}>
+              <div key={f.nombre} className={tarjeta ? undefined : 'max-sm:min-w-0 max-sm:flex-[1_1_130px] max-sm:[&_button]:!w-full'}>
                 {f.tipo === 'select' ? (
                   <>
-                    {!tarjeta && <span aria-hidden="true" className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">{f.etiqueta}</span>}
+                    {!tarjeta && <span aria-hidden="true" className="mb-1 block font-inter text-sm text-suave">{f.etiqueta}</span>}
                     <SelectorBuscable
                       compacto={!tarjeta}
                       barra={tarjeta}
@@ -330,7 +330,7 @@ export default function ListaSeleccionable<T>({
                   </>
                 ) : (
                   <>
-                    <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-montserrat text-xs uppercase tracking-wide text-text-muted">
+                    <label htmlFor={`crm-f-${f.nombre}`} className="mb-1 block font-inter text-sm text-suave">
                       {f.etiqueta}
                     </label>
                     <input
@@ -338,7 +338,7 @@ export default function ListaSeleccionable<T>({
                       type={f.tipo}
                       value={valores[f.nombre] ?? ''}
                       onChange={(e) => setValores((v) => ({ ...v, [f.nombre]: e.target.value }))}
-                      className="focus-gold h-[38px] border border-border bg-card-bg px-3 font-montserrat text-xs text-text-light focus:border-gold"
+                      className="campo"
                     />
                   </>
                 )}
@@ -359,12 +359,12 @@ export default function ListaSeleccionable<T>({
       </div>
 
       {/* ── Lista: se desplaza con la página; el encabezado queda fijo bajo la barra superior ── */}
-      <div className="crm-lista px-6 pb-6">
+      <div className="crm-lista px-4 pb-8 sm:px-6 lg:px-8">
         {/* Sin overflow oculto: el encabezado de la tabla debe poder quedar fijo al desplazar. */}
-        <div className={tarjeta ? 'rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]' : undefined}>
+        <div className={tarjeta ? 'rounded-[10px] border border-linea bg-panel' : undefined}>
         {tarjeta && (
-          <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-[14px] border-b border-[color:var(--crm-borde)] bg-[var(--crm-superficie-hundida)] px-4 py-2">
-            <p aria-live="polite" className="min-w-[8rem] flex-1 truncate font-montserrat text-[13px] text-[color:var(--crm-texto-2)]">
+          <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-[10px] border-b border-linea bg-fondo px-4 py-2">
+            <p aria-live="polite" className="min-w-[8rem] flex-1 truncate font-inter text-sm text-texto">
               {filaSeleccionada ? etiquetaSeleccion(filaSeleccionada) : pista}
             </p>
             {filaSeleccionada && <div className="flex flex-wrap gap-2">{barraAcciones?.(filaSeleccionada, ctx)}</div>}
@@ -372,20 +372,20 @@ export default function ListaSeleccionable<T>({
             <span role="status" className="flex h-4 w-4 shrink-0 items-center justify-center">
               {ocupado && (
                 <>
-                  <Loader2 size={16} aria-hidden="true" className="animate-spin text-[color:var(--crm-dorado)]" />
+                  <Loader2 size={16} aria-hidden="true" className="animate-spin text-acento" />
                   <span className="sr-only">Cargando</span>
                 </>
               )}
             </span>
           </div>
         )}
-        <div className={tarjeta ? 'crm-tabla-caja rounded-b-[14px]' : 'contents'}>
-        <table role="grid" aria-label={titulo} aria-busy={ocupado || undefined} className={`w-full border-collapse ${tarjeta ? `table-auto transition-opacity ${ocupado ? 'opacity-50' : ''}` : 'table-fixed'}`}>
-          <thead className={`sticky top-14 z-10 ${tarjeta ? 'bg-[var(--crm-superficie)]' : 'bg-primary'}`}>
-            <tr className="border-b border-border">
+        <div className={tarjeta ? 'crm-tabla-caja rounded-b-[10px]' : 'contents'}>
+        <table role="grid" aria-label={titulo} aria-busy={ocupado || undefined} className={`crm-tabla w-full border-collapse ${tarjeta ? `table-auto transition-opacity ${ocupado ? 'opacity-50' : ''}` : 'table-fixed'}`}>
+          <thead className={`sticky top-14 z-10 ${tarjeta ? 'bg-panel' : 'bg-fondo'}`}>
+            <tr className="border-b border-linea">
               {/* El ancho va en cada encabezado y no en un <col>: así una columna oculta no deja su hueco. */}
               {columnas.map((c) => (
-                <th key={c.clave} scope="col" style={{ width: tarjeta ? (c.ancho === 'auto' ? '100%' : undefined) : c.ancho }} className={`${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}${c.soloAncho ? 'crm-solo-ancho ' : ''}whitespace-nowrap px-3 py-2.5 font-montserrat text-xs ${c.derecha ? 'text-right' : 'text-left'} ${tarjeta ? 'font-semibold text-[color:var(--crm-texto-sec)]' : 'font-medium uppercase tracking-wide text-text-muted'}`}>
+                <th key={c.clave} scope="col" style={{ width: tarjeta ? (c.ancho === 'auto' ? '100%' : undefined) : c.ancho }} className={`${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}${c.soloAncho ? 'crm-solo-ancho ' : ''}whitespace-nowrap px-3 py-2.5 font-inter text-sm ${c.derecha ? 'text-right' : 'text-left'} ${tarjeta ? 'font-semibold text-suave' : 'font-medium text-suave'}`}>
                   {c.titulo}
                 </th>
               ))}
@@ -411,24 +411,27 @@ export default function ListaSeleccionable<T>({
                     if (tarjeta && e.key === 'Enter' && href) { e.preventDefault(); abrir(href); return }
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(id) }
                   }}
-                  className={`cursor-pointer outline-none transition-colors focus-visible:ring-1 focus-visible:ring-gold ${
+                  className={`cursor-pointer outline-none transition-colors focus-visible:ring-1 focus-visible:ring-acento ${
                     tarjeta
-                      ? `h-14 border-t border-[color:var(--crm-borde)] ${activa ? 'bg-[var(--crm-activo)] [&>td:first-child]:shadow-[inset_2px_0_0_var(--crm-dorado)]' : 'hover:bg-[var(--crm-activo)]'}`
-                      : `border-b border-border/60 ${activa ? 'bg-gold/10' : 'hover:bg-white/5'}`
+                      ? `h-14 border-t border-linea ${activa ? 'bg-texto/10 [&>td:first-child]:shadow-[inset_2px_0_0_rgb(var(--acento))]' : 'hover:bg-texto/10'}`
+                      : `border-b border-linea ${activa ? 'bg-acento/10' : 'hover:bg-texto/5'}`
                   }`}
                 >
                   {columnas.map((c) => (
                     <td
                       key={c.clave}
+                      role="gridcell"
+                      data-titulo={c.titulo}
+                      data-principal={c === (columnaEnlace ?? columnas[0]) || undefined}
                       title={c.texto?.(fila)}
-                      className={`px-3 py-3 font-montserrat ${tarjeta ? 'text-sm text-[color:var(--crm-texto-2)]' : 'text-xs text-text-light'} ${c.derecha ? 'text-right tabular-nums ' : ''}${c.soloAncho ? 'crm-solo-ancho ' : ''}${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}${c.dosLineas || c.libre ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${c.noCortar || c.dosLineas || c.libre ? '' : 'overflow-hidden text-ellipsis'}`}
+                      className={`px-3 py-3 font-inter ${tarjeta ? 'text-base text-texto' : 'text-base text-texto'} ${c.derecha ? 'text-right tabular-nums ' : ''}${c.soloAncho ? 'crm-solo-ancho ' : ''}${c.prioridad === 'baja' ? 'crm-prioridad-baja ' : ''}${c.dosLineas || c.libre ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${c.noCortar || c.dosLineas || c.libre ? '' : 'overflow-hidden text-ellipsis'}`}
                     >
                       {/* El recorte a dos líneas va en un bloque interior: en la celda no tiene efecto. */}
-                      <div className={c.dosLineas ? 'line-clamp-2' : 'contents'}>
+                      <div className={`crm-valor ${c.dosLineas ? 'line-clamp-2' : 'contents'}`}>
                         {href && c === columnaEnlace ? (
                           // Sin prefetch: ver un caso reservado queda en la bitácora y no debe registrarse por adelantado.
                           // El clic no selecciona la fila; Ctrl+clic abre otra pestaña como cualquier enlace.
-                          <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="focus-gold hover:text-gold hover:underline">
+                          <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="focus-gold hover:text-acento hover:underline">
                             {c.render(fila)}
                           </Link>
                         ) : c.render(fila)}
@@ -444,10 +447,10 @@ export default function ListaSeleccionable<T>({
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 font-montserrat text-xs text-red-400">{error}</p>
+          <p role="alert" className="mt-4 font-inter text-sm text-peligro">{error}</p>
         )}
         {!cargando && !error && items.length === 0 && (
-          <div className="mt-8 text-center font-montserrat text-xs leading-relaxed text-text-muted">
+          <div className="mt-8 text-center font-inter text-base leading-relaxed text-suave">
             {hayFiltros ? 'Ningún resultado con esa búsqueda o esos filtros.' : vacio}
           </div>
         )}
@@ -457,7 +460,7 @@ export default function ListaSeleccionable<T>({
         <div ref={centinela} aria-hidden="true" className="h-px" />
 
         {items.length > 0 && (
-          <p className={tarjeta ? 'mt-3 font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]' : 'mt-3 font-montserrat text-xs text-text-muted'}>
+          <p className={tarjeta ? 'mt-3 font-inter text-sm text-suave' : 'mt-3 font-inter text-sm text-suave'}>
             Mostrando {items.length}{tarjeta && items.length === total ? '' : ` de ${total}`} {total === 1 ? singular : plural}{tarjeta ? '.' : ''}
           </p>
         )}

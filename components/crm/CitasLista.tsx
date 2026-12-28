@@ -32,7 +32,7 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
   const [sel, setSel] = useState<string | null>(null)
   const seleccionada = [...citas, ...anteriores].find((c) => c.id === sel) ?? null
 
-  if (citas.length === 0 && anteriores.length === 0) return <p className="font-montserrat text-xs text-text-muted">{vacio}</p>
+  if (citas.length === 0 && anteriores.length === 0) return <p className="font-inter text-sm text-suave">{vacio}</p>
 
   const fila = (c: CitaFilaVista) => {
     const activa = c.id === sel
@@ -43,14 +43,14 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
         aria-current={activa ? 'true' : undefined}
         onClick={() => setSel(activa ? null : c.id)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(activa ? null : c.id) } }}
-        className={`focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs outline-none ${activa ? 'bg-gold/10' : 'hover:bg-white/5'}`}
+        className={`focus-gold cursor-pointer px-5 py-3 font-inter text-sm outline-none ${activa ? 'bg-acento/10' : 'hover:bg-texto/5'}`}
       >
-        <p className="text-text-light">
-          <span className="text-gold">{formatoDia(c.fecha)}, {c.hora}</span>
+        <p className="text-texto">
+          <span className="text-acento">{formatoDia(c.fecha)}, {c.hora}</span>
           {', '}{c.abogado ?? 'Sin abogado'}
           {mostrarCaso && c.codigo ? `, ${c.codigo}` : ''}
         </p>
-        <p className="mt-1 text-text-muted">
+        <p className="mt-1 text-suave">
           {c.estado_etiqueta}{c.nombre ? `, ${c.nombre}` : ''}
           {c.motivo_cancelacion ? `. Motivo: ${c.motivo_cancelacion}` : ''}
           <EtiquetaPorMarcar cita={c} className="ml-2" />
@@ -63,18 +63,18 @@ export default function CitasLista({ citas, anteriores = [], vacio, mostrarCaso 
     // En escritorio el panel tiene ancho fijo (como en la Agenda): la lista no cambia de ancho al elegir otra cita.
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">
-        {citas.length > 0 && <ul className="divide-y divide-[color:var(--crm-borde)] overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]">{citas.map(fila)}</ul>}
+        {citas.length > 0 && <ul className="divide-y divide-linea overflow-hidden rounded-[10px] border border-linea bg-panel">{citas.map(fila)}</ul>}
         {anteriores.length > 0 && (
-          <details className="overflow-hidden rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)]">
-            <summary className="focus-gold cursor-pointer px-5 py-3 font-montserrat text-xs text-text-muted hover:text-gold">
+          <details className="overflow-hidden rounded-[10px] border border-linea bg-panel">
+            <summary className="focus-gold cursor-pointer px-5 py-3 font-inter text-sm text-suave hover:text-acento">
               Canceladas anteriores ({anteriores.length})
             </summary>
-            <ul className="divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">{anteriores.map(fila)}</ul>
+            <ul className="divide-y divide-linea border-t border-linea">{anteriores.map(fila)}</ul>
           </details>
         )}
       </div>
-      <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 rounded-[14px] border border-[color:var(--crm-borde)] bg-[var(--crm-superficie)] p-4 xl:sticky xl:top-6">
-        <p aria-live="polite" className="font-montserrat text-xs text-text-muted">
+      <aside aria-label="Cita seleccionada" className="h-fit min-w-0 space-y-4 rounded-[10px] border border-linea bg-panel p-4 xl:sticky xl:top-6">
+        <p aria-live="polite" className="font-inter text-sm text-suave">
           {seleccionada ? `Seleccionada: ${formatoDia(seleccionada.fecha)} ${seleccionada.hora}` : 'Selecciona una cita de la lista para ver sus acciones.'}
         </p>
         <CitaAcciones layout="panel" cita={seleccionada} onCambio={() => setSel(null)} verCaso={mostrarCaso} />

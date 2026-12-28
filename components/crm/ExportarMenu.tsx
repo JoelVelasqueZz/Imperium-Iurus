@@ -15,7 +15,7 @@ export type OpcionExportar = {
 }
 
 const CLASE_OPCION =
-  'flex h-10 w-full items-center gap-3 rounded-md px-[14px] text-left text-[color:var(--crm-texto-menu)] outline-none transition-colors hover:bg-[var(--crm-activo)] focus-visible:bg-[var(--crm-activo)] focus-visible:ring-2 focus-visible:ring-gold'
+  'flex h-11 w-full items-center gap-3 rounded-md px-[14px] text-left text-texto outline-none transition-colors hover:bg-texto/10 focus-visible:bg-texto/10 focus-visible:ring-2 focus-visible:ring-acento'
 
 // Mismos iconos de lucide-react que el menú lateral (CrmNav). Toman el color del texto de la opción
 // (currentColor), así que si el texto cambia en hover o foco, el icono cambia igual.
@@ -95,8 +95,8 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
     return (
       <>
         <Icono size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-        <span aria-hidden="true" className="min-w-0 flex-1 truncate font-montserrat text-[14px]">{o.titulo}</span>
-        <span aria-hidden="true" className="shrink-0 font-montserrat text-[12px] text-[color:var(--crm-texto-sec)]">{texto}</span>
+        <span aria-hidden="true" className="min-w-0 flex-1 truncate font-inter text-sm">{o.titulo}</span>
+        <span aria-hidden="true" className="shrink-0 font-inter text-sm text-suave">{texto}</span>
       </>
     )
   }
@@ -127,7 +127,7 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
             aria-label="Exportar"
             aria-describedby={`${id}-pie`}
             onKeyDown={teclas}
-            className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie)] p-1.5 shadow-xl"
+            className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-campo bg-panel p-1.5 shadow-xl"
           >
             {opciones.map((o) =>
               o.formato === 'pdf' ? (
@@ -140,9 +140,9 @@ export default function ExportarMenu({ opciones }: { opciones: OpcionExportar[] 
                 </button>
               ),
             )}
-            <div role="separator" className="-mx-1.5 mt-1.5 border-t border-[color:var(--crm-borde)]" />
+            <div role="separator" className="-mx-1.5 mt-1.5 border-t border-linea" />
             {/* Nota: se lee como descripción del menú (aria-describedby), no como opción. */}
-            <p id={`${id}-pie`} aria-hidden="true" className="select-none px-[14px] pb-1 pt-2 font-montserrat text-[12px] text-[color:var(--crm-texto-sec)]">
+            <p id={`${id}-pie`} aria-hidden="true" className="select-none px-[14px] pb-1 pt-2 font-inter text-sm text-suave">
               Con el período y filtros actuales
             </p>
           </div>

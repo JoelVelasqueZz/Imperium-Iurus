@@ -31,15 +31,15 @@ type Props = {
 type Campos = Record<string, string>
 
 const CLASE_INPUT =
-  'focus-gold w-full border border-border bg-card-bg px-4 py-3 font-montserrat text-sm text-text-light placeholder-text-muted/80 focus:border-gold disabled:opacity-60'
-const CLASE_ETIQUETA = 'mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-wide text-text-muted'
+  'focus-gold w-full border border-linea bg-panel px-4 py-3 font-inter text-base text-texto placeholder-suave focus:border-acento disabled:opacity-60'
+const CLASE_ETIQUETA = 'mb-1.5 block font-inter text-sm font-medium text-suave'
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: React.ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className={CLASE_ETIQUETA}>{etiqueta}</label>
       {children}
-      {error && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 font-inter text-sm text-peligro">{error}</p>}
     </div>
   )
 }
@@ -159,7 +159,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
           className={CLASE_INPUT}
           {...ariaError('correo')}
         />
-        {editar && <p className="mt-1 font-montserrat text-xs text-text-muted">El correo no se puede cambiar desde aquí.</p>}
+        {editar && <p className="mt-1 font-inter text-sm text-suave">El correo no se puede cambiar desde aquí.</p>}
       </Campo>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -187,7 +187,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
       </div>
 
       {!editar && (
-        <label className="flex items-center gap-3 font-montserrat text-xs text-text-light">
+        <label className="flex items-center gap-3 font-inter text-sm text-texto">
           <input
             type="checkbox"
             checked={abogado}
@@ -195,7 +195,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
             onChange={(e) => setEsAbogado(e.target.checked)}
             className="focus-gold h-4 w-4 accent-gold"
           />
-          Es abogado/a{abogadoFijo && <span className="text-text-muted"> ({rol === 'asociado' ? 'siempre para un asociado' : 'nunca para un externo'})</span>}
+          Es abogado/a{abogadoFijo && <span className="text-suave"> ({rol === 'asociado' ? 'siempre para un asociado' : 'nunca para un externo'})</span>}
         </label>
       )}
 
@@ -203,7 +203,7 @@ export default function UsuarioForm({ modo, roles, inicial, ocultarRol = false }
         <Campo id={id('capacidad_maxima')} etiqueta="Capacidad máxima (casos como titular)" error={errores.capacidad_maxima}>
           <input id={id('capacidad_maxima')} type="number" inputMode="numeric" min={1} step={1} value={capacidad} onChange={(e) => setCapacidad(e.target.value)}
             placeholder="Sin límite" className={CLASE_INPUT} {...ariaError('capacidad_maxima')} />
-          <p className="mt-1 font-montserrat text-xs text-text-muted">Vacío significa sin límite.</p>
+          <p className="mt-1 font-inter text-sm text-suave">Vacío significa sin límite.</p>
         </Campo>
       )}
 

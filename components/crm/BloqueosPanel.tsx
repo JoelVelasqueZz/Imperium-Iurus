@@ -116,17 +116,17 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
 
 
       {bloqueos.length === 0 ? (
-        <p className="font-montserrat text-sm text-text-muted">No hay ausencias próximas.</p>
+        <p className="font-inter text-base text-suave">No hay ausencias próximas.</p>
       ) : (
-        <ul className="divide-y divide-white/[0.08]">
+        <ul className="divide-y divide-linea">
           {bloqueos.map((b) => {
             const enConfirmacion = confirmando === b.id
             return (
               <li key={b.id} className="py-3 first:pt-0">
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="break-words font-montserrat text-sm text-text-light">{b.rango}</p>
-                    <p className="mt-0.5 break-words font-montserrat text-xs text-text-muted">
+                    <p className="break-words font-inter text-base text-texto">{b.rango}</p>
+                    <p className="mt-0.5 break-words font-inter text-sm text-suave">
                       {b.tipo_etiqueta}{b.motivo ? `, ${b.motivo}` : ''}
                     </p>
                   </div>
@@ -138,9 +138,9 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
                   )}
                 </div>
                 {editable && enConfirmacion && (
-                  <div className="mt-2 space-y-2 rounded-md bg-white/[0.04] px-3 py-2">
+                  <div className="mt-2 space-y-2 rounded-md bg-texto/5 px-3 py-2">
                     <div role="group" aria-label="Confirmar quitar la ausencia" className="flex flex-wrap items-center gap-2">
-                      <span className="font-montserrat text-xs text-text-light">¿Quitar esta ausencia? Esas horas volverán a estar disponibles.</span>
+                      <span className="font-inter text-sm text-texto">¿Quitar esta ausencia? Esas horas volverán a estar disponibles.</span>
                       <button type="button" onClick={() => void borrar(b)} disabled={guardando} className={BOTON_BARRA}>
                         {guardando ? 'Quitando…' : 'Sí, quitar'}
                       </button>
@@ -170,8 +170,8 @@ export default function BloqueosPanel({ personalId, bloqueos, editable }: { pers
       )}
 
       {editable && (
-        <form onSubmit={crear} noValidate className="space-y-4 border-t border-white/[0.08] pt-5">
-          <p className="font-montserrat text-sm font-semibold text-text-light">Agregar ausencia</p>
+        <form onSubmit={crear} noValidate className="space-y-4 border-t border-linea pt-5">
+          <p className="font-inter text-base font-semibold text-texto">Agregar ausencia</p>
           <Interruptor etiqueta="Todo el día" activo={todoElDia} onCambiar={cambiarModo} deshabilitado={guardando}
             ayuda={todoElDia ? 'Del primer al último día completos.' : 'Indica también las horas.'} />
           {/* Con horas, el campo es más ancho: en móvil y en la columna estrecha de lg va uno debajo del otro. */}

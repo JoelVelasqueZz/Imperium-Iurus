@@ -121,7 +121,7 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
             <label htmlFor="ta-vence" className={CLASE_ETIQUETA}>Nuevo vencimiento</label>
             <input id="ta-vence" type="datetime-local" value={vence} onChange={(e) => setVence(e.target.value)} className={CLASE_INPUT}
               aria-invalid={campos.vence_at ? true : undefined} aria-describedby={campos.vence_at ? 'ta-vence-error' : undefined} />
-            {campos.vence_at && <p id="ta-vence-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.vence_at}</p>}
+            {campos.vence_at && <p id="ta-vence-error" className="mt-1 font-inter text-sm text-peligro">{campos.vence_at}</p>}
           </div>
           {responsables.length > 0 && (
             <div>
@@ -130,7 +130,7 @@ export default function TareaAcciones({ tarea, onHecho, solo, onCerrar, barra }:
                 <option value="">Sin cambio</option>
                 {responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
               </select>
-              {campos.responsable_id && <p className="mt-1 font-montserrat text-xs text-red-400">{campos.responsable_id}</p>}
+              {campos.responsable_id && <p className="mt-1 font-inter text-sm text-peligro">{campos.responsable_id}</p>}
             </div>
           )}
         </PanelAccion>

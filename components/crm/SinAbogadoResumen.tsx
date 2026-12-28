@@ -25,13 +25,13 @@ export default function SinAbogadoResumen({
   if (citas.length === 0) return null
 
   return (
-    <details className="border border-border bg-card-bg">
-      <summary className="focus-gold cursor-pointer px-4 py-3 font-montserrat text-xs text-text-light">
-        <span className="text-gold">{citas.length} {citas.length === 1 ? 'reserva web sin abogado' : 'reservas web sin abogado'}</span>
-        <span className="text-text-muted">. Selecciona una para asignarle abogado.</span>
+    <details className="rounded-[10px] border border-linea bg-panel">
+      <summary className="focus-gold cursor-pointer px-4 py-3 font-inter text-sm text-texto">
+        <span className="text-acento">{citas.length} {citas.length === 1 ? 'reserva web sin abogado' : 'reservas web sin abogado'}</span>
+        <span className="text-suave">. Selecciona una para asignarle abogado.</span>
       </summary>
-      <div className="space-y-3 border-t border-border">
-        <ul className="divide-y divide-border">
+      <div className="space-y-3 border-t border-linea">
+        <ul className="divide-y divide-linea">
           {citas.map((c) => (
             <FilaCita key={c.id} cita={c} activa={c.id === actual} mostrarAbogado={false} mostrarFecha
               onSel={() => elegir(c.id === actual ? null : c.id)} />

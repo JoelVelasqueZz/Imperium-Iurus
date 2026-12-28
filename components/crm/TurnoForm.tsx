@@ -63,7 +63,7 @@ export default function TurnoForm({ abogados, volverHref }: { abogados: { id: st
     'aria-describedby': campos[nombre] ? `${id}-error` : undefined,
   })
   const mensaje = (id: string, nombre: string) =>
-    campos[nombre] ? <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{campos[nombre]}</p> : null
+    campos[nombre] ? <p id={`${id}-error`} className="mt-1 font-inter text-sm text-peligro">{campos[nombre]}</p> : null
 
   return (
     <form onSubmit={guardar} noValidate className="max-w-2xl space-y-5">
@@ -99,7 +99,7 @@ export default function TurnoForm({ abogados, volverHref }: { abogados: { id: st
         </div>
       </div>
 
-      <p className="font-montserrat text-xs leading-relaxed text-text-muted">
+      <p className="font-inter text-sm leading-relaxed text-suave">
         Varias personas pueden tener turno al mismo tiempo (todas reciben el aviso de una solicitud crítica), pero la misma persona no puede tener dos turnos que se crucen.
       </p>
 

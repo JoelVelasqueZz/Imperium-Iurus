@@ -30,8 +30,8 @@ const GRUPOS: { titulo: string; campos: Campo[] }[] = [
 const CLAVES = GRUPOS.flatMap((g) => g.campos.map((c) => c.clave))
 
 const ENTRADA =
-  'focus-gold w-full min-w-0 rounded-lg border border-[color:var(--crm-borde-fuerte)] bg-[var(--crm-superficie-hundida)] px-3 font-montserrat text-sm text-[color:var(--crm-texto)] focus:border-2 focus:border-[color:var(--crm-dorado)]'
-const SECUNDARIO = 'font-montserrat text-[13px] text-[color:var(--crm-texto-sec)]'
+  'focus-gold w-full min-w-0 rounded-lg border border-campo bg-fondo px-3 font-inter text-base text-texto focus:border-2 focus:border-acento'
+const SECUNDARIO = 'font-inter text-sm text-suave'
 
 const mesCorto = new Intl.DateTimeFormat('es-EC', { timeZone: 'UTC', month: 'short' })
 const fechaActualizado = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', day: 'numeric', month: 'long', year: 'numeric' })
@@ -91,7 +91,7 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
         aria-label="Expediente"
         className={TARJETA_EJECUTIVA}
       >
-        <div className="divide-y divide-[color:var(--crm-borde)]">
+        <div className="divide-y divide-linea">
           {GRUPOS.map((g) => (
             <fieldset key={g.titulo} className="grid gap-x-6 gap-y-3 py-5 first:pt-0 lg:grid-cols-[200px_minmax(0,1fr)]">
               <legend className="sr-only">{g.titulo}</legend>
@@ -110,12 +110,12 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
                   const cambiar = (v: string) => setValores((x) => ({ ...x, [c.clave]: v }))
                   return (
                     <div key={c.clave} className={c.ancho ? 'sm:col-span-2' : ''}>
-                      <label htmlFor={id} className="mb-1.5 block font-montserrat text-[13px] text-[color:var(--crm-texto-2)]">{c.etiqueta}</label>
+                      <label htmlFor={id} className="mb-1.5 block font-inter text-sm text-texto">{c.etiqueta}</label>
                       {c.tipo === 'area'
                         ? <textarea {...comun} rows={3} onChange={(e) => cambiar(e.target.value)} className={`${ENTRADA} py-2.5`} />
                         : <input {...comun} type={c.tipo ?? 'text'} onChange={(e) => cambiar(e.target.value)} className={`${ENTRADA} h-11`} />}
-                      {campos[c.clave] && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-[color:var(--crm-peligro)]">{campos[c.clave]}</p>}
-                      {c.ayuda && <p id={`${id}-ayuda`} className="mt-1 font-montserrat text-xs text-[color:var(--crm-texto-sec)]">{c.ayuda}</p>}
+                      {campos[c.clave] && <p id={`${id}-error`} className="mt-1 font-inter text-sm text-peligro">{campos[c.clave]}</p>}
+                      {c.ayuda && <p id={`${id}-ayuda`} className="mt-1 font-inter text-sm text-suave">{c.ayuda}</p>}
                     </div>
                   )
                 })}
@@ -136,7 +136,7 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
   if (!CLAVES.some((c) => guardado[c])) {
     return (
       <div className={`${TARJETA_EJECUTIVA} flex flex-col items-center gap-3 !py-12 text-center`}>
-        <FileText size={28} aria-hidden="true" className="text-[color:var(--crm-dorado)]" />
+        <FileText size={28} aria-hidden="true" className="text-acento" />
         <h2 className={TITULO_TARJETA_EJECUTIVA}>Aún no hay expediente</h2>
         <p className={`max-w-[46ch] ${SECUNDARIO}`}>
           {editable
@@ -166,16 +166,16 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
       </div>
 
       {(acto || guardado.ultimo_acto) && (
-        <div className="flex items-start gap-4 rounded-[10px] bg-[var(--crm-superficie-hundida)] px-4 py-3.5">
+        <div className="flex items-start gap-4 rounded-[10px] bg-fondo px-4 py-3.5">
           {acto && (
-            <p className="shrink-0 text-center font-montserrat">
-              <span className="block text-xs text-[color:var(--crm-texto-sec)]">{mesCorto.format(acto)} {acto.getUTCFullYear()}</span>
-              <span className="block text-2xl font-bold leading-tight text-[color:var(--crm-dorado)]">{acto.getUTCDate()}</span>
+            <p className="shrink-0 text-center font-inter">
+              <span className="block text-sm text-suave">{mesCorto.format(acto)} {acto.getUTCFullYear()}</span>
+              <span className="block text-2xl font-bold leading-tight text-acento">{acto.getUTCDate()}</span>
             </p>
           )}
           <div className="min-w-0">
-            <p className="font-montserrat text-xs text-[color:var(--crm-texto-sec)]">Último acto</p>
-            <p className="mt-1 whitespace-pre-wrap break-words font-montserrat text-[15px] text-[color:var(--crm-texto)]">{guardado.ultimo_acto || 'Sin descripción'}</p>
+            <p className="font-inter text-sm text-suave">Último acto</p>
+            <p className="mt-1 whitespace-pre-wrap break-words font-inter text-base text-texto">{guardado.ultimo_acto || 'Sin descripción'}</p>
           </div>
         </div>
       )}
@@ -184,7 +184,7 @@ export default function ExpedienteForm({ solicitudId, inicial, updatedAt, editab
         {datos.map(([etiqueta, valor]) => (
           <div key={etiqueta} className="min-w-0">
             <dt className={SECUNDARIO}>{etiqueta}</dt>
-            <dd className="mt-1 break-words font-montserrat text-sm text-[color:var(--crm-texto)]">{valor || '—'}</dd>
+            <dd className="mt-1 break-words font-inter text-base text-texto">{valor || '—'}</dd>
           </div>
         ))}
       </dl>

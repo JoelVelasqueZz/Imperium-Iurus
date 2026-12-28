@@ -95,15 +95,15 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
       </div>
 
       {!puedeVincularse ? (
-        <p className="font-montserrat text-sm text-text-muted">Solo un abogado activo puede vincularse a un área.</p>
+        <p className="font-inter text-base text-suave">Solo un abogado activo puede vincularse a un área.</p>
       ) : (
         <>
           {error && <Franja tipo="error">{error}</Franja>}
 
           {ordenada.length === 0 ? (
-            <p className="font-montserrat text-sm text-text-muted">Sin áreas de referencia.</p>
+            <p className="font-inter text-base text-suave">Sin áreas de referencia.</p>
           ) : (
-            <ul className="divide-y divide-white/[0.08]">
+            <ul className="divide-y divide-linea">
               {ordenada.map((v) => {
                 const nombre = nombreArea(v.area_id)
                 const enConfirmacion = confirmando === v.area_id
@@ -111,8 +111,8 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
                   <li key={v.area_id} className="py-3 first:pt-0">
                     <div className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="break-words font-montserrat text-sm text-text-light">{nombre}</p>
-                        <p className={`mt-0.5 font-montserrat text-xs ${v.rol_referencia === 'miembro' ? 'text-text-muted' : 'text-gold'}`}>
+                        <p className="break-words font-inter text-base text-texto">{nombre}</p>
+                        <p className={`mt-0.5 font-inter text-sm ${v.rol_referencia === 'miembro' ? 'text-suave' : 'text-acento'}`}>
                           {REFERENCIA[v.rol_referencia] ?? v.rol_referencia}{v.competencia_acreditada ? ', competencia acreditada' : ''}
                         </p>
                       </div>
@@ -124,8 +124,8 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
                       )}
                     </div>
                     {sePuedeEditar && enConfirmacion && (
-                      <div role="group" aria-label={`Confirmar quitar ${nombre}`} className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-white/[0.04] px-3 py-2">
-                        <span className="font-montserrat text-xs text-text-light">¿Quitar esta área?</span>
+                      <div role="group" aria-label={`Confirmar quitar ${nombre}`} className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-texto/5 px-3 py-2">
+                        <span className="font-inter text-sm text-texto">¿Quitar esta área?</span>
                         <button type="button" onClick={() => void quitar(v.area_id)} disabled={guardando} className={BOTON_BARRA}>
                           {guardando ? 'Quitando…' : 'Sí, quitar'}
                         </button>
@@ -143,8 +143,8 @@ export default function AreasReferencia({ personalId, catalogo, catalogoDisponib
           )}
 
           {sePuedeEditar && (
-            <form onSubmit={agregar} className="space-y-3 border-t border-white/[0.08] pt-5">
-              <p className="font-montserrat text-sm font-semibold text-text-light">Agregar un área</p>
+            <form onSubmit={agregar} className="space-y-3 border-t border-linea pt-5">
+              <p className="font-inter text-base font-semibold text-texto">Agregar un área</p>
               <div>
                 <label htmlFor="ar-area" className={CLASE_ETIQUETA}>Área</label>
                 <select id="ar-area" value={nuevaArea} onChange={(e) => setNuevaArea(e.target.value)} disabled={disponibles.length === 0} className={CAMPO}>

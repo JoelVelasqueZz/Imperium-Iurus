@@ -51,7 +51,7 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
     <div>
       <label htmlFor={id} className={CLASE_ETIQUETA}>{etiqueta}</label>
       {children}
-      {error && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 font-inter text-sm text-peligro">{error}</p>}
     </div>
   )
 }
@@ -172,7 +172,7 @@ export default function SolicitudForm({
               </button>
             </>
           ) : (
-            <div className="space-y-4 border border-border bg-card-bg p-5">
+            <div className="space-y-4 rounded-[10px] border border-linea bg-panel p-5">
               <p className={TITULO_SECCION}>Contacto nuevo</p>
               <ContactoForm
                 modo="nuevo"
@@ -190,10 +190,10 @@ export default function SolicitudForm({
           {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
           {!editar && contacto && (
-            <p className="font-montserrat text-xs text-text-light">
-              Contacto: <span className="text-gold">{contacto.nombre}</span>
+            <p className="font-inter text-sm text-texto">
+              Contacto: <span className="text-acento">{contacto.nombre}</span>
               {!contactoInicial && (
-                <button type="button" onClick={() => { setPaso(1); setContacto(null) }} className="focus-gold ml-3 text-text-muted underline">cambiar</button>
+                <button type="button" onClick={() => { setPaso(1); setContacto(null) }} className="focus-gold ml-3 text-suave underline">cambiar</button>
               )}
             </p>
           )}
@@ -250,7 +250,7 @@ export default function SolicitudForm({
             </Campo>
           </div>
           {!hayCatalogo && (
-            <p className="font-montserrat text-xs leading-relaxed text-text-muted">
+            <p className="font-inter text-sm leading-relaxed text-suave">
               El catálogo de áreas y servicios aún no está disponible en este entorno. Podrás calificar el área más adelante.
             </p>
           )}
@@ -258,25 +258,25 @@ export default function SolicitudForm({
           {!editar && (
             <div>
               {empresa ? (
-                <p className="font-montserrat text-xs text-text-light">
-                  Actúa en nombre de: <span className="text-gold">{empresa.nombre}</span>
-                  <button type="button" onClick={() => setEmpresa(null)} className="focus-gold ml-3 text-text-muted underline">quitar</button>
+                <p className="font-inter text-sm text-texto">
+                  Actúa en nombre de: <span className="text-acento">{empresa.nombre}</span>
+                  <button type="button" onClick={() => setEmpresa(null)} className="focus-gold ml-3 text-suave underline">quitar</button>
                 </p>
               ) : (
                 <BuscadorContacto etiqueta="Empresa a la que representa (opcional)" tipo="empresa" onElegir={setEmpresa} />
               )}
-              {errores.empresa_id && <p className="mt-1 font-montserrat text-xs text-red-400">{errores.empresa_id}</p>}
+              {errores.empresa_id && <p className="mt-1 font-inter text-sm text-peligro">{errores.empresa_id}</p>}
             </div>
           )}
 
           {puedeReservar && (
-            <label className="flex items-start gap-3 font-montserrat text-xs leading-relaxed text-text-light">
+            <label className="flex items-start gap-3 font-inter text-sm leading-relaxed text-texto">
               <input type="checkbox" checked={reservada} onChange={(e) => setReservada(e.target.checked)} className="focus-gold mt-0.5 h-4 w-4 accent-gold" />
               <span>
                 Reserva reforzada
-                <span className="block text-text-muted">Solo la verán Dirección y quienes estén activos en el equipo del caso.</span>
+                <span className="block text-suave">Solo la verán Dirección y quienes estén activos en el equipo del caso.</span>
                 {pierdeAccesoAlReservar && reservada && !inicial?.reserva_reforzada && (
-                  <span role="alert" className="mt-1 block text-gold">Al guardar dejarás de ver este caso.</span>
+                  <span role="alert" className="mt-1 block text-acento">Al guardar dejarás de ver este caso.</span>
                 )}
               </span>
             </label>

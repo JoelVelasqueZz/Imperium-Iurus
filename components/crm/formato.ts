@@ -19,3 +19,6 @@ export function formatoFecha(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '—' : soloFecha.format(d)
 }
+
+/** Colores de los gráficos: paleta del sitio, distinguibles en claro y en oscuro. Siempre con leyenda. */
+export const SERIE = { a: 'rgb(var(--texto))', b: 'rgb(var(--campo))', c: '#C9A646' }

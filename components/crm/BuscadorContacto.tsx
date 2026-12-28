@@ -68,7 +68,7 @@ export default function BuscadorContacto({ etiqueta, tipo, excluirId, onElegir }
     <div>
       <label htmlFor={idCampo} className={CLASE_ETIQUETA}>{etiqueta}</label>
       <div className="relative">
-        <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+        <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-suave" />
         <input
           id={idCampo}
           type="search"
@@ -76,26 +76,26 @@ export default function BuscadorContacto({ etiqueta, tipo, excluirId, onElegir }
           maxLength={80}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Nombre, correo, teléfono o identificación"
-          className="focus-gold w-full border border-border bg-card-bg py-2.5 pl-9 pr-3 font-montserrat text-xs text-text-light placeholder-text-muted/80 focus:border-gold"
+          className="campo !pl-10"
         />
       </div>
       <div aria-live="polite" className="mt-2">
         {cargando && <Esqueleto etiqueta="Buscando contactos" />}
-        {error && <p role="alert" className="font-montserrat text-xs text-red-400">{error}</p>}
+        {error && <p role="alert" className="font-inter text-sm text-peligro">{error}</p>}
         {!cargando && !error && q.trim().length >= 2 && resultados.length === 0 && (
-          <p className="font-montserrat text-xs text-text-muted">Sin resultados.</p>
+          <p className="font-inter text-sm text-suave">Sin resultados.</p>
         )}
         {resultados.length > 0 && (
-          <ul className="divide-y divide-border border border-border bg-card-bg">
+          <ul className="divide-y divide-linea rounded-[10px] border border-linea bg-panel">
             {resultados.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
                   onClick={() => onElegir(c)}
-                  className="focus-gold flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left font-montserrat text-xs text-text-light transition-colors hover:bg-gold/10"
+                  className="focus-gold flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left font-inter text-sm text-texto transition-colors hover:bg-acento/10"
                 >
                   <span className="min-w-0 flex-1 truncate">{c.nombre}</span>
-                  <span className="shrink-0 truncate text-text-muted">{c.correo ?? c.telefono ?? c.identificacion ?? ''}</span>
+                  <span className="shrink-0 truncate text-suave">{c.correo ?? c.telefono ?? c.identificacion ?? ''}</span>
                 </button>
               </li>
             ))}

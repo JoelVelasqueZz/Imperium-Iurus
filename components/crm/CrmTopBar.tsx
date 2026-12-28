@@ -60,7 +60,7 @@ export default function CrmTopBar({ nombre, rolEtiqueta, nombreUbicacion, menuAb
   const pathname = usePathname()
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-primary/95 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-linea bg-barra px-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <button
           ref={botonMenuRef}
@@ -69,17 +69,17 @@ export default function CrmTopBar({ nombre, rolEtiqueta, nombreUbicacion, menuAb
           aria-label="Abrir menú"
           aria-expanded={menuAbierto}
           aria-controls="crm-menu"
-          className="focus-gold -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded text-gold hover:bg-white/5 lg:hidden"
+          className="focus-gold -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-acento hover:bg-texto/5 lg:hidden"
         >
           <Menu size={22} aria-hidden="true" />
         </button>
         {/* En escritorio la sección ya la dice el título de la página y el enlace de volver; aquí solo en móvil. */}
-        <p className="truncate font-cinzel text-sm text-gold/80 lg:hidden">{ubicacion(pathname, nombreUbicacion)}</p>
+        <p className="truncate font-inter text-base font-semibold text-texto lg:hidden">{ubicacion(pathname, nombreUbicacion)}</p>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-4">
-        <p className="hidden text-right font-montserrat leading-tight sm:block">
-          <span className="block text-xs text-text-light">{nombre}</span>
-          <span className="block text-xs uppercase tracking-wide text-text-muted">{rolEtiqueta}</span>
+        <p className="hidden text-right font-inter leading-tight sm:block">
+          <span className="block text-base font-medium text-texto">{nombre}</span>
+          <span className="block text-sm text-suave">{rolEtiqueta}</span>
         </p>
         <BotonSalir />
       </div>

@@ -44,17 +44,17 @@ export default function PanelAccion({
       aria-label={titulo}
       onSubmit={(e) => { e.preventDefault(); void onGuardar() }}
       onKeyDown={(e) => { if (e.key === 'Escape') onCancelar() }}
-      className={`border bg-card-bg px-5 py-4 outline-none focus-visible:border-gold ${delicada ? 'border-gold/40' : 'border-border'}`}
+      className={`rounded-[10px] border bg-panel px-4 sm:px-5 py-4 outline-none focus-visible:border-acento ${delicada ? 'border-acento' : 'border-linea'}`}
     >
       <p className={TITULO_SECCION}>{titulo}</p>
       {resumen && (
-        <div className="mt-2 font-montserrat text-xs leading-relaxed text-text-muted">{resumen}</div>
+        <div className="mt-2 font-inter text-base leading-relaxed text-suave">{resumen}</div>
       )}
       {children && <div className="mt-4 space-y-3">{children}</div>}
       {error && (
-        <p role="alert" className="mt-3 font-montserrat text-xs text-red-400">{error}</p>
+        <p role="alert" className="mt-3 font-inter text-base font-semibold text-peligro">{error}</p>
       )}
-      <div className="mt-4 flex justify-end gap-3">
+      <div className="mt-4 flex flex-wrap justify-end gap-3">
         {!ocultarCancelar && (
           <button
             type="button"

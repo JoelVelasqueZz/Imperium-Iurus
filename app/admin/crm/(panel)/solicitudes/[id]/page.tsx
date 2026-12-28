@@ -225,28 +225,28 @@ export default async function SolicitudPage({
         encabezado={(
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-              <h1 className="font-cinzel text-[30px] font-bold leading-tight tracking-wide text-[color:var(--crm-dorado)]">{s.codigo}</h1>
-              {cliente && <p className="min-w-0 break-words font-montserrat text-lg font-semibold text-[color:var(--crm-texto)]">{cliente}</p>}
+              <h1 className="font-trajan text-2xl font-bold leading-tight text-acento">{s.codigo}</h1>
+              {cliente && <p className="min-w-0 break-words font-inter text-lg font-semibold text-texto">{cliente}</p>}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 font-montserrat text-[13px] text-[color:var(--crm-texto-2)]">
+            <div className="flex flex-wrap items-center gap-2.5 font-inter text-sm text-texto">
               <PastillaEstado etiqueta={ETIQUETA_ESTADO[estado] ?? s.estado} fase={FASE_ESTADO[estado] ?? 'terminado'} />
               <PastillaUrgencia urgencia={s.urgencia} />
               {s.reserva_reforzada && <PastillaReserva />}
               {asunto && <span>{asunto}</span>}
-              {s.requiere_validacion && <span className="text-[color:var(--crm-texto-sec)]">Por validar</span>}
+              {s.requiere_validacion && <span className="text-suave">Por validar</span>}
             </div>
           </div>
         )}
       />
 
       {nivel === 'resumen_cita' && (
-        <p className="border border-gold/40 bg-gold/5 px-4 py-3 font-montserrat text-xs leading-relaxed text-gold">
+        <p className="border border-acento bg-acento/5 px-4 py-3 font-inter text-sm leading-relaxed text-acento">
           Tienes una cita en este caso. Solo ves el resumen y tus citas mientras la cita siga pendiente o confirmada.
         </p>
       )}
 
       {nivel === 'resumen' && (
-        <p className="border border-gold/40 bg-gold/5 px-4 py-3 font-montserrat text-xs leading-relaxed text-gold">
+        <p className="border border-acento bg-acento/5 px-4 py-3 font-inter text-sm leading-relaxed text-acento">
           Tienes una asignación por confirmar en este caso. Solo ves el resumen del caso hasta que la confirmes.{' '}
           <Link href="/admin/crm/asignaciones" className="focus-gold underline underline-offset-2">Ir a Mis asignaciones</Link>
         </p>
@@ -276,7 +276,7 @@ export default async function SolicitudPage({
           sinCliente={contacto === null ? 'Los datos del contacto no están disponibles para tu rol.' : 'Contacto reservado'}
           empresa={empresa && ('reservado' in empresa
             ? 'un contacto reservado'
-            : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-[color:var(--crm-dorado)] underline-offset-2 hover:underline">{empresa.nombre}</Link>)}
+            : <Link href={`/admin/crm/contactos/${empresa.id}`} className="focus-gold text-acento underline-offset-2 hover:underline -my-3 inline-block py-3">{empresa.nombre}</Link>)}
           datos={datosDelCaso}
         />
       )}
@@ -315,7 +315,7 @@ export default async function SolicitudPage({
       {pestana === 'citas' && (
         <div className="space-y-4">
           {abierta && sinAgendarPorConflicto && puedeGestionarCitasDe(personal, nivel) && (
-            <p className="font-montserrat text-xs text-gold">La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.</p>
+            <p className="font-inter text-sm text-acento">La revisión de conflictos dio «con conflicto»: no se agendan citas nuevas en este caso.</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className={TITULO_SECCION}>Citas del caso</h2>
@@ -329,13 +329,13 @@ export default async function SolicitudPage({
             vacio={puedeAgendar ? 'Este caso no tiene citas. Usa «Agendar cita» para crear la primera.' : 'Este caso no tiene citas.'}
           />
           {puedeAgendar && sinReemplazo.length > 0 && (
-            <div className="font-montserrat text-xs text-text-muted">
+            <div className="font-inter text-sm text-suave">
               <p>Para reemplazar una cita cancelada (la nueva quedará vinculada a ella):</p>
               <ul className="mt-2 list-inside list-disc">
                 {sinReemplazo.slice(-5).map((c) => (
                   <li key={c.id}>
                     {c.fecha} {c.hora}{' — '}
-                    <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}&reagendada_de=${c.id}`} className="focus-gold text-gold underline underline-offset-2">Agendar una nueva en su lugar</Link>
+                    <Link href={`/admin/crm/citas/nueva?solicitud=${s.id}&reagendada_de=${c.id}`} className="focus-gold text-acento underline underline-offset-2">Agendar una nueva en su lugar</Link>
                   </li>
                 ))}
               </ul>
@@ -353,16 +353,16 @@ export default async function SolicitudPage({
           <section aria-labelledby="hist-estados" className={TARJETA_EJECUTIVA}>
             <h2 id="hist-estados" className={TITULO_SECCION}>Cambios de estado</h2>
             {historial.length === 0 ? (
-              <p className="mt-3 font-montserrat text-xs text-text-muted">Aún no hay cambios de estado.</p>
+              <p className="mt-3 font-inter text-sm text-suave">Aún no hay cambios de estado.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
+              <ul className="mt-3 divide-y divide-linea border-t border-linea">
                 {historial.map((h) => (
-                  <li key={h.id} className="py-3 font-montserrat text-xs">
-                    <p className="text-text-light">
+                  <li key={h.id} className="py-3 font-inter text-sm">
+                    <p className="text-texto">
                       {h.estado_anterior ? `${ETIQUETA_ESTADO[h.estado_anterior as Estado] ?? h.estado_anterior} → ` : 'Creada como '}
-                      <span className="text-gold">{ETIQUETA_ESTADO[h.estado_nuevo as Estado] ?? h.estado_nuevo}</span>
+                      <span className="text-acento">{ETIQUETA_ESTADO[h.estado_nuevo as Estado] ?? h.estado_nuevo}</span>
                     </p>
-                    <p className="mt-1 text-text-muted">{formatoFechaHora(h.created_at)}, {h.usuario ?? 'Automático'}{h.motivo ? `. Motivo: ${h.motivo}` : ''}</p>
+                    <p className="mt-1 text-suave">{formatoFechaHora(h.created_at)}, {h.usuario ?? 'Automático'}{h.motivo ? `. Motivo: ${h.motivo}` : ''}</p>
                   </li>
                 ))}
               </ul>
@@ -372,11 +372,11 @@ export default async function SolicitudPage({
           {registro.length > 0 && (
             <section aria-labelledby="hist-registro" className={TARJETA_EJECUTIVA}>
               <h2 id="hist-registro" className={TITULO_SECCION}>Registro de acciones</h2>
-              <ul className="mt-3 divide-y divide-[color:var(--crm-borde)] border-t border-[color:var(--crm-borde)]">
+              <ul className="mt-3 divide-y divide-linea border-t border-linea">
                 {registro.map((r) => (
-                  <li key={r.id} className="py-3 font-montserrat text-xs">
-                    <p className="text-text-light">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? `: ${r.resumen}` : ''}</p>
-                    <p className="mt-1 text-text-muted">{formatoFechaHora(r.created_at)}, {r.usuario ?? 'Automático'}{r.motivo ? `. Motivo: ${r.motivo}` : ''}</p>
+                  <li key={r.id} className="py-3 font-inter text-sm">
+                    <p className="text-texto">{r.etiqueta ?? ACCION[r.accion] ?? r.accion.replace(/_/g, ' ')}{r.resumen ? `: ${r.resumen}` : ''}</p>
+                    <p className="mt-1 text-suave">{formatoFechaHora(r.created_at)}, {r.usuario ?? 'Automático'}{r.motivo ? `. Motivo: ${r.motivo}` : ''}</p>
                   </li>
                 ))}
               </ul>

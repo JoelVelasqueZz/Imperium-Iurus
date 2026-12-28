@@ -129,13 +129,13 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
               <option value="">Elige…</option>
               {ORIGENES.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
             </select>
-            {campos.origen && <p id="cc-origen-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.origen}</p>}
+            {campos.origen && <p id="cc-origen-error" className="mt-1 font-inter text-sm text-peligro">{campos.origen}</p>}
           </div>
           <div>
             <label htmlFor="cc-motivo" className={CLASE_ETIQUETA}>Motivo (mínimo 5 caracteres)</label>
             <textarea id="cc-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className={CLASE_INPUT}
               aria-invalid={campos.motivo ? true : undefined} aria-describedby={campos.motivo ? 'cc-motivo-error' : undefined} />
-            {campos.motivo && <p id="cc-motivo-error" className="mt-1 font-montserrat text-xs text-red-400">{campos.motivo}</p>}
+            {campos.motivo && <p id="cc-motivo-error" className="mt-1 font-inter text-sm text-peligro">{campos.motivo}</p>}
           </div>
         </PanelAccion>
       )
@@ -154,7 +154,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
           <fieldset className="flex flex-wrap gap-6">
             <legend className={CLASE_ETIQUETA}>Resultado</legend>
             {([['atendida', 'Atendida'], ['no_asistio', 'No asistió']] as const).map(([v, e]) => (
-              <label key={v} className="flex items-center gap-2 font-montserrat text-sm text-text-light">
+              <label key={v} className="flex items-center gap-2 font-inter text-base text-texto">
                 <input type="radio" name="cm-resultado" value={v} checked={resultado === v} onChange={() => setResultado(v)} className="accent-gold" />
                 {e}
               </label>
@@ -177,7 +177,7 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
     if (!activa) {
       return (
         <div className="space-y-4">
-          <div className="border border-[color:var(--crm-borde)] px-3 py-2.5 font-montserrat text-[13px] leading-snug text-[color:var(--crm-texto-sec)]">
+          <div className="border border-linea px-3 py-2.5 font-inter text-sm leading-snug text-suave">
             <p>{CITA_CERRADA[cita.estado] ?? 'Esta cita ya no admite cambios.'}</p>
             {cita.motivo_cancelacion && <p className="truncate" title={`Motivo: ${cita.motivo_cancelacion}`}>Motivo: {cita.motivo_cancelacion}</p>}
           </div>
@@ -209,9 +209,9 @@ export default function CitaAcciones({ cita, onCambio, layout = 'en-linea', verC
           </div>
         )}
         {verCancelar && (
-          <div className="space-y-1 border-t border-border pt-4">
+          <div className="space-y-1 border-t border-linea pt-4">
             <button type="button" onClick={() => setPanel('cancelar')}
-              className="focus-gold w-full rounded-md border border-red-500/60 px-4 py-1.5 font-montserrat text-xs font-medium text-red-400 transition-colors hover:bg-red-950/40">
+              className="focus-gold w-full rounded-md border border-peligro px-4 py-1.5 font-inter text-sm font-medium text-peligro transition-colors hover:bg-peligro-fondo/20">
               Cancelar cita
             </button>
             {panelCancelar}

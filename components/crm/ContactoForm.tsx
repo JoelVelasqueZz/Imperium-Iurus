@@ -49,8 +49,8 @@ function Campo({ id, etiqueta, error, ayuda, children }: { id: string; etiqueta:
     <div>
       <label htmlFor={id} className={CLASE_ETIQUETA}>{etiqueta}</label>
       {children}
-      {ayuda && !error && <p className="mt-1 font-montserrat text-xs text-text-muted">{ayuda}</p>}
-      {error && <p id={`${id}-error`} className="mt-1 font-montserrat text-xs text-red-400">{error}</p>}
+      {ayuda && !error && <p className="mt-1 font-inter text-sm text-suave">{ayuda}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 font-inter text-sm text-peligro">{error}</p>}
     </div>
   )
 }
@@ -178,18 +178,18 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
       {errorGeneral && <Franja tipo="error">{errorGeneral}</Franja>}
 
       {coincidencias && (
-        <div className="space-y-3 border border-gold/40 bg-card-bg px-5 py-4">
+        <div className="space-y-3 rounded-[10px] border border-acento bg-panel px-5 py-4">
           <p className={TITULO_SECCION}>Posibles coincidencias</p>
-          <p className="font-montserrat text-xs leading-relaxed text-text-muted">
+          <p className="font-inter text-sm leading-relaxed text-suave">
             Ya hay fichas parecidas. Revísalas antes de crear una nueva. Si decides crearla, quedará en
             «Duplicados» para que Dirección o coordinación la revise.
           </p>
-          <ul className="divide-y divide-border border border-border">
+          <ul className="divide-y divide-linea border border-linea">
             {coincidencias.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2 font-montserrat text-xs text-text-light">
+              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2 font-inter text-sm text-texto">
                 <span className="min-w-0 flex-1 truncate">{c.nombre}</span>
-                <span className="shrink-0 text-text-muted">{ETIQUETA_COINCIDENCIA[c.coincidencia]}</span>
-                <Link href={`/admin/crm/contactos/${c.id}`} target="_blank" className="focus-gold shrink-0 text-gold underline-offset-2 hover:underline">Ver ficha</Link>
+                <span className="shrink-0 text-suave">{ETIQUETA_COINCIDENCIA[c.coincidencia]}</span>
+                <Link href={`/admin/crm/contactos/${c.id}`} target="_blank" className="focus-gold shrink-0 text-acento underline-offset-2 hover:underline">Ver ficha</Link>
               </li>
             ))}
           </ul>
@@ -220,7 +220,7 @@ export default function ContactoForm({ modo, inicial, resaltarApellidos = false,
               <input id={id('nombres')} value={v.nombres} onChange={set('nombres')} maxLength={120} autoComplete="off" className={CLASE_INPUT} {...ariaError('nombres')} />
             </Campo>
             <Campo id={id('apellidos')} etiqueta="Apellidos" error={errores.apellidos} ayuda={resaltarApellidos ? 'Completar apellidos: el formulario web guardó el nombre completo en «Nombres».' : undefined}>
-              <input id={id('apellidos')} value={v.apellidos} onChange={set('apellidos')} maxLength={120} autoComplete="off" className={`${CLASE_INPUT} ${resaltarApellidos ? 'border-gold/60' : ''}`} {...ariaError('apellidos')} />
+              <input id={id('apellidos')} value={v.apellidos} onChange={set('apellidos')} maxLength={120} autoComplete="off" className={`${CLASE_INPUT} ${resaltarApellidos ? 'border-acento' : ''}`} {...ariaError('apellidos')} />
             </Campo>
           </div>
           <Campo id={id('ocupacion')} etiqueta="Ocupación (opcional)" error={errores.ocupacion}>

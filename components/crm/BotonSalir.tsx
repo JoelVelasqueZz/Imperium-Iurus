@@ -18,9 +18,9 @@ export default function BotonSalir({ compacto = false }: { compacto?: boolean })
     <button
       type="button"
       onClick={salir}
-      className="focus-gold flex items-center gap-2 rounded px-2 py-1.5 font-montserrat text-xs font-medium text-text-muted transition-colors hover:bg-red-950/40 hover:text-red-400"
+      className="focus-gold flex items-center gap-2 rounded-md min-h-11 px-3 font-inter text-base font-medium text-texto transition-colors hover:bg-peligro-fondo/20 hover:text-peligro"
     >
-      <LogOut size={14} className="shrink-0" aria-hidden="true" />
+      <LogOut size={18} className="shrink-0" aria-hidden="true" />
       {compacto ? <span className="sr-only">Cerrar sesión</span> : <span>Salir</span>}
     </button>
   )

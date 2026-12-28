@@ -18,9 +18,9 @@ export default function BarraProporcion({ valor, total, etiqueta, alLimite = fal
     <div
       role="img"
       aria-label={`${etiqueta}: ${valor} de ${total}, ${pct} %`}
-      className="h-1.5 w-full bg-border"
+      className="h-2 w-full overflow-hidden rounded-full bg-linea"
     >
-      <div className={`h-full ${alLimite ? 'bg-red-500' : 'bg-gold'}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full ${alLimite ? 'bg-peligro' : 'bg-acento'}`} style={{ width: `${pct}%` }} />
     </div>
   )
 }

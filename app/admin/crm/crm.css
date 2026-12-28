@@ -6,7 +6,7 @@
   container: crm-lista / inline-size;
 }
 
-/* En móvil (menos de 768 px de ventana) se muestran todas las columnas. */
+/* En móvil (menos de 768 px de ventana) cada fila es una tarjeta con todos sus datos. */
 @media (min-width: 768px) {
   @container crm-lista (max-width: 759.98px) {
     .crm-prioridad-baja {
@@ -56,45 +56,75 @@
   }
 }
 
-/* Colores del CRM. El dorado es el mismo de la clase `gold` del sitio (tailwind.config, que no se toca).
-   Impresion.tsx queda fuera: es el informe sobre papel blanco y tiene su propia paleta. */
-:root {
-  --crm-dorado: #C9A646;
-  --crm-texto: #F2F4F8;
-  --crm-texto-2: #C3CAD8;
-  --crm-texto-menu: #E6EAF2;
-  --crm-texto-sec: #A7AFB7;
-  --crm-fondo-menu: #060B12;
-  --crm-sobre-dorado: #0B1526;
-  --crm-superficie: #111C31;
-  --crm-superficie-hundida: #0D1729;
-  --crm-activo: #16233D;
-  --crm-borde: #1B2740;
-  --crm-borde-tenue: rgb(27 39 64 / 0.6);
-  --crm-resalte: rgb(27 39 64 / 0.7);
-  --crm-borde-fuerte: #33425F;
-  --crm-gris-azul: #4A5670;
-  --crm-peligro: #FF8A7A;
-  --crm-peligro-fondo: #2A1518;
-  --crm-peligro-borde: #4A2A30;
-  --crm-exito: #3FB68B;
-  --crm-exito-texto: #8FDDBE;
-  --crm-info: #5B8DEF;
-  /* Pastillas por fase de la solicitud (activo usa los tokens de éxito) y por urgencia. */
-  --crm-fase-atender: #9DBBF7;
-  --crm-fase-atender-fondo: #16264A;
-  --crm-fase-tramite: #E3C77A;
-  --crm-fase-tramite-fondo: #2A2412;
-  --crm-fase-activo-fondo: #12302A;
-  --crm-fase-fin-fondo: #1C2433;
-  --crm-urgencia-alta: #F0B86E;
-  --crm-urgencia-alta-fondo: #2A1F12;
-}
-
 /* Caso: con un panel o formulario abierto, el único dorado es su botón de guardar. */
 .crm-caso:has(form) .crm-principal {
-  border-color: var(--crm-borde-fuerte);
+  border-color: rgb(var(--campo));
   background: transparent;
-  color: var(--crm-texto-2);
+  color: rgb(var(--texto));
   font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  .crm-filtros > :not(:first-child) {
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+  .crm-tabla,
+  .crm-tabla tbody {
+    display: block;
+  }
+  .crm-tabla thead {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .crm-tabla tr {
+    display: block;
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+  /* Listas sin caja propia: cada fila lleva su tarjeta. */
+  .crm-tabla:not(.crm-tabla-caja .crm-tabla) tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid rgb(var(--linea));
+    border-radius: 10px;
+    background: rgb(var(--panel));
+  }
+  .crm-tabla:not(.crm-tabla-caja .crm-tabla) tr[aria-selected='true'] {
+    border: 2px solid rgb(var(--acento));
+  }
+  .crm-tabla td {
+    display: grid;
+    grid-template-columns: clamp(6rem, 30vw, 8rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .crm-tabla td::before {
+    content: attr(data-titulo);
+    color: rgb(var(--suave));
+    font-size: 0.875rem;
+  }
+  .crm-tabla td[data-principal] {
+    display: block;
+    font-weight: 600;
+  }
+  .crm-tabla td[data-principal]::before {
+    content: none;
+  }
+  .crm-tabla .crm-valor {
+    display: block;
+    min-width: 0;
+  }
+  .crm-tabla-caja {
+    overflow-x: visible !important;
+  }
+  .crm-tabla .crm-valor .whitespace-nowrap {
+    white-space: normal;
+  }
 }
