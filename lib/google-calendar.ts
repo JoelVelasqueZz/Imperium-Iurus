@@ -24,7 +24,7 @@ export function instanteEcuador(fecha: string, hora: string): Date {
 let tokenGuardado: { valor: string; venceEn: number } | null = null
 
 /** Devuelve un access token válido (dura 1 hora). Lo usan la T09 y la T10. */
-export async function obtenerTokenGoogle(): Promise<string> {
+export async function obtenerTokenGoogle(signal = AbortSignal.timeout(TIEMPO_MAXIMO_MS)): Promise<string> {
   // Si ya tenemos uno y le queda más de 1 minuto, se reutiliza
   if (tokenGuardado && Date.now() < tokenGuardado.venceEn - 60_000) {
     return tokenGuardado.valor
@@ -39,6 +39,7 @@ export async function obtenerTokenGoogle(): Promise<string> {
       refresh_token: process.env.GOOGLE_REFRESH_TOKEN ?? '',
       grant_type: 'refresh_token',
     }),
+    signal,
   })
 
   if (!res.ok) {
@@ -134,10 +135,13 @@ export async function crearEvento(
 /** Intervalo de tiempo en milisegundos. */
 export type Intervalo = { inicio: number; fin: number }
 
-/** Devuelve los intervalos ocupados del calendario en un día de Ecuador (T10). */
-export async function consultarOcupados(fecha: string): Promise<Intervalo[]> {
+/** Devuelve los intervalos ocupados del calendario en un día de Ecuador (T10). `signal` limita la espera total. */
+export async function consultarOcupados(
+  fecha: string,
+  signal = AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+): Promise<Intervalo[]> {
   const id = calendarioId()
-  const token = await obtenerTokenGoogle()
+  const token = await obtenerTokenGoogle(signal)
   const inicioDia = instanteEcuador(fecha, '00:00')
   const finDia = new Date(inicioDia.getTime() + 24 * 60 * 60_000)
 
@@ -150,7 +154,7 @@ export async function consultarOcupados(fecha: string): Promise<Intervalo[]> {
       timeZone: ZONA,
       items: [{ id }],
     }),
-    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+    signal,
   })
 
   if (!res.ok) {

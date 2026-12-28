@@ -3,8 +3,9 @@ import { Resend } from 'resend'
 import { appointmentSchema, type ApiResponse, type AppointmentFormData } from '@/lib/schemas'
 import { supabase } from '@/lib/supabase'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { CONFIG_DEFAULTS, buildWhatsAppUrl, generateSlots, getSiteConfig, isDateAvailable } from '@/lib/config'
-import type { ContactoConfig, HorarioCitasConfig, FestivosConfig } from '@/lib/config'
+import { buildWhatsAppUrl, getSiteConfig, isDateAvailable } from '@/lib/config'
+import type { ContactoConfig } from '@/lib/config'
+import { leerHorario, ocupadosAgendaPublica, turnoOcupado, turnosLibres } from '@/lib/horas-libres'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { sendPushToAdmin } from '@/lib/push'
 import { registrarEntradaSegura } from '@/lib/crm/ingesta'
@@ -15,30 +16,6 @@ const TIPO_LABEL: Record<AppointmentFormData['tipoConsulta'], string> = {
   personal:    'Consulta Personal',
   empresarial: 'Consulta Empresarial',
   urgencia:    'Urgencia Penal',
-}
-
-// ─── Leer horario de citas desde configuracion ────────────────────────────────
-
-async function getScheduleConfig(): Promise<{ horario: HorarioCitasConfig; festivos: FestivosConfig }> {
-  const { data } = await supabase
-    .from('configuracion')
-    .select('clave, valor')
-    .in('clave', ['horario_citas', 'festivos'])
-
-  const map = Object.fromEntries((data ?? []).map((r) => [r.clave as string, r.valor]))
-  return {
-    horario:  { ...CONFIG_DEFAULTS.horario_citas, ...(map['horario_citas'] ?? {}) } as HorarioCitasConfig,
-    festivos: { ...CONFIG_DEFAULTS.festivos,      ...(map['festivos']      ?? {}) } as FestivosConfig,
-  }
-}
-
-function todayEcuador(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' })
-}
-
-function currentTimeEcuador(): { h: number; m: number } {
-  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Guayaquil' }))
-  return { h: now.getHours(), m: now.getMinutes() }
 }
 
 // GET — slots disponibles para una fecha
@@ -53,33 +30,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ success: false, error: 'Parámetro fecha requerido (YYYY-MM-DD)' }, { status: 400 })
   }
 
-  const { horario, festivos } = await getScheduleConfig()
-
-  if (!isDateAvailable(fecha, horario, festivos)) {
-    return NextResponse.json({ success: true, data: { fecha, slots: [] } })
+  try {
+    const { horario, festivos } = await leerHorario()
+    const slots = isDateAvailable(fecha, horario, festivos)
+      ? turnosLibres(fecha, horario, await ocupadosAgendaPublica(fecha, horario))
+      : []
+    return NextResponse.json({ success: true, data: { fecha, slots } })
+  } catch (error) {
+    console.error('[appointments] No se pudieron leer los horarios:', error)
+    return NextResponse.json({ success: false, error: 'No se pudieron cargar los horarios. Intente nuevamente.' }, { status: 502 })
   }
-
-  // Horarios ya reservados (excluye canceladas)
-  const { data: booked } = await supabase
-    .from('citas')
-    .select('hora')
-    .eq('fecha', fecha)
-    .neq('estado', 'cancelada')
-
-  const bookedSet = new Set((booked ?? []).map((r) => (r.hora as string).slice(0, 5)))
-
-  let slots = generateSlots(horario).filter((s) => !bookedSet.has(s))
-
-  // Si es hoy, filtrar slots pasados (con 30 min de margen)
-  if (fecha === todayEcuador()) {
-    const { h: nowH, m: nowM } = currentTimeEcuador()
-    slots = slots.filter((slot) => {
-      const [slotH, slotM] = slot.split(':').map(Number)
-      return slotH * 60 + slotM > nowH * 60 + nowM + 30
-    })
-  }
-
-  return NextResponse.json({ success: true, data: { fecha, slots } })
 }
 
 // ─── Emails ───────────────────────────────────────────────────────────────────
@@ -179,27 +139,28 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
 
   const data = parsed.data
 
-  // Obtener usuario si hay sesión activa (para vincular cliente_id) y el
-  // horario de citas configurado — ninguno depende del resultado del otro.
+  // Obtener usuario si hay sesión activa (para vincular cliente_id) y comprobar la hora
+  // pedida — ninguno depende del resultado del otro. Entre que la persona vio la lista y
+  // envió el formulario, la hora pudo ocuparse en el sitio, en el CRM o en Google Calendar.
   const serverClient = await createSupabaseServerClient()
-  const [{ data: { user: sessionUser } }, { horario: horarioCitas, festivos }] = await Promise.all([
-    serverClient.auth.getUser(),
-    getScheduleConfig(),
-  ])
-  if (!isDateAvailable(data.fecha, horarioCitas, festivos)) {
-    return NextResponse.json({ success: false, error: 'Esta fecha no está disponible para agendar citas.' }, { status: 422 })
+  let sessionUserId: string | null
+  let fechaDisponible: boolean
+  let ocupado: boolean
+  try {
+    const [sesion, horarioLeido] = await Promise.all([serverClient.auth.getUser(), leerHorario()])
+    const { horario, festivos } = horarioLeido
+    sessionUserId = sesion.data.user?.id ?? null
+    fechaDisponible = isDateAvailable(data.fecha, horario, festivos)
+    ocupado = fechaDisponible && turnoOcupado(data.fecha, data.hora, horario, await ocupadosAgendaPublica(data.fecha, horario))
+  } catch (error) {
+    console.error('[appointments] No se pudo comprobar la disponibilidad:', error)
+    return NextResponse.json({ success: false, error: 'No se pudo comprobar el horario. Intente nuevamente.' }, { status: 502 })
   }
 
-  // Verificar disponibilidad (evita race conditions)
-  const { data: conflict } = await supabase
-    .from('citas')
-    .select('id')
-    .eq('fecha', data.fecha)
-    .eq('hora', data.hora)
-    .neq('estado', 'cancelada')
-    .maybeSingle()
-
-  if (conflict) {
+  if (!fechaDisponible) {
+    return NextResponse.json({ success: false, error: 'Esta fecha no está disponible para agendar citas.' }, { status: 422 })
+  }
+  if (ocupado) {
     return NextResponse.json({ success: false, error: 'Este horario ya no está disponible. Por favor seleccione otro.' }, { status: 409 })
   }
 
@@ -215,7 +176,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       hora:          data.hora,
       mensaje:       data.mensaje ?? null,
       estado:        'pendiente',
-      cliente_id:    sessionUser?.id ?? null,
+      cliente_id:    sessionUserId,
     })
     .select('id')
     .single()
