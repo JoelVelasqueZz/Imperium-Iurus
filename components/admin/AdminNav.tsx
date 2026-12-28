@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MessageCircle, Moon, Newspaper, Scale, Settings, Star, Sun } from 'lucide-react'
+import { Briefcase, CalendarDays, Ellipsis, ExternalLink, Inbox, LogOut, MessageCircle, Moon, Newspaper, Scale, Settings, Star, Sun } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import PushNotificationToggle from '@/components/admin/PushNotificationToggle'
 import Ventana from '@/components/ui/Ventana'
 
 type Pendientes = { agenda: number; consultas: number; chats: number }
 
-// Cuando llegue el CRM: primera entrada del menú lateral y primera opción de "Más".
+// El CRM tiene su propio menú: aquí solo está la entrada, primera del lateral y de "Más".
+const CRM = { href: '/admin/crm', label: 'CRM', icon: Briefcase }
+
 const PRINCIPAL = [
   { href: '/admin/agenda',   label: 'Agenda',    icon: CalendarDays,  cuenta: 'agenda' },
   { href: '/admin/contacto', label: 'Consultas', icon: Inbox,         cuenta: 'consultas' },
@@ -125,6 +127,7 @@ export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
           <span className="font-trajan text-sm font-bold leading-tight text-acento">Imperium Iuris</span>
         </div>
         <nav aria-label="Panel" className="flex-1 space-y-1 px-2">
+          {enlace(CRM)}
           {PRINCIPAL.map((s) => enlace(s, contador(s.cuenta)))}
           <div className="!my-3 border-t border-linea" />
           {RESTO.map((s) => enlace(s))}
@@ -167,6 +170,7 @@ export default function AdminNav({ ocultarBarra = false, claro, onTema }: {
           {masAbierto && (
             <Ventana titulo="Más" hoja estrecha onClose={() => setMasAbierto(false)}>
               <div className="-mx-2 space-y-1">
+                {enlace(CRM)}
                 {RESTO.map((s) => enlace(s))}
                 <div className="!my-3 border-t border-linea" />
                 {utilidades}

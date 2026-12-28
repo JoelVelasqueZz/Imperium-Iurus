@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
-import { CalendarDays, ChevronDown, LayoutDashboard, LogOut, MessageCircle, PencilLine, Shield, User } from 'lucide-react'
+import { Briefcase, CalendarDays, ChevronDown, LayoutDashboard, LogOut, MessageCircle, PencilLine, Shield, User } from 'lucide-react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { useEditMode } from '@/components/providers/EditModeProvider'
 
@@ -13,7 +13,7 @@ export default function NavAuthButton({ mobile = false, onNavigate }: { mobile?:
   const router      = useRouter()
   const supabase    = createSupabaseBrowserClient()
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const { isAdmin, editMode, toggleEditMode } = useEditMode()
+  const { isAdmin, rolCrm, editMode, toggleEditMode } = useEditMode()
 
   // undefined = cargando | null = no logueado | User = logueado
   const [user, setUser] = useState<SupabaseUser | null | undefined>(undefined)
@@ -103,6 +103,11 @@ export default function NavAuthButton({ mobile = false, onNavigate }: { mobile?:
       {!isAdmin && !isGoogleUser && (
         <Link href="/cuenta/seguridad" onClick={cerrar} className={fila}>
           <Shield size={18} aria-hidden="true" /> Seguridad (2FA)
+        </Link>
+      )}
+      {rolCrm && (
+        <Link href="/admin/crm" onClick={cerrar} className={fila}>
+          <Briefcase size={18} aria-hidden="true" /> CRM
         </Link>
       )}
       {isAdmin && (
