@@ -41,7 +41,7 @@ export async function sendPushToAdmin(payload: PushPayload): Promise<void> {
           const statusCode = (err as { statusCode?: number }).statusCode
           // 404/410 = la suscripción ya no existe en el navegador — se limpia
           if (statusCode === 404 || statusCode === 410) {
-            await supabase.from('push_subscriptions').delete().eq('id', sub.id)
+            await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
           } else {
             console.error('[push] Error enviando notificación:', err)
           }
