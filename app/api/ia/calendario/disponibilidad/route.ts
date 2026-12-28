@@ -34,17 +34,21 @@ async function leerHorario(): Promise<{ horario: HorarioCitasConfig; festivos: F
   }
 }
 
-/** Citas no canceladas del día, como intervalos que duran un turno. */
-async function leerCitas(fecha: string, duracionMs: number): Promise<Intervalo[]> {
+/**
+ * Citas no canceladas del día, como intervalos. Las del CRM (con abogado) duran `duracion_min`;
+ * las reservadas en la web, un turno de la agenda.
+ */
+async function leerCitas(fecha: string, turnoMs: number): Promise<Intervalo[]> {
   const { data, error } = await supabase
     .from('citas')
-    .select('hora')
+    .select('hora, abogado_id, duracion_min')
     .eq('fecha', fecha)
     .neq('estado', 'cancelada')
   if (error) throw new Error(`citas: ${error.message}`)
 
   return (data ?? []).map((r) => {
     const inicio = instanteEcuador(fecha, (r.hora as string).slice(0, 5)).getTime()
+    const duracionMs = r.abogado_id && r.duracion_min ? (r.duracion_min as number) * MINUTO_MS : turnoMs
     return { inicio, fin: inicio + duracionMs }
   })
 }
