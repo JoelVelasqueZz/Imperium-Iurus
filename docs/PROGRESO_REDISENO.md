@@ -142,11 +142,12 @@ En desarrollo, con las cuentas de QA de administrador y de cliente, y un filtro 
 - Contactos, duplicados y fusión, solicitudes y cambios de estado, revisión de conflicto, equipo, tareas, agenda, citas, turnos, ausencias, expediente, reportes, exportación e historial.
 - Cancelar una cita desde el panel y desde el CRM: pide motivo y quién cancela.
 - Los formularios de Contacto y Agenda crean su solicitud en el CRM. Correos bloqueados.
+- Permisos con sesión de Coordinación, Asistencia, Asociado y un cliente: cada uno ve solo lo suyo, los casos reservados no aparecen, Asistencia no ve notas jurídicas y el cliente no entra. El abogado aceptó su asignación; nadie más pudo hacerlo.
+- Entrar al panel con una cuenta sin acceso muestra un aviso (antes se quedaba en "Verificando…").
 - 44 direcciones medidas en claro y en oscuro, de 320 a 1366 px.
 
 ### Falta
 
-- [ ] Entrar con Coordinación, Asistencia, Asociado, Externo y un cliente, y comprobar qué ve cada uno.
-- [ ] Que el abogado acepte o rechace una asignación con su propia cuenta.
+- [ ] Comprobar qué ve la cuenta Externo.
 - [ ] Decidir: el CRM no deja confirmar una cita de un caso con conflicto de interés, pero `/admin/agenda` sí.
 - [ ] La Bandeja IA chocará en un solo archivo, `components/admin/AdminNav.tsx` (las dos agregan su enlace al menú).
