@@ -37,8 +37,8 @@ export default function TurnosLista({ personas }: { personas: { id: string; nomb
   const columnas: Columna<FilaTurno>[] = [
     { clave: 'persona', titulo: 'Abogado', ancho: 'auto', render: (t) => t.persona, texto: (t) => t.persona },
     { clave: 'tipo', titulo: 'Tipo', ancho: '120px', prioridad: 'baja', render: (t) => TIPO[t.tipo] ?? t.tipo },
-    { clave: 'desde', titulo: 'Desde', ancho: '176px', noCortar: true, render: (t) => formatoFechaHora(t.desde), texto: (t) => formatoFechaHora(t.desde) },
-    { clave: 'hasta', titulo: 'Hasta', ancho: '176px', noCortar: true, render: (t) => formatoFechaHora(t.hasta), texto: (t) => formatoFechaHora(t.hasta) },
+    { clave: 'desde', titulo: 'Desde', ancho: '200px', noCortar: true, render: (t) => formatoFechaHora(t.desde), texto: (t) => formatoFechaHora(t.desde) },
+    { clave: 'hasta', titulo: 'Hasta', ancho: '200px', noCortar: true, render: (t) => formatoFechaHora(t.hasta), texto: (t) => formatoFechaHora(t.hasta) },
     {
       clave: 'estado', titulo: 'Estado', ancho: '140px',
       render: (t) => (t.vigente
