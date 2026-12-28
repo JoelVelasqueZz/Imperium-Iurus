@@ -34,6 +34,16 @@ function LoginForm() {
       return
     }
 
+    // El middleware saca de /admin/login a quien tiene acceso. Si la respuesta sigue siendo
+    // esta página, la cuenta es válida pero no es del panel: se avisa en vez de quedar cargando.
+    const respuesta = await fetch('/admin/login', { method: 'HEAD', cache: 'no-store' }).catch(() => null)
+    if (respuesta?.ok && new URL(respuesta.url).pathname === '/admin/login') {
+      await supabase.auth.signOut({ scope: 'local' })
+      setError('Esta cuenta no tiene acceso al panel. Si es cliente, inicie sesión desde el sitio web.')
+      setLoading(false)
+      return
+    }
+
     router.push(redirect)
     router.refresh()
   }

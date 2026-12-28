@@ -7,6 +7,8 @@ const ESTADOS: Record<string, [string, LucideIcon, Tono]> = {
   pendiente:  ['Pendiente', Clock, 'atencion'],
   confirmada: ['Confirmada', Check, 'listo'],
   cancelada:  ['Cancelada', X, 'apagado'],
+  atendida:   ['Atendida', Check, 'listo'],
+  no_asistio: ['No asistió', X, 'apagado'],
   nuevo:      ['Nueva', Mail, 'atencion'],
   leido:      ['Leída', MailOpen, 'listo'],
   respondido: ['Respondida', Reply, 'listo'],

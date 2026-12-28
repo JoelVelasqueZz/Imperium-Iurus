@@ -99,7 +99,7 @@ En desarrollo, con las cuentas de QA de administrador y de cliente, y un filtro 
 - **Correo `.ec`:** ya no está en el código, pero sigue guardado en la base de producción. Hay que cambiarlo o vaciarlo en Configuración.
 - **`VAPID_SUBJECT`** debe llevar un correo real en producción.
 - **Foto de los artículos:** la base no tiene esa columna, así que no hay campo para subirla. Requiere una migración.
-- **CRM (`pruebas/cliente`):** sin fusionar. Choques probables: `app/admin/layout.tsx` (ahora el marco está en `components/admin/MarcoPanel.tsx`), `AdminNav.tsx`, `CitasAdmin.tsx`, `app/admin/servicios/*`, `app/layout.tsx`, `NavAuthButton.tsx`, `EditModeProvider.tsx` y las rutas de citas y contacto. Cancelar una cita pedirá motivo y quién cancela; la ventana de confirmación deja sitio para ambos.
+- **CRM:** integrado en la rama `integracion/crm`. Ver el apartado siguiente y `docs/PUBLICAR_CRM.md`.
 
 ### Preguntas para el abogado
 
@@ -126,3 +126,28 @@ En desarrollo, con las cuentas de QA de administrador y de cliente, y un filtro 
 - `presentacion/` no está en git: existe solo en esta PC.
 - Carpeta `Imperium-Iuris-Rediseno`. Su `.env.local` apunta a `imperium-iuris-dev` y tiene una clave de Resend inválida a propósito.
 - Capturas en `docs/capturas/` (no se confirman). Abrir `antes-y-despues.html`.
+
+## CRM en el diseño nuevo (rama `integracion/crm`, 28/12/2026)
+
+### Decisiones
+
+- El CRM conserva su menú propio: lateral en escritorio y cajón en el teléfono. El modo claro u oscuro es el mismo del panel.
+- Estados, urgencias y gráficos usan la paleta del sitio, sin verdes ni azules, y siempre llevan su texto.
+- En el teléfono, cada fila de una lista es una tarjeta con todos sus datos. Las tres tablas de Reportes se desplazan dentro de su recuadro.
+- El informe para imprimir es siempre blanco. No cambian los correos ni los archivos de Excel.
+- No cambian consultas, permisos ni reglas del CRM.
+
+### Probado en desarrollo con la cuenta de Dirección
+
+- Contactos, duplicados y fusión, solicitudes y cambios de estado, revisión de conflicto, equipo, tareas, agenda, citas, turnos, ausencias, expediente, reportes, exportación e historial.
+- Cancelar una cita desde el panel y desde el CRM: pide motivo y quién cancela.
+- Los formularios de Contacto y Agenda crean su solicitud en el CRM. Correos bloqueados.
+- Permisos con sesión de Coordinación, Asistencia, Asociado y un cliente: cada uno ve solo lo suyo, los casos reservados no aparecen, Asistencia no ve notas jurídicas y el cliente no entra. El abogado aceptó su asignación; nadie más pudo hacerlo.
+- Externo: solo entra a un caso como perito y con el acuerdo de confidencialidad firmado, y no ve nombre, teléfono ni correo del cliente.
+- Entrar al panel con una cuenta sin acceso muestra un aviso (antes se quedaba en "Verificando…").
+- 44 direcciones medidas en claro y en oscuro, de 320 a 1366 px.
+
+### Falta
+
+- [x] `/admin/agenda` ya no deja confirmar una cita de un caso con conflicto de interés y muestra el motivo, igual que el CRM.
+- [ ] La Bandeja IA chocará en un solo archivo, `components/admin/AdminNav.tsx` (las dos agregan su enlace al menú).

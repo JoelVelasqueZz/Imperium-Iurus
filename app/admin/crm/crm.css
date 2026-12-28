@@ -1,0 +1,130 @@
+/* Estilos propios del CRM que no salen con clases de Tailwind. */
+
+/* Listas (ListaSeleccionable): las columnas de prioridad baja dependen del ancho que de verdad tiene la tabla,
+   no del de la ventana, así que da igual si el menú lateral está a la vista o plegado. */
+.crm-lista {
+  container: crm-lista / inline-size;
+}
+
+/* En móvil (menos de 768 px de ventana) cada fila es una tarjeta con todos sus datos. */
+@media (min-width: 768px) {
+  @container crm-lista (max-width: 759.98px) {
+    .crm-prioridad-baja {
+      display: none;
+    }
+  }
+}
+
+/* Tabla dentro de una tarjeta: si no cabe, se desplaza solo dentro de ella. Por encima de ese ancho no hay
+   desplazamiento interno, así que el encabezado sigue fijo al bajar la página. */
+@container crm-lista (max-width: 679.98px) {
+  .crm-tabla-caja {
+    overflow-x: auto;
+  }
+  .crm-tabla-caja thead {
+    position: static;
+  }
+}
+
+/* Con todas las columnas a la vista (desde 1100 px de ventana) la tabla necesita más ancho. */
+@media (min-width: 1100px) {
+  @container crm-lista (max-width: 979.98px) {
+    .crm-tabla-caja {
+      overflow-x: auto;
+    }
+    .crm-tabla-caja thead {
+      position: static;
+    }
+  }
+}
+
+/* Por debajo de 1100 px: sin columnas secundarias, y el buscador en su propia fila sobre los selects. */
+@media (max-width: 1099.98px) {
+  .crm-solo-ancho {
+    display: none;
+  }
+  .crm-filtros > :first-child {
+    flex-basis: 100%;
+  }
+  .crm-filtros > :not(:first-child) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .crm-filtros > :not(:first-child) button[aria-haspopup] {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Caso: con un panel o formulario abierto, el único dorado es su botón de guardar. */
+.crm-caso:has(form) .crm-principal {
+  border-color: rgb(var(--campo));
+  background: transparent;
+  color: rgb(var(--texto));
+  font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  .crm-filtros > :not(:first-child) {
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+  .crm-tabla,
+  .crm-tabla tbody {
+    display: block;
+  }
+  .crm-tabla thead {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .crm-tabla tr {
+    display: block;
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+  /* Listas sin caja propia: cada fila lleva su tarjeta. */
+  .crm-tabla:not(.crm-tabla-caja .crm-tabla) tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid rgb(var(--linea));
+    border-radius: 10px;
+    background: rgb(var(--panel));
+  }
+  .crm-tabla:not(.crm-tabla-caja .crm-tabla) tr[aria-selected='true'] {
+    border: 2px solid rgb(var(--acento));
+  }
+  .crm-tabla td {
+    display: grid;
+    grid-template-columns: clamp(6rem, 30vw, 8rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .crm-tabla td::before {
+    content: attr(data-titulo);
+    color: rgb(var(--suave));
+    font-size: 0.875rem;
+  }
+  .crm-tabla td[data-principal] {
+    display: block;
+    font-weight: 600;
+  }
+  .crm-tabla td[data-principal]::before {
+    content: none;
+  }
+  .crm-tabla .crm-valor {
+    display: block;
+    min-width: 0;
+  }
+  .crm-tabla-caja {
+    overflow-x: visible !important;
+  }
+  .crm-tabla .crm-valor .whitespace-nowrap {
+    white-space: normal;
+  }
+}
