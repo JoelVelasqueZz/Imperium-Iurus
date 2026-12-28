@@ -23,7 +23,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:3000/api/ia/webhook/mensaje-nuevo",
+        "url": "http://127.0.0.1:3000/api/ia/webhook/mensaje-nuevo",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

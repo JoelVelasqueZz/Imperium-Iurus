@@ -49,7 +49,7 @@ Instalar n8n con [N8N_LOCAL.md](N8N_LOCAL.md). Después:
    | PrivateEmail (firma) | `mail.privateemail.com` | La dirección completa | La del buzón |
 
 3. En **Guardar en la bandeja**, crear la credencial **Header Auth**: nombre `x-webhook-secret` y, como valor, el de `IA_WEBHOOK_SECRET`.
-4. Revisar la URL de ese nodo. En local es `http://localhost:3000/...`; en producción, el dominio del sitio.
+4. Revisar la URL de ese nodo. En local es `http://127.0.0.1:3000/...` (con `localhost`, n8n puede responder "The service refused the connection"); en producción, el dominio del sitio.
 5. Activar el flujo y enviar un correo al buzón. Debe aparecer en `/admin/ia` en menos de un minuto.
 
 El archivo del repositorio no lleva credenciales. Si se vuelve a exportar, comprobarlo antes de subirlo.
