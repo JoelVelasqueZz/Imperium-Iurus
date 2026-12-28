@@ -16,6 +16,7 @@ Next.js 15.3 App Router · TypeScript strict · Tailwind CSS · Framer Motion ·
 | Portal cliente | ✅ | Google OAuth, chat en tiempo real, mis citas, modal login-antes-de-enviar |
 | Inline editing | ✅ | Edición en vivo de textos e imágenes desde el sitio público (modo edición) |
 | Notificaciones push | ✅ | Web Push al admin cuando llega mensaje de chat, cita o consulta nueva |
+| Bandeja IA y recordatorios | ✅ | Correos vía n8n, revisión en `/admin/ia`, evento en Google Calendar y recordatorios diarios. Falta el clasificador. Ver `docs/BANDEJA_IA.md` |
 
 ---
 
@@ -212,6 +213,10 @@ ADMIN_EMAIL=              # Email del admin (fallback si app_metadata.role no es
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:contacto@imperiumiuris.ec
+
+# Bandeja de IA y recordatorios (docs/BANDEJA_IA.md)
+IA_WEBHOOK_SECRET=        # n8n → /api/ia/webhook/mensaje-nuevo
+CRON_SECRET=              # Vercel Cron → /api/cron/recordatorios
 ```
 
 Generar el par de claves VAPID con `npx web-push generate-vapid-keys`.
@@ -346,6 +351,7 @@ Suscripciones Web Push del navegador del admin. RLS habilitado sin políticas �
 | `/admin/contacto` | Gestión de consultas de contacto |
 | `/admin/blog` | CMS de artículos |
 | `/admin/testimonios` | Moderación de testimonios |
+| `/admin/ia` | Bandeja de correos clasificados por la IA |
 | `/admin/chats` | Lista de conversaciones de clientes |
 | `/admin/chats/[clienteId]` | Chat individual admin ↔ cliente |
 | `/admin/configuracion` | Configuración técnica del sitio |

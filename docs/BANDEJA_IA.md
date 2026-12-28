@@ -1,0 +1,91 @@
+# Bandeja de IA y recordatorios de citas
+
+Explica cómo funcionan las tareas T05, T06, T07, T12, T13, T14 y T27, cómo configurarlas y cómo probarlas.
+
+## Cómo funciona
+
+```
+Correo nuevo → n8n (T05) → POST /api/ia/webhook/mensaje-nuevo (T06, T07)
+    → tabla mensajes_procesados → la IA clasifica (pendiente: tesis)
+    → /admin/ia (T12): Confirmar, Corregir o Rechazar (T13)
+    → si es audiencia: Crear evento en Google Calendar (T14)
+
+Vercel Cron, una vez al día → GET /api/cron/recordatorios (T27)
+    → correo a las citas confirmadas de mañana
+```
+
+| Tarea | Archivos |
+|---|---|
+| T05 Flujo de n8n | `docs/n8n/correo-a-bandeja.json` |
+| T06 y T07 Recibir sin duplicar | `app/api/ia/webhook/mensaje-nuevo/route.ts`, `lib/ia.ts`, `lib/secreto.ts` |
+| T12 Página | `app/admin/ia/page.tsx`, `app/admin/ia/BandejaIA.tsx` |
+| T13 Revisión | `app/api/admin/ia/[id]/route.ts` |
+| T14 Evento | `app/api/admin/ia/[id]/evento/route.ts`, `lib/google-calendar.ts` |
+| T27 Recordatorios | `app/api/cron/recordatorios/route.ts`, `vercel.json` |
+| Tablas | `docs/sql/ia_mensajes_y_recordatorios.sql` |
+
+## Configuración
+
+1. **Base de datos.** Ejecutar completo `docs/sql/ia_mensajes_y_recordatorios.sql` en el SQL Editor de Supabase. Va **antes** de publicar el código.
+2. **Variables de entorno** (`.env.local` y Vercel). Cada una con su propio valor: `openssl rand -hex 32`.
+
+   | Variable | Para qué sirve | Si falta |
+   |---|---|---|
+   | `IA_WEBHOOK_SECRET` | n8n se identifica con ella | Se rechazan todos los correos (401) |
+   | `CRON_SECRET` | Vercel se identifica con ella | No se envía ningún recordatorio (401) |
+
+   El evento usa además las variables `GOOGLE_*` de [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md).
+
+### Flujo de n8n (T05)
+
+Instalar n8n con [N8N_LOCAL.md](N8N_LOCAL.md). Después:
+
+1. Crear un flujo, abrir el menú de tres puntos, elegir **Import from File** y seleccionar `docs/n8n/correo-a-bandeja.json`.
+2. En **Correo nuevo**, crear la credencial IMAP: host `mail.privateemail.com`, puerto `993`, SSL activado, usuario y contraseña del **buzón de pruebas**.
+3. En **Guardar en la bandeja**, crear la credencial **Header Auth**: nombre `x-webhook-secret` y, como valor, el de `IA_WEBHOOK_SECRET`.
+4. Revisar la URL de ese nodo. En local es `http://localhost:3000/...`; en producción, el dominio del sitio.
+5. Activar el flujo y enviar un correo al buzón. Debe aparecer en `/admin/ia` en menos de un minuto.
+
+El archivo del repositorio no lleva credenciales. Si se vuelve a exportar, comprobarlo antes de subirlo.
+
+n8n marca cada correo como leído al recibirlo. Si el sitio no responde, lo intenta 5 veces; si aun así falla, la ejecución queda en **Executions** y se reintenta desde ahí. No se duplica.
+
+## Reglas importantes
+
+- **Sin duplicados (T07).** `message_id` es único en la base. Si el mismo correo llega dos veces, la ruta responde 200 con `duplicado: true` y no guarda nada. Si un correo no trae Message-ID, se usa una huella de su contenido.
+- **La propuesta de la IA no se borra.** Las columnas `ia_*` guardan lo que propuso la IA y las `humana_*` lo que decidió la persona. Al compararlas se mide la precisión.
+- **Un mensaje, un evento.** El evento solo se crea si una persona confirmó que es una audiencia. Su identificador sale del mensaje, así que un doble clic no crea dos.
+- **Datos privados.** El título del evento no admite correos, teléfonos ni números de proceso (regla de la T11).
+- **Un recordatorio por cita.** `citas_recordatorios` tiene como clave la cita, la fecha y la hora. Si el envío falla, se puede repetir. Si la cita cambia de fecha u hora, recibe uno nuevo. Solo se avisa a las citas `confirmada`.
+
+## Estados de un mensaje
+
+| Estado | Significado |
+|---|---|
+| `pendiente_clasificacion` | Llegó y la IA no lo ha clasificado. Se puede clasificar a mano |
+| `clasificado` | La IA propuso una clasificación y falta revisarla |
+| `confirmado` | La persona aceptó la propuesta |
+| `corregido` | La persona puso otra clasificación |
+| `rechazado` | No es una solicitud para la firma (publicidad, spam) |
+
+El clasificador debe escribir todas las columnas `ia_*` y dejar el mensaje en `clasificado`. Debe actualizar solo mensajes en `pendiente_clasificacion`, para no pisar una revisión humana.
+
+## Recordatorios (T27)
+
+`vercel.json` programa la tarea a las 13:00 UTC, que son las **08:00 de Ecuador**. Según el plan de Vercel, puede ejecutarse en cualquier momento de esa hora. Solo corre en producción.
+
+Para probarla en local:
+
+```bash
+curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/recordatorios
+```
+
+**Envía correos reales** a las citas confirmadas de mañana que haya en la base configurada. Usar solo citas de prueba.
+
+Responde `{ enviados, omitidos, fallidos }`. `omitidos` son las que ya tenían su recordatorio. Un registro que se queda en `enviando` indica que el proceso se cortó a la mitad: no se reenvía solo, para no arriesgar un correo doble.
+
+## Pendiente
+
+- Clasificador de IA (`/api/ia/clasificar`), parte de la tesis.
+- Prueba con un buzón real de PrivateEmail y con la cuenta definitiva de Google.
+- T28 (cancelar desde el correo) y T29 (encuesta), después de integrar el CRM.
