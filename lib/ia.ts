@@ -10,14 +10,6 @@ export type EstadoMensaje = (typeof ESTADOS_MENSAJE)[number]
 export type Urgencia = (typeof URGENCIAS)[number]
 export type TipoActuacion = (typeof TIPOS_ACTUACION)[number]
 
-export const ESTADO_LABEL: Record<EstadoMensaje, string> = {
-  pendiente_clasificacion: 'Sin clasificar',
-  clasificado: 'Por revisar',
-  confirmado: 'Confirmado',
-  corregido: 'Corregido',
-  rechazado: 'Rechazado',
-}
-
 export const URGENCIA_LABEL: Record<Urgencia, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' }
 
 export const ACTUACION_LABEL: Record<TipoActuacion, string> = {
