@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import SectionHeader from '@/components/ui/SectionHeader'
-import Reveal from '@/components/ui/Reveal'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
@@ -16,47 +15,28 @@ export default function MetodologiaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="relative overflow-hidden bg-stone px-4 py-24 sm:px-6 lg:px-8">
-
-      {/* ─── Isotipo águila — marca de agua ───── */}
-      <div
-        className="pointer-events-none absolute inset-0 flex items-center justify-center"
-        aria-hidden="true"
-      >
-        <Image
-          src="/isotipo-aguila.png"
-          alt=""
-          width={700}
-          height={636}
-          className="h-[80%] w-auto max-w-[90%] select-none object-contain"
-          style={{ opacity: 0.08 }}
-        />
+    <section className="sobre-piedra relative overflow-hidden bg-stone py-12 lg:py-20">
+      {/* Águila de la firma como marca de agua */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <Image src="/isotipo-aguila.png" alt="" width={700} height={636} className="h-[80%] w-auto max-w-[90%] select-none object-contain opacity-[0.08]" />
       </div>
 
-      <div className="relative mx-auto max-w-4xl">
-        <SectionHeader
-          title={metodologia_block.titulo}
-          subtitle={metodologia_block.subtitulo}
-          invert
-        />
-        <div className="relative">
-          <div className="absolute bottom-0 left-5 top-0 w-px bg-gold/50 md:left-1/2" />
-          <div className="space-y-8">
+      <div className="contenedor relative">
+        <SectionHeader title={metodologia_block.titulo} subtitle={metodologia_block.subtitulo} centrado />
+        <div className="relative mx-auto max-w-4xl">
+          <div data-aparece="crece" className="absolute bottom-0 left-2.5 top-0 w-0.5 -translate-x-1/2 bg-gold md:left-1/2" aria-hidden="true" />
+          <ol className="space-y-4 md:space-y-6">
             {metodologia_block.pasos.map(({ titulo, texto }, index) => (
-              <Reveal key={titulo} delay={index * 0.06}>
-                <article className={`relative grid gap-4 md:grid-cols-2 ${index % 2 === 0 ? '' : 'md:text-right'}`}>
-                  <div className={`${index % 2 === 0 ? 'md:col-start-2' : ''} ml-14 border border-primary/20 bg-stone-light p-6 shadow-sm md:ml-0`}>
-                    <span className="absolute left-3 top-6 flex h-5 w-5 items-center justify-center rounded-full border border-gold bg-stone-light md:left-1/2 md:-ml-2.5" />
-                    <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.25em] text-gold">
-                      Paso {index + 1}
-                    </p>
-                    <h3 className="mt-3 font-cinzel text-xl font-semibold text-primary">{titulo}</h3>
-                    <p className="mt-3 font-inter text-sm font-light text-primary/70">{texto}</p>
-                  </div>
-                </article>
-              </Reveal>
+              <li key={index} data-aparece="" className="relative pl-9 md:grid md:grid-cols-2 md:gap-14 md:pl-0">
+                <span className="absolute left-2.5 top-6 h-5 w-5 -translate-x-1/2 rounded-full border-[3px] border-gold bg-primary md:left-1/2" aria-hidden="true" />
+                <div className={`rounded-[10px] border border-linea bg-panel p-5 lg:p-6 ${index % 2 === 0 ? 'md:col-start-2' : 'md:text-right'}`}>
+                  <p className="text-sm font-semibold text-suave">Paso {index + 1}</p>
+                  <h3 className="titulo-fila mt-1">{titulo}</h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-texto">{texto}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
     </section>
@@ -80,8 +60,8 @@ export default function MetodologiaSection() {
           </Field>
           <div className="grid gap-4 md:grid-cols-2">
             {draft.pasos.map((paso, i) => (
-              <div key={paso.titulo || `paso-${i}`} className="space-y-2 border border-border bg-card-bg p-4">
-                <p className="font-montserrat text-xs font-bold uppercase tracking-widest text-gold">Paso {i + 1}</p>
+              <div key={i} className="space-y-2 rounded-md border border-linea p-4">
+                <p className="text-base font-semibold text-texto">Paso {i + 1}</p>
                 <Input
                   value={paso.titulo}
                   placeholder="Título del paso"

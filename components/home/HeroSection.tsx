@@ -1,147 +1,113 @@
 'use client'
 
 import Image from 'next/image'
-import { ArrowRight, Phone } from 'lucide-react'
-import { m } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { ArrowRight, Phone } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { BRAND } from '@/lib/constants'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
+import { BotonAtencion } from '@/components/shared/ContactoUrgente'
 import EditableSection from '@/components/admin/EditableSection'
 import SectionEditModal from '@/components/admin/SectionEditModal'
+import ImageUploadField from '@/components/admin/ImageUploadField'
 import { Field, Input, Textarea } from '@/components/admin/ConfigFormControls'
 
-const item = {
-  hidden: { opacity: 0, y: 28 },
-  show:   { opacity: 1, y: 0 },
-}
+const CADA_MS = 5000
 
 export default function HeroSection() {
-  const [current, setCurrent] = useState(0)
   const [modalOpen, setModalOpen] = useState(false)
+  const [fotoOpen, setFotoOpen] = useState(false)
   const { hero, imagenes } = useSiteConfig()
   const updateConfig = useUpdateConfig()
-  const bgImages = imagenes.hero_carousel
+  const fotos = imagenes.hero_carousel
+
+  const [actual, setActual] = useState(0)
+  // Las demás fotos se cargan después de la primera, para no retrasarla.
+  const [todas, setTodas] = useState(false)
+  // Al elegir una foto con los puntos, el carrusel se queda en ella.
+  const [detenido, setDetenido] = useState(false)
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrent((prev) => (prev + 1) % bgImages.length)
-    }, 5000)
-    return () => clearInterval(timer)
-  }, [bgImages.length])
+    const espera = setTimeout(() => setTodas(true), 1500)
+    return () => clearTimeout(espera)
+  }, [])
+
+  useEffect(() => {
+    if (detenido || fotos.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const reloj = setInterval(() => setActual((i) => (i + 1) % fotos.length), CADA_MS)
+    return () => clearInterval(reloj)
+  }, [detenido, fotos.length])
+
+  /** Cada línea entra un poco después que la anterior. Es CSS: el texto ya viene en el HTML. */
+  const entra = (orden: number) => ({ className: 'animate-entrar', style: { animationDelay: `${orden * 120}ms` } })
 
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
-    <section className="relative isolate flex min-h-screen items-center overflow-hidden bg-[#0F1115] px-4 pt-24 sm:px-6 lg:px-8">
-
-      {/* Carousel de fondos */}
-      {bgImages.map((src, i) => (
-        <div
-          key={src}
-          className="absolute inset-0 -z-30 transition-opacity duration-1000 ease-in-out"
-          style={{ opacity: i === current ? 1 : 0 }}
-        >
-          <Image
-            src={src}
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority={i === 0}
-            loading={i === 0 ? 'eager' : 'lazy'}
-            quality={75}
-          />
-          <div className="absolute inset-0 backdrop-blur-[2px]" />
+    <section className="relative isolate flex min-h-[100svh] items-center overflow-hidden bg-card-bg pb-28 pt-[calc(60px+2rem)] md:pb-16 lg:pt-[calc(72px+2.5rem)]">
+      {fotos.map((src, i) => (i === 0 || todas) && (
+        <div key={i} className={`absolute inset-0 -z-20 [transition:opacity_1000ms_ease-in-out,transform_7000ms_ease-out] ${i === actual ? 'opacity-100' : 'opacity-0'} ${i === actual && todas ? 'motion-safe:scale-[1.06]' : ''}`}>
+          <Image src={src} alt="" fill sizes="100vw" className="object-cover" priority={i === 0} quality={75} />
         </div>
       ))}
+      {/* Más oscuro detrás del texto y más claro hacia los lados, para que la foto se vea. */}
+      <div className="velo-portada absolute inset-0 -z-10" />
 
-      {/* Overlay */}
-      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_30%,rgba(201,166,70,0.08),transparent_40rem),linear-gradient(160deg,rgba(13,22,36,0.65)_0%,rgba(15,17,21,0.75)_100%)]" />
-      <div className="absolute inset-0 -z-10 bg-[#0F1115]/30" />
+      <div className="contenedor text-center">
+        <div {...entra(0)}>
+          <p className="text-sm font-semibold text-gold-bright sm:text-base">{BRAND.location}</p>
+        </div>
 
-      {/* Contenido */}
-      <m.div
-        className="relative mx-auto max-w-5xl text-center"
-        initial="hidden"
-        animate="show"
-        transition={{ staggerChildren: 0.2 }}
-      >
-        <m.p
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="mb-5 font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold-light"
-        >
-          {BRAND.location}
-        </m.p>
+        <h1 className="mt-4 font-trajan text-portada font-bold uppercase text-texto sm:text-5xl sm:leading-[1.08] sm:tracking-[0.04em] lg:text-7xl lg:leading-[1.05]">
+          <span className="block animate-entrar" style={{ animationDelay: '120ms' }}>{hero.title_before}</span>{' '}
+          <span className="block animate-entrar text-gold" style={{ animationDelay: '300ms' }}>{hero.title_highlight}</span>{' '}
+          <span className="block animate-entrar" style={{ animationDelay: '480ms' }}>{hero.title_after}</span>
+        </h1>
 
-        <m.h1
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="text-balance font-trajan text-4xl font-bold uppercase tracking-[0.08em] text-white sm:text-5xl lg:text-7xl"
-        >
-          {hero.title_before}{' '}
-          <span className="text-gold">{hero.title_highlight}</span>{' '}
-          {hero.title_after}
-        </m.h1>
+        <div {...entra(5)}>
+          <div className="raya mt-6 w-24" />
+          <p className="mx-auto mt-6 max-w-2xl text-balance text-lg leading-relaxed text-texto lg:text-xl">{hero.subtitle}</p>
+        </div>
 
-        <m.div
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="mx-auto mt-6 h-px w-24 bg-gradient-to-r from-transparent via-gold to-transparent"
-        />
+        <div {...entra(6)}>
+          <p className="mt-4 text-balance text-lg font-medium italic text-gold-bright">{hero.emotional}</p>
+        </div>
 
-        <m.p
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="mx-auto mt-7 max-w-2xl font-montserrat text-lg font-light leading-8 text-text-muted md:text-xl"
-        >
-          {hero.subtitle}
-        </m.p>
+        <div {...entra(7)}>
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4 lg:mt-10">
+            <Button href="/contacto">{hero.cta_primary}</Button>
+            <BotonAtencion titulo={hero.cta_urgent} variant="secondary">
+              <Phone size={18} aria-hidden="true" /> {hero.cta_urgent}
+            </BotonAtencion>
+            <Button href="/agenda" variant="tertiary" className="sm:ml-3">
+              {hero.cta_tertiary} <ArrowRight size={18} aria-hidden="true" />
+            </Button>
+          </div>
 
-        <m.p
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="mt-5 font-montserrat text-base italic text-gold-light/80"
-        >
-          {hero.emotional}
-        </m.p>
-
-        <m.div
-          variants={item}
-          transition={{ duration: 0.7 }}
-          className="mt-10 flex flex-col items-stretch justify-center gap-4 sm:flex-row sm:items-center"
-        >
-          <Button href="/contacto">{hero.cta_primary}</Button>
-          <Button href="/contacto?tipo=urgencia" variant="secondary">
-            <Phone size={16} /> {hero.cta_urgent}
-          </Button>
-          <Button href="/agenda" variant="tertiary">
-            {hero.cta_tertiary} <ArrowRight size={16} />
-          </Button>
-        </m.div>
-
-        {/* Dots del carousel */}
-        <m.div variants={item} transition={{ duration: 0.7 }} className="mt-10 flex justify-center gap-2">
-          {bgImages.map((src, i) => (
-            <button
-              type="button"
-              key={src}
-              onClick={() => setCurrent(i)}
-              aria-label={`Slide ${i + 1}`}
-              className={`h-1.5 rounded-full transition-all duration-500 ${
-                i === current ? 'w-8 bg-gold' : 'w-2 bg-white/30'
-              }`}
-            />
-          ))}
-        </m.div>
-      </m.div>
+          {fotos.length > 1 && (
+            <div className="mt-4 flex justify-center lg:mt-6">
+              {fotos.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => { setTodas(true); setDetenido(true); setActual(i) }}
+                  aria-label={`Ver foto ${i + 1} de ${fotos.length}`}
+                  aria-current={i === actual || undefined}
+                  className="group flex h-11 min-w-11 items-center justify-center"
+                >
+                  <span className={`h-1.5 rounded-full transition-all duration-300 ${i === actual ? 'w-8 bg-gold' : 'w-2.5 bg-texto/60 group-hover:bg-texto'}`} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </section>
     </EditableSection>
 
     <SectionEditModal
       clave="hero"
-      title="Editar Hero"
+      title="Editar portada"
       value={hero}
       open={modalOpen}
       onClose={() => setModalOpen(false)}
@@ -149,11 +115,14 @@ export default function HeroSection() {
     >
       {(draft, setDraft) => (
         <>
+          <Button variant="secondary" compacto onClick={() => { setModalOpen(false); setFotoOpen(true) }}>
+            Cambiar las fotos
+          </Button>
           <div className="grid gap-5 md:grid-cols-3">
             <Field label="Título — parte 1">
               <Input value={draft.title_before} onChange={(e) => setDraft((p) => ({ ...p, title_before: e.target.value }))} />
             </Field>
-            <Field label="Palabra dorada (énfasis)">
+            <Field label="Título — parte 2 (dorada)">
               <Input value={draft.title_highlight} onChange={(e) => setDraft((p) => ({ ...p, title_highlight: e.target.value }))} />
             </Field>
             <Field label="Título — parte 3">
@@ -178,6 +147,30 @@ export default function HeroSection() {
             </Field>
           </div>
         </>
+      )}
+    </SectionEditModal>
+
+    {/* Guarda la clave `imagenes` completa. */}
+    <SectionEditModal
+      clave="imagenes"
+      title="Fotos de la portada"
+      value={imagenes}
+      open={fotoOpen}
+      onClose={() => setFotoOpen(false)}
+      onSaved={(v) => updateConfig('imagenes', v)}
+    >
+      {(draft, setDraft) => (
+        <div className="space-y-5">
+          {draft.hero_carousel.map((foto, i) => (
+            <ImageUploadField
+              key={i}
+              label={`Foto ${i + 1}`}
+              value={foto}
+              carpeta="hero"
+              onChange={(url) => setDraft((p) => ({ ...p, hero_carousel: p.hero_carousel.map((u, idx) => (idx === i ? url : u)) }))}
+            />
+          ))}
+        </div>
       )}
     </SectionEditModal>
     </>

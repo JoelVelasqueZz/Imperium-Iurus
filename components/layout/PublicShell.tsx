@@ -3,21 +3,33 @@
 import { usePathname } from 'next/navigation'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import AparecerAlBajar from '@/components/shared/AparecerAlBajar'
+import BarraUrgencia from '@/components/shared/BarraUrgencia'
 import UrgencyFloatingButton from '@/components/shared/UrgencyFloatingButton'
+import { EnHorarioProvider } from '@/components/shared/ContactoUrgente'
+import { NAV_LINKS } from '@/lib/constants'
 
-export default function PublicShell({ children }: { children: React.ReactNode }) {
+const PORTAL = ['/login', '/chat', '/auth', '/mis-citas', '/registro', '/cuenta']
+
+export default function PublicShell({ enHorario, children }: {
+  enHorario: boolean
+  children: React.ReactNode
+}) {
   const pathname = usePathname()
-  const isAdmin  = pathname.startsWith('/admin')
-  const isPortal = pathname.startsWith('/login') || pathname.startsWith('/chat') || pathname.startsWith('/auth') || pathname.startsWith('/mis-citas')
-
-  if (isAdmin || isPortal) return <>{children}</>
+  const sinMenu = pathname.startsWith('/admin') || PORTAL.some((ruta) => pathname.startsWith(ruta))
 
   return (
-    <>
-      <Navbar />
-      {children}
-      <Footer />
-      <UrgencyFloatingButton />
-    </>
+    <EnHorarioProvider enHorario={enHorario}>
+      {sinMenu ? children : (
+        <>
+          <Navbar enlaces={NAV_LINKS} />
+          {children}
+          <Footer enlaces={NAV_LINKS} />
+          <AparecerAlBajar />
+          <BarraUrgencia />
+          <UrgencyFloatingButton />
+        </>
+      )}
+    </EnHorarioProvider>
   )
 }

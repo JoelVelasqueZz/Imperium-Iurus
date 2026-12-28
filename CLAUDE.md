@@ -16,6 +16,7 @@ Next.js 15.3 App Router · TypeScript strict · Tailwind CSS · Framer Motion ·
 | Portal cliente | ✅ | Google OAuth, chat en tiempo real, mis citas, modal login-antes-de-enviar |
 | Inline editing | ✅ | Edición en vivo de textos e imágenes desde el sitio público (modo edición) |
 | Notificaciones push | ✅ | Web Push al admin cuando llega mensaje de chat, cita o consulta nueva |
+| Rediseño | ✅ | Interfaz pública, portal y panel. Estado y pendientes en `docs/PROGRESO_REDISENO.md` |
 
 ---
 
@@ -104,6 +105,8 @@ Los datos de contacto se usan en múltiples lugares y se actualizan automáticam
 | `ConfigProvider` | Contexto que provee la config a todo el sitio |
 | `ImageUploadField` | Campo para subir imágenes a Supabase Storage |
 
+La portada rota las tres fotos de `imagenes.hero_carousel` y «¿Por qué IMPERIUM IURIS es diferente?» es un carrusel con `imagenes.diferencial_carousel`: **el abogado pidió conservar ambos**, igual que el orden de las secciones de Inicio y su composición centrada (`SectionHeader` con `centrado`). La clave `imagenes` se guarda completa.
+
 ### Props de EditableSection
 
 | Prop | Descripción |
@@ -112,6 +115,34 @@ Los datos de contacto se usan en múltiples lugares y se actualizan automáticam
 | `bottomButton` | Pone el botón abajo (para secciones bajo el navbar) |
 | `topSafe` | Agrega margen superior (para evitar navbar) |
 | `label` | Texto del botón (default: "Editar") |
+
+---
+
+## Sistema visual
+
+Los colores salen de `tailwind.config.ts`. Los tokens por función (`fondo`, `panel`, `barra`, `texto`, `suave`, `acento`, `linea`, `campo`, `peligro`, `peligro-fondo`) toman su valor de variables en `app/globals.css` y cambian solos dentro de:
+
+- `.sobre-piedra`: franjas beige del sitio público.
+- `.tema-claro`: modo claro del panel. La preferencia va en la cookie `tema_panel` (`lib/tema.ts`) y la lee `app/admin/layout.tsx`.
+
+Reglas:
+
+- El dorado nunca es texto ni icono sobre beige. El relleno dorado se reserva para la acción principal.
+- Trajan en títulos, Inter en todo lo demás. Lectura de 16 px; 14 px es el mínimo absoluto.
+- Áreas táctiles de 44 px o más. `overflow-x: hidden` no se usa para tapar desbordes.
+- Estados con palabra e icono (`components/admin/ui/Insignia.tsx`), no con colores nuevos.
+- La interfaz trata de usted. Los textos del abogado no se tocan.
+
+| Carpeta | Contiene |
+|---------|----------|
+| `components/ui/` | `Button`, `Campo`, `CampoContrasena`, `SectionHeader`, `Ventana`, `useAvisoSalida`, `useMediaQuery` |
+| `components/admin/ui/` | `Cabecera`, `Pantalla`, `EstadoVacio`, `ErrorCarga`, `Insignia`, `Pestanas`, `Confirmacion`, `BarraGuardar`, `FormularioVentana` |
+| `components/shared/` | `ContactoUrgente` (Llamar y WhatsApp según horario), `BarraUrgencia`, `CorreoContacto` |
+| `components/chat/` | `ListaMensajes` y `CajaMensaje`, comunes a cliente y panel |
+| `components/acceso/` | Marco, código y panel de seguridad de login, registro y 2FA |
+| `lib/fechas.ts` | Fechas en hora de Guayaquil: próximas, pasadas y etiquetas de día |
+
+Sin artículos publicados, el blog sale del menú, el pie y el mapa del sitio, y `/blog` queda con `noindex` (`hayArticulos()` en `lib/blog.ts`).
 
 ---
 
@@ -175,7 +206,7 @@ Cliente: cualquier usuario OAuth de Google sin role 'admin'
 
 Oculta Navbar/Footer para:
 - `isAdmin`: rutas `/admin/*`
-- `isPortal`: `/login`, `/chat`, `/auth`, `/mis-citas` (estas páginas tienen su propio header)
+- `isPortal`: `/login`, `/registro`, `/cuenta`, `/chat`, `/auth`, `/mis-citas` (estas páginas tienen su propio header)
 
 ---
 
@@ -211,7 +242,7 @@ ADMIN_EMAIL=              # Email del admin (fallback si app_metadata.role no es
 # Web Push — notificaciones al admin (chat, consultas, citas)
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
-VAPID_SUBJECT=mailto:contacto@imperiumiuris.ec
+VAPID_SUBJECT=            # mailto: seguido del correo real de contacto
 ```
 
 Generar el par de claves VAPID con `npx web-push generate-vapid-keys`.
@@ -271,7 +302,6 @@ Blog. RLS habilitado.
 | titulo | text | |
 | resumen | text | |
 | contenido | text | Markdown |
-| imagen_url | text nullable | |
 | categoria | text | |
 | tiempo_lectura | text | |
 | publicado | boolean | Público solo si `true` |
@@ -325,6 +355,7 @@ Suscripciones Web Push del navegador del admin. RLS habilitado sin políticas �
 | `/` | Home |
 | `/nosotros` | Página institucional |
 | `/servicios` | Servicios legales |
+| `/servicios/[area]` | Un área del catálogo |
 | `/blog` | Listado de artículos |
 | `/blog/[slug]` | Artículo individual |
 | `/contacto` | Formulario de consulta |
@@ -333,7 +364,9 @@ Suscripciones Web Push del navegador del admin. RLS habilitado sin políticas �
 ### Portal de cliente
 | Ruta | Descripción |
 |------|-------------|
-| `/login` | Login con Google OAuth (sin contraseña) |
+| `/login` | Login con Google o con correo y contraseña, con 2FA |
+| `/registro` | Crear cuenta con correo y contraseña |
+| `/cuenta/seguridad` | Activar o desactivar la verificación en dos pasos |
 | `/auth/callback` | Callback OAuth — exchange code → session |
 | `/chat` | Chat en tiempo real cliente ↔ abogado |
 | `/mis-citas` | Historial de citas del cliente autenticado |
@@ -341,10 +374,12 @@ Suscripciones Web Push del navegador del admin. RLS habilitado sin políticas �
 ### Panel admin
 | Ruta | Descripción |
 |------|-------------|
+| `/admin` | Redirige a `/admin/agenda` |
 | `/admin/login` | Login admin (email/contraseña) |
 | `/admin/agenda` | Gestión de citas |
 | `/admin/contacto` | Gestión de consultas de contacto |
 | `/admin/blog` | CMS de artículos |
+| `/admin/servicios` | Catálogo de áreas y servicios |
 | `/admin/testimonios` | Moderación de testimonios |
 | `/admin/chats` | Lista de conversaciones de clientes |
 | `/admin/chats/[clienteId]` | Chat individual admin ↔ cliente |

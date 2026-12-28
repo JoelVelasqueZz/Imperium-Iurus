@@ -1,364 +1,319 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { ArrowLeft, CalendarClock, ChevronRight, Clock, Phone, Plus, X, type LucideIcon } from 'lucide-react'
 import type { SiteConfig } from '@/lib/config'
-import { Field, Input, Textarea, SaveButton } from '@/components/admin/ConfigFormControls'
-import { useSave } from '@/components/admin/useSave'
+import { esPerfil, telefonoValido } from '@/lib/config-utils'
+import { etiquetaDia, momentoGuayaquil } from '@/lib/fechas'
+import BarraGuardar from '@/components/admin/ui/BarraGuardar'
+import Cabecera from '@/components/admin/ui/Cabecera'
+import SalidaSinGuardar from '@/components/admin/ui/SalidaSinGuardar'
+import Button from '@/components/ui/Button'
+import Campo from '@/components/ui/Campo'
 
-type Props = { initialConfig: SiteConfig }
+type Clave = 'contacto' | 'redes_sociales' | 'horario_atencion' | 'horario_citas' | 'festivos'
+type Borrador = Pick<SiteConfig, Clave>
+type Tema = 'contacto' | 'horario' | 'citas'
 
-const DIAS_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-const INTERVALOS  = [15, 20, 30, 45, 60]
+// Cada tema guarda sus claves juntas.
+const TEMAS: { id: Tema; nombre: string; resumen: string; icono: LucideIcon; claves: Clave[]; accion: string }[] = [
+  { id: 'contacto', nombre: 'Contacto y redes', resumen: 'Teléfono, WhatsApp, correo, dirección y perfiles', icono: Phone, claves: ['contacto', 'redes_sociales'], accion: 'Guardar contacto y redes' },
+  { id: 'horario', nombre: 'Horario de atención', resumen: 'Días y horas en que contestan, y el mensaje cuando no', icono: Clock, claves: ['horario_atencion'], accion: 'Guardar horario' },
+  { id: 'citas', nombre: 'Citas y feriados', resumen: 'Días, horas e intervalo para reservar, y fechas bloqueadas', icono: CalendarClock, claves: ['horario_citas', 'festivos'], accion: 'Guardar citas y feriados' },
+]
 
-// ─── Helpers de UI ────────────────────────────────────────────────────────────
-
-function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="mb-6 border-b border-border pb-4">
-      <h2 className="font-cinzel text-lg font-bold uppercase tracking-wider text-gold">{title}</h2>
-      {subtitle && <p className="mt-1 text-xs font-light text-text-muted">{subtitle}</p>}
-    </div>
-  )
+const NOMBRES: Record<Clave, string> = {
+  contacto: 'los datos de contacto', redes_sociales: 'las redes sociales', horario_atencion: 'el horario de atención',
+  horario_citas: 'el horario de citas', festivos: 'los feriados',
 }
 
-function DiasCheckboxes({
-  value,
-  onChange,
-}: {
-  value: number[]
-  onChange: (v: number[]) => void
-}) {
-  const toggle = (d: number) =>
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const INTERVALOS = [15, 20, 30, 45, 60]
+const COPIA = 'configuracion-borrador'
+
+const tomar = (c: Borrador): Borrador => ({
+  contacto: c.contacto, redes_sociales: c.redes_sociales, horario_atencion: c.horario_atencion,
+  horario_citas: c.horario_citas, festivos: c.festivos,
+})
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** El tema va en la dirección, para que Atrás del teléfono vuelva a la lista. */
+function irA(tema: Tema | null) {
+  window.history.pushState(null, '', tema ? `?tema=${tema}` : window.location.pathname)
+  window.scrollTo(0, 0)
+}
+
+async function guardarClave(clave: Clave, valor: unknown): Promise<boolean> {
+  try {
+    const res = await fetch('/api/admin/configuracion', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clave, valor }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+function Dias({ etiqueta, value, onChange }: { etiqueta: string; value: number[]; onChange: (v: number[]) => void }) {
+  const alternar = (d: number) =>
     onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => a - b))
-
   return (
-    <div className="flex flex-wrap gap-2">
-      {DIAS_LABELS.map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          onClick={() => toggle(i)}
-          className={`rounded border px-3 py-1.5 font-montserrat text-xs uppercase tracking-widest transition-colors ${
-            value.includes(i)
-              ? 'border-gold bg-gold text-primary'
-              : 'border-border text-text-muted hover:border-gold/50 hover:text-gold/70'
-          }`}
-        >
-          {label}
-        </button>
-      ))}
+    <fieldset>
+      <legend className="mb-1.5 text-base font-medium text-texto">{etiqueta}</legend>
+      <div className="flex flex-wrap gap-x-6">
+        {/* De lunes a domingo, aunque el domingo se guarde como 0. */}
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+          <label key={d} className="flex min-h-11 min-w-28 cursor-pointer items-center gap-3 text-base text-texto">
+            <input type="checkbox" checked={value.includes(d)} onChange={() => alternar(d)} className="h-5 w-5 accent-gold" />
+            {DIAS[d]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function TextosAparte({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="border-t border-linea pt-5 text-base text-suave">
+      <p className="font-semibold text-texto">Estos textos no cambian solos</p>
+      <div className="mt-2 space-y-2">{children}</div>
     </div>
   )
 }
 
-// ─── Componente principal ─────────────────────────────────────────────────────
+export default function ConfiguracionAdmin({ initialConfig }: { initialConfig: SiteConfig }) {
+  const param = useSearchParams().get('tema')
+  const elegido = TEMAS.find((t) => t.id === param) ?? null
+  const tema = elegido ?? TEMAS[0]
 
-export default function ConfiguracionAdmin({ initialConfig }: Props) {
-  const [prevInitialConfig, setPrevInitialConfig] = useState(initialConfig)
-
-  // ── Contacto ────────────────────────────────────────────────────────────────
-  const [contacto, setContacto] = useState(initialConfig.contacto)
-  const saveContacto = useSave('contacto')
-
-  // ── Redes sociales ───────────────────────────────────────────────────────────
-  const [redes, setRedes] = useState(initialConfig.redes_sociales)
-  const saveRedes = useSave('redes_sociales')
-
-  // ── Horario de atención ──────────────────────────────────────────────────────
-  const [horarioAtencion, setHorarioAtencion] = useState(initialConfig.horario_atencion)
-  const saveHorarioAtencion = useSave('horario_atencion')
-
-  // ── Horario de citas ─────────────────────────────────────────────────────────
-  const [horarioCitas, setHorarioCitas] = useState(initialConfig.horario_citas)
-  const saveHorarioCitas = useSave('horario_citas')
-
-  // ── Festivos ─────────────────────────────────────────────────────────────────
-  const [festivos, setFestivos] = useState(initialConfig.festivos)
-  const saveFestivos = useSave('festivos')
+  const [prevInitial, setPrevInitial] = useState(initialConfig)
+  const [base, setBase] = useState<Borrador>(() => tomar(initialConfig))
+  const [b, setB] = useState<Borrador>(base)
+  const [guardando, setGuardando] = useState(false)
+  const [guardado, setGuardado] = useState<Tema | null>(null)
+  const [error, setError] = useState<{ tema: Tema; texto: string } | null>(null)
+  const [recuperado, setRecuperado] = useState(false)
   const [nuevaFecha, setNuevaFecha] = useState('')
 
-  // Si el servidor manda un initialConfig nuevo (ej. tras navegar y volver a esta
-  // página), refresca los 5 campos de una sola vez en lugar de quedar con datos viejos.
-  if (initialConfig !== prevInitialConfig) {
-    setPrevInitialConfig(initialConfig)
-    setContacto(initialConfig.contacto)
-    setRedes(initialConfig.redes_sociales)
-    setHorarioAtencion(initialConfig.horario_atencion)
-    setHorarioCitas(initialConfig.horario_citas)
-    setFestivos(initialConfig.festivos)
+  const sucias = (claves: Clave[]) => claves.some((c) => !igual(b[c], base[c]))
+  const haySucios = !igual(b, base)
+
+  // Si el servidor manda datos nuevos, se toman salvo que haya algo sin guardar.
+  if (initialConfig !== prevInitial) {
+    setPrevInitial(initialConfig)
+    setBase(tomar(initialConfig))
+    if (!haySucios) setB(tomar(initialConfig))
   }
 
-  function addFestivo() {
-    if (!nuevaFecha || festivos.fechas.includes(nuevaFecha)) return
-    setFestivos((p) => ({ fechas: [...p.fechas, nuevaFecha].sort() }))
+  // El botón Atrás del navegador no siempre se puede interceptar: queda una copia en esta pestaña.
+  useEffect(() => {
+    try {
+      const copia = sessionStorage.getItem(COPIA)
+      if (!copia) return
+      const previo = JSON.parse(copia) as Borrador
+      setB((actual) => ({ ...actual, ...previo }))
+      setRecuperado(true)
+    } catch { /* copia ilegible: se ignora */ }
+  }, [])
+  useEffect(() => {
+    if (haySucios) sessionStorage.setItem(COPIA, JSON.stringify(b))
+    else sessionStorage.removeItem(COPIA)
+  }, [b, haySucios])
+
+  function poner<C extends Clave>(clave: C, cambio: Partial<Borrador[C]>) {
+    setGuardado(null)
+    setB((p) => ({ ...p, [clave]: { ...p[clave], ...cambio } }))
+  }
+
+  async function guardar() {
+    setGuardando(true)
+    setError(null)
+    const enviado = b
+    const res = await Promise.all(tema.claves.map(async (c) => [c, await guardarClave(c, enviado[c])] as const))
+    const bien = res.filter(([, ok]) => ok).map(([c]) => c)
+    const mal = res.filter(([, ok]) => !ok).map(([c]) => c)
+    setBase((p) => ({ ...p, ...Object.fromEntries(bien.map((c) => [c, enviado[c]])) }))
+    setGuardando(false)
+    if (mal.length) {
+      setError({
+        tema: tema.id,
+        texto: `No se guardaron ${mal.map((c) => NOMBRES[c]).join(' ni ')}.${bien.length ? ` Sí se guardaron ${bien.map((c) => NOMBRES[c]).join(' y ')}.` : ''} Revise la conexión e intente de nuevo; lo escrito sigue aquí.`,
+      })
+      return
+    }
+    setRecuperado(false)
+    setGuardado(tema.id)
+    setTimeout(() => setGuardado(null), 3000)
+  }
+
+  function descartar() {
+    setError(null)
+    setRecuperado(false)
+    setB((p) => ({ ...p, ...Object.fromEntries(tema.claves.map((c) => [c, base[c]])) }))
+  }
+
+  function agregarFecha() {
+    if (!nuevaFecha || b.festivos.fechas.includes(nuevaFecha)) return
+    poner('festivos', { fechas: [...b.festivos.fechas, nuevaFecha].sort() })
     setNuevaFecha('')
   }
 
-  function removeFestivo(f: string) {
-    setFestivos((p) => ({ fechas: p.fechas.filter((x) => x !== f) }))
-  }
+  const hoy = momentoGuayaquil().slice(0, 10)
+  const { contacto, redes_sociales: redes, horario_atencion: atencion, horario_citas: citas, festivos } = b
 
   return (
-    <main className="min-h-screen bg-primary px-4 pb-24 pt-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl space-y-12">
-
-        {/* Page header */}
-        <div className="border-b border-border pb-6">
-          <p className="font-cinzel text-xs uppercase tracking-[0.3em] text-gold/60">Panel de administración</p>
-          <h1 className="mt-2 font-cinzel text-3xl font-bold uppercase tracking-wider text-gold">
-            Configuración del sitio
-          </h1>
-          <p className="mt-2 text-sm font-light text-text-muted">
-            Configuraciones técnicas del sitio. Para editar textos e imágenes, usa el modo edición directamente en las páginas públicas.
-          </p>
-        </div>
-
-        {/* ── 1. CONTACTO ── */}
-        <section className="border border-border bg-card-bg p-6">
-          <SectionHeader
-            title="Datos de contacto"
-            subtitle="Estos datos se actualizan automáticamente en todo el sitio: footer, navbar, página de contacto, botón flotante."
-          />
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field label="WhatsApp" hint="Formato internacional para links de wa.me">
-              <Input
-                value={contacto.whatsapp}
-                placeholder="+593 985 222 635"
-                onChange={(e) => setContacto((p) => ({ ...p, whatsapp: e.target.value }))}
-              />
-            </Field>
-            <Field label="Teléfono" hint="Para llamadas directas y display en el sitio">
-              <Input
-                value={contacto.telefono}
-                placeholder="0985 222 635"
-                onChange={(e) => setContacto((p) => ({ ...p, telefono: e.target.value }))}
-              />
-            </Field>
-            <Field label="Correo electrónico">
-              <Input
-                type="email"
-                value={contacto.correo}
-                onChange={(e) => setContacto((p) => ({ ...p, correo: e.target.value }))}
-              />
-            </Field>
-            <Field label="Dirección">
-              <Input
-                value={contacto.direccion}
-                onChange={(e) => setContacto((p) => ({ ...p, direccion: e.target.value }))}
-              />
-            </Field>
-            <Field label="Texto horario (display)" hint="Aparece en footer y contacto">
-              <Input
-                value={contacto.horas}
-                placeholder="Lun-Vie 08:00-18:00"
-                onChange={(e) => setContacto((p) => ({ ...p, horas: e.target.value }))}
-              />
-            </Field>
-            <Field label="Texto emergencia" hint="Aparece junto al horario">
-              <Input
-                value={contacto.emergencia}
-                placeholder="24/7 para urgencias penales"
-                onChange={(e) => setContacto((p) => ({ ...p, emergencia: e.target.value }))}
-              />
-            </Field>
-          </div>
-          <div className="mt-5">
-            <Field label="Mensaje predefinido de WhatsApp" hint="Se envía automáticamente al abrir WhatsApp desde cualquier botón del sitio.">
-              <Textarea
-                rows={2}
-                value={contacto.whatsapp_mensaje}
-                onChange={(e) => setContacto((p) => ({ ...p, whatsapp_mensaje: e.target.value }))}
-              />
-            </Field>
-          </div>
-          <div className="mt-6 flex justify-end">
-            <SaveButton state={saveContacto.state} onClick={() => saveContacto.save(contacto)} />
-          </div>
-        </section>
-
-        {/* ── 2. REDES SOCIALES ── */}
-        <section className="border border-border bg-card-bg p-6">
-          <SectionHeader
-            title="Redes sociales"
-            subtitle="Los íconos aparecen en el footer. Deje en blanco las que no tenga."
-          />
-          <div className="space-y-5">
-            <Field label="LinkedIn">
-              <Input
-                type="url"
-                value={redes.linkedin}
-                placeholder="https://linkedin.com/company/imperium-iuris"
-                onChange={(e) => setRedes((p) => ({ ...p, linkedin: e.target.value }))}
-              />
-            </Field>
-            <Field label="Instagram">
-              <Input
-                type="url"
-                value={redes.instagram}
-                placeholder="https://instagram.com/imperiumiuris"
-                onChange={(e) => setRedes((p) => ({ ...p, instagram: e.target.value }))}
-              />
-            </Field>
-            <Field label="Facebook">
-              <Input
-                type="url"
-                value={redes.facebook}
-                placeholder="https://facebook.com/imperiumiuris"
-                onChange={(e) => setRedes((p) => ({ ...p, facebook: e.target.value }))}
-              />
-            </Field>
-          </div>
-          <div className="mt-6 flex justify-end">
-            <SaveButton state={saveRedes.state} onClick={() => saveRedes.save(redes)} />
-          </div>
-        </section>
-
-        {/* ── 3. HORARIO DE ATENCIÓN ── */}
-        <section className="border border-border bg-card-bg p-6">
-          <SectionHeader
-            title="Horario de atención"
-            subtitle='Controla el mensaje "Disponibles ahora / Fuera de horario" del botón flotante.'
-          />
-          <div className="space-y-5">
-            <Field label="Días de atención">
-              <div className="mt-2">
-                <DiasCheckboxes
-                  value={horarioAtencion.dias}
-                  onChange={(v) => setHorarioAtencion((p) => ({ ...p, dias: v }))}
-                />
-              </div>
-            </Field>
-            <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Hora de inicio">
-                <Input
-                  type="time"
-                  value={horarioAtencion.hora_inicio}
-                  onChange={(e) => setHorarioAtencion((p) => ({ ...p, hora_inicio: e.target.value }))}
-                />
-              </Field>
-              <Field label="Hora de cierre">
-                <Input
-                  type="time"
-                  value={horarioAtencion.hora_fin}
-                  onChange={(e) => setHorarioAtencion((p) => ({ ...p, hora_fin: e.target.value }))}
-                />
-              </Field>
-            </div>
-            <Field label="Mensaje fuera de horario" hint="Aparece en el botón flotante cuando la oficina está cerrada.">
-              <Textarea
-                rows={2}
-                value={horarioAtencion.mensaje_fuera}
-                onChange={(e) => setHorarioAtencion((p) => ({ ...p, mensaje_fuera: e.target.value }))}
-              />
-            </Field>
-          </div>
-          <div className="mt-6 flex justify-end">
-            <SaveButton state={saveHorarioAtencion.state} onClick={() => saveHorarioAtencion.save(horarioAtencion)} />
-          </div>
-        </section>
-
-        {/* ── 4. HORARIO PARA CITAS ── */}
-        <section className="border border-border bg-card-bg p-6">
-          <SectionHeader
-            title="Horario para agendar citas"
-            subtitle="Define qué días y horas pueden seleccionar los clientes en el formulario de citas."
-          />
-          <div className="space-y-5">
-            <Field label="Días disponibles para citas">
-              <div className="mt-2">
-                <DiasCheckboxes
-                  value={horarioCitas.dias}
-                  onChange={(v) => setHorarioCitas((p) => ({ ...p, dias: v }))}
-                />
-              </div>
-            </Field>
-            <div className="grid gap-5 md:grid-cols-3">
-              <Field label="Hora de inicio">
-                <Input
-                  type="time"
-                  value={horarioCitas.hora_inicio}
-                  onChange={(e) => setHorarioCitas((p) => ({ ...p, hora_inicio: e.target.value }))}
-                />
-              </Field>
-              <Field label="Hora de cierre">
-                <Input
-                  type="time"
-                  value={horarioCitas.hora_fin}
-                  onChange={(e) => setHorarioCitas((p) => ({ ...p, hora_fin: e.target.value }))}
-                />
-              </Field>
-              <Field label="Intervalo entre citas">
-                <select
-                  value={horarioCitas.intervalo}
-                  onChange={(e) => setHorarioCitas((p) => ({ ...p, intervalo: Number(e.target.value) }))}
-                  className="w-full border border-border bg-card-bg px-4 py-3 text-sm text-text-light outline-none focus:border-gold"
-                >
-                  {INTERVALOS.map((i) => (
-                    <option key={i} value={i}>{i} minutos</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-          </div>
-          <div className="mt-6 flex justify-end">
-            <SaveButton state={saveHorarioCitas.state} onClick={() => saveHorarioCitas.save(horarioCitas)} />
-          </div>
-        </section>
-
-        {/* ── 5. FESTIVOS ── */}
-        <section className="border border-border bg-card-bg p-6">
-          <SectionHeader
-            title="Días festivos y excepciones"
-            subtitle="El sistema bloquea automáticamente estos días en el formulario de citas."
-          />
-          <div className="space-y-4">
-            <div className="flex gap-3">
-              <Input
-                type="date"
-                value={nuevaFecha}
-                onChange={(e) => setNuevaFecha(e.target.value)}
-                className="flex-1"
-              />
-              <button
-                type="button"
-                onClick={addFestivo}
-                className="flex items-center gap-2 border border-gold bg-gold px-5 py-3 font-montserrat text-xs font-bold uppercase tracking-widest text-primary hover:bg-gold/90"
-              >
-                <Plus size={14} /> Agregar
-              </button>
-            </div>
-            {festivos.fechas.length === 0 ? (
-              <p className="py-6 text-center text-sm font-light text-text-muted">
-                No hay días festivos configurados.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {festivos.fechas.map((f) => {
-                  const [y, m, d] = f.split('-')
-                  const display = `${d}/${m}/${y}`
-                  return (
-                    <div key={f} className="flex items-center justify-between border border-border bg-primary px-4 py-3">
-                      <span className="font-mono text-sm text-text-light">{display}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeFestivo(f)}
-                        className="text-text-muted transition-colors hover:text-red-400"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-          <div className="mt-6 flex justify-end">
-            <SaveButton state={saveFestivos.state} onClick={() => saveFestivos.save(festivos)} />
-          </div>
-        </section>
-
+    <>
+      <div className={elegido ? 'hidden lg:block' : ''}>
+        <Cabecera titulo="Configuración del sitio" descripcion="Los demás textos y las fotos se editan en el propio sitio, con el modo edición." acciones={<Button href="/" target="_blank" variant="secondary" compacto>Abrir el sitio</Button>} />
       </div>
-    </main>
+
+      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10">
+        <nav aria-label="Temas" className={elegido ? 'hidden lg:block' : ''}>
+          <ul className="divide-y divide-linea border-y border-linea lg:divide-y-0 lg:border-0">
+            {TEMAS.map(({ id, nombre, resumen, icono: Icono, claves }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => { if (id !== elegido?.id) irA(id) }}
+                  aria-current={id === tema.id ? 'true' : undefined}
+                  className={`flex w-full items-center gap-4 py-4 text-left lg:rounded-md lg:px-3 lg:py-3 lg:hover:bg-texto/10 ${id === tema.id ? 'lg:bg-texto/10' : ''}`}
+                >
+                  <Icono size={22} className="shrink-0 text-acento" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold text-texto">{nombre}</span>
+                    <span className="block text-base text-suave lg:hidden">{resumen}</span>
+                    {sucias(claves) && <span className="mt-0.5 block text-sm font-medium text-acento">Sin guardar</span>}
+                  </span>
+                  <ChevronRight size={20} className="shrink-0 text-suave lg:hidden" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className={`max-w-2xl ${elegido ? '' : 'hidden lg:block'}`}>
+          <Button variant="tertiary" compacto onClick={() => irA(null)} className="-mt-2 mb-2 lg:hidden"><ArrowLeft size={18} aria-hidden="true" /> Todos los temas</Button>
+          <h2 className="mb-5 text-xl font-semibold text-texto">{tema.nombre}</h2>
+          {recuperado && sucias(tema.claves) && <p role="status" className="mb-5 text-base text-suave">Se recuperaron cambios que no había guardado.</p>}
+
+          {tema.id === 'contacto' && (
+            <div className="space-y-5">
+              <Campo etiqueta="Teléfono" ayuda={telefonoValido(contacto.telefono) ? 'El que marca el botón Llamar en todo el sitio.' : 'Con este número el sitio oculta el botón Llamar. Escríbalo completo.'}>
+                {(c) => <input {...c} type="tel" value={contacto.telefono} onChange={(e) => poner('contacto', { telefono: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="WhatsApp" ayuda="Con código de país, por ejemplo +593 9…">
+                {(c) => <input {...c} type="tel" value={contacto.whatsapp} onChange={(e) => poner('contacto', { whatsapp: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="Mensaje de WhatsApp" ayuda="Aparece ya escrito cuando alguien abre WhatsApp desde el sitio.">
+                {(c) => <textarea {...c} rows={3} value={contacto.whatsapp_mensaje} onChange={(e) => poner('contacto', { whatsapp_mensaje: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="Correo electrónico" ayuda="Si lo deja vacío, el sitio no muestra ningún correo.">
+                {(c) => <input {...c} type="email" value={contacto.correo} onChange={(e) => poner('contacto', { correo: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="Dirección">
+                {(c) => <input {...c} value={contacto.direccion} onChange={(e) => poner('contacto', { direccion: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="Texto del horario" ayuda="Se lee en el pie y en Contacto. Escríbalo igual que el horario de atención.">
+                {(c) => <input {...c} value={contacto.horas} onChange={(e) => poner('contacto', { horas: e.target.value })} />}
+              </Campo>
+              <Campo etiqueta="Texto de urgencias" ayuda="Va junto al horario.">
+                {(c) => <input {...c} value={contacto.emergencia} onChange={(e) => poner('contacto', { emergencia: e.target.value })} />}
+              </Campo>
+
+              <h3 className="border-t border-linea pt-6 text-lg font-semibold text-texto">Redes sociales</h3>
+              {(['linkedin', 'instagram', 'facebook'] as const).map((red) => (
+                <Campo
+                  key={red}
+                  etiqueta={{ linkedin: 'LinkedIn', instagram: 'Instagram', facebook: 'Facebook' }[red]}
+                  ayuda={redes[red] && !esPerfil(redes[red]) ? 'Esta dirección abre la portada de la red, no su perfil. Pegue la dirección completa del perfil o déjelo vacío para que no se muestre.' : 'Déjelo vacío si no tiene.'}
+                >
+                  {(c) => <input {...c} type="url" value={redes[red]} onChange={(e) => poner('redes_sociales', { [red]: e.target.value })} />}
+                </Campo>
+              ))}
+            </div>
+          )}
+
+          {tema.id === 'horario' && (
+            <div className="space-y-6">
+              <p className="text-base text-suave">En este horario el sitio destaca Llamar. Fuera de él destaca WhatsApp y muestra el mensaje de abajo.</p>
+              <Dias etiqueta="Días de atención" value={atencion.dias} onChange={(dias) => poner('horario_atencion', { dias })} />
+              <div className="grid grid-cols-2 gap-4">
+                <Campo etiqueta="Desde">{(c) => <input {...c} type="time" value={atencion.hora_inicio} onChange={(e) => poner('horario_atencion', { hora_inicio: e.target.value })} />}</Campo>
+                <Campo etiqueta="Hasta">{(c) => <input {...c} type="time" value={atencion.hora_fin} onChange={(e) => poner('horario_atencion', { hora_fin: e.target.value })} />}</Campo>
+              </div>
+              <Campo etiqueta="Mensaje fuera de horario">
+                {(c) => <textarea {...c} rows={3} value={atencion.mensaje_fuera} onChange={(e) => poner('horario_atencion', { mensaje_fuera: e.target.value })} />}
+              </Campo>
+              <TextosAparte>
+                <p>El pie y Contacto dicen “{contacto.horas}”.</p>
+                <Button variant="tertiary" compacto onClick={() => irA('contacto')}>Corregirlo en Contacto y redes</Button>
+              </TextosAparte>
+            </div>
+          )}
+
+          {tema.id === 'citas' && (
+            <div className="space-y-6">
+              <Dias etiqueta="Días en que se puede reservar" value={citas.dias} onChange={(dias) => poner('horario_citas', { dias })} />
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                <Campo etiqueta="Desde">{(c) => <input {...c} type="time" value={citas.hora_inicio} onChange={(e) => poner('horario_citas', { hora_inicio: e.target.value })} />}</Campo>
+                <Campo etiqueta="Hasta">{(c) => <input {...c} type="time" value={citas.hora_fin} onChange={(e) => poner('horario_citas', { hora_fin: e.target.value })} />}</Campo>
+                <Campo etiqueta="Una cita cada" className="col-span-2 sm:col-span-1">
+                  {(c) => (
+                    <select {...c} value={citas.intervalo} onChange={(e) => poner('horario_citas', { intervalo: Number(e.target.value) })}>
+                      {INTERVALOS.map((i) => <option key={i} value={i}>{i} minutos</option>)}
+                    </select>
+                  )}
+                </Campo>
+              </div>
+              <TextosAparte>
+                <p>La página Agenda dice “{initialConfig.agenda_page.horario_texto1}” y “{initialConfig.agenda_page.horario_texto2}”.</p>
+                <Button href="/agenda" target="_blank" variant="tertiary" compacto>Corregirlo en la página Agenda</Button>
+              </TextosAparte>
+
+              <div className="border-t border-linea pt-6">
+                <h3 className="text-lg font-semibold text-texto">Feriados y días sin citas</h3>
+                <div className="mt-4 flex items-end gap-3">
+                  <Campo etiqueta="Fecha" className="min-w-0 flex-1">
+                    {(c) => <input {...c} type="date" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} />}
+                  </Campo>
+                  <Button variant="secondary" onClick={agregarFecha} disabled={!nuevaFecha}><Plus size={18} aria-hidden="true" /> Agregar</Button>
+                </div>
+                {festivos.fechas.length === 0 ? (
+                  <p className="mt-4 text-base text-suave">No hay días bloqueados. Agregue una fecha y nadie podrá reservar ese día.</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-linea border-y border-linea">
+                    {festivos.fechas.map((f) => (
+                      <li key={f} className="flex items-center justify-between gap-3 py-1 text-base text-texto">
+                        {etiquetaDia(f, hoy)}
+                        <button type="button" onClick={() => poner('festivos', { fechas: festivos.fechas.filter((x) => x !== f) })} aria-label={`Quitar ${etiquetaDia(f, hoy)}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-suave hover:bg-texto/10 hover:text-texto">
+                          <X size={20} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          <BarraGuardar
+            sucio={sucias(tema.claves)}
+            guardando={guardando}
+            guardado={guardado === tema.id}
+            error={error?.tema === tema.id ? error.texto : null}
+            mensaje={`Cambios sin guardar en ${tema.nombre}`}
+            accion={tema.accion}
+            onGuardar={guardar}
+            onDescartar={descartar}
+          />
+        </div>
+      </div>
+
+      <SalidaSinGuardar activo={haySucios} onDescartar={() => sessionStorage.removeItem(COPIA)} />
+    </>
   )
 }

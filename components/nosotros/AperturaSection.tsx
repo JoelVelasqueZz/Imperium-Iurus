@@ -14,34 +14,23 @@ export default function AperturaSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)} bottomButton>
-    <section className="premium-surface px-4 pb-20 pt-36 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl text-center">
-        <p className="font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold-light">
-          {nosotros_page.eyebrow}
-        </p>
-        <h1 className="mt-6 font-trajan text-4xl font-bold uppercase tracking-[0.08em] text-white md:text-6xl">
-          {nosotros_page.titulo}
-        </h1>
-        <p className="mx-auto mt-7 max-w-3xl text-lg font-light leading-8 text-text-muted">
+    <section className="bajo-cabecera bg-card-bg pb-12 lg:pb-20">
+      <div className="contenedor text-center">
+        {nosotros_page.eyebrow && <p className="antetitulo mb-3 animate-entrar lg:text-base">{nosotros_page.eyebrow}</p>}
+        <h1 style={{ animationDelay: '120ms' }} className="titulo-pagina animate-entrar mx-auto max-w-5xl uppercase max-[359px]:text-[1.625rem] lg:text-[3.5rem] lg:tracking-[0.03em]">{nosotros_page.titulo}</h1>
+        <div className="raya mt-5 w-24" />
+        <p style={{ animationDelay: '360ms' }} className="entrada mx-auto mt-6 animate-entrar">
           <Highlight
             text={nosotros_page.intro}
             phrases={['libertad', 'el patrimonio', 'la reputación', 'la continuidad empresarial']}
-            className="font-semibold text-text-light"
+            className="font-semibold text-texto"
           />
         </p>
-        <p className="mx-auto mt-8 max-w-4xl text-base font-light leading-8 text-text-light">
-          <Highlight
-            text={nosotros_page.descripcion}
-            phrases={['derecho penal estratégico']}
-            className="font-semibold text-gold"
-          />
+        <p style={{ animationDelay: '480ms' }} className="lectura mx-auto mt-6 animate-entrar !text-texto lg:text-lg">
+          <Highlight text={nosotros_page.descripcion} phrases={['derecho penal estratégico']} className="font-semibold text-gold" />
         </p>
-        <p className="mx-auto mt-4 max-w-4xl text-base font-light leading-8 text-text-muted">
-          <Highlight
-            text={nosotros_page.tagline}
-            phrases={['respuesta inmediata']}
-            className="font-semibold text-text-light"
-          />
+        <p style={{ animationDelay: '600ms' }} className="lectura mx-auto mt-4 animate-entrar lg:text-lg">
+          <Highlight text={nosotros_page.tagline} phrases={['respuesta inmediata']} className="font-semibold text-texto" />
         </p>
       </div>
     </section>
@@ -57,7 +46,7 @@ export default function AperturaSection() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <Field label="Título">
@@ -69,7 +58,7 @@ export default function AperturaSection() {
           <Field label="Descripción de la firma">
             <Textarea rows={4} value={draft.descripcion} onChange={(e) => setDraft((p) => ({ ...p, descripcion: e.target.value }))} />
           </Field>
-          <Field label="Tagline (frase final)">
+          <Field label="Frase final">
             <Textarea rows={2} value={draft.tagline} onChange={(e) => setDraft((p) => ({ ...p, tagline: e.target.value }))} />
           </Field>
         </>

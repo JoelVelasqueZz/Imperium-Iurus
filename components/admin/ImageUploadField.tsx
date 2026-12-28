@@ -1,7 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Loader2, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
+import Button from '@/components/ui/Button'
+import { MensajeError } from '@/components/ui/Campo'
 
 type Props = {
   label: string
@@ -38,34 +40,27 @@ export default function ImageUploadField({ label, value, carpeta, onChange }: Pr
 
   return (
     <div>
-      <label className="mb-1.5 block font-montserrat text-xs font-medium uppercase tracking-widest text-text-muted">
-        {label}
-      </label>
-      <div className="flex items-center gap-4">
-        <div className="relative h-20 w-32 shrink-0 overflow-hidden border border-border bg-card-bg">
+      <p className="mb-1.5 font-inter text-base font-medium text-texto">{label}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+        <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-md border border-linea bg-panel sm:h-24 sm:w-36">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-[10px] text-text-muted">Sin imagen</div>
+            <span className="flex h-full items-center justify-center text-sm text-suave">Sin foto</span>
           )}
         </div>
-        <div className="flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Button variant="secondary" compacto className="w-full sm:w-auto" onClick={() => inputRef.current?.click()} cargando={uploading && 'Subiendo…'}>
+            <Upload size={18} aria-hidden="true" /> {value ? 'Cambiar foto' : 'Subir foto'}
+          </Button>
           <input
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="https://... o /imagen.jpg"
-            className="w-full border border-border bg-card-bg px-4 py-2.5 text-sm text-text-light outline-none focus:border-gold"
+            placeholder="O pegue la dirección de una foto"
+            aria-label={`${label}: dirección de la foto`}
+            className="campo"
           />
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={uploading}
-            className="flex items-center gap-2 border border-gold/50 px-3 py-1.5 font-montserrat text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:border-gold hover:bg-gold/10 disabled:opacity-60"
-          >
-            {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-            {uploading ? 'Subiendo...' : 'Subir desde Supabase Storage'}
-          </button>
           <input
             ref={inputRef}
             type="file"
@@ -78,7 +73,7 @@ export default function ImageUploadField({ label, value, carpeta, onChange }: Pr
               e.target.value = ''
             }}
           />
-          {error && <p className="text-[11px] text-red-400">{error}</p>}
+          {error && <MensajeError>{error}</MensajeError>}
         </div>
       </div>
     </div>

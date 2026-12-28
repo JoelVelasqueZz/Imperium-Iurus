@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import { Check, ChevronDown } from 'lucide-react'
-import { AnimatePresence, m } from 'framer-motion'
+import Button from '@/components/ui/Button'
 import SectionHeader from '@/components/ui/SectionHeader'
+import { useMediaQuery } from '@/components/ui/useMediaQuery'
 import { serviceBlocks } from '@/lib/constants'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
 import EditableSection from '@/components/admin/EditableSection'
@@ -13,89 +13,68 @@ import { Field, Input, Textarea, ListEditor } from '@/components/admin/ConfigFor
 import ImageUploadField from '@/components/admin/ImageUploadField'
 import type { ImagenesConfig } from '@/lib/config-utils'
 
-export default function ServicesBlock({ bottomButton = false }: { bottomButton?: boolean }) {
-  const [open, setOpen] = useState(serviceBlocks[0].id)
+export default function ServicesBlock({ bottomButton = false, centrado = false }: { bottomButton?: boolean; centrado?: boolean }) {
+  // Teléfono: acordeón, todo cerrado. Escritorio: lista a la izquierda y siempre un área a la derecha.
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const escritorio = useMediaQuery('(min-width: 1024px)')
   const [textModalOpen, setTextModalOpen] = useState(false)
   const [imagesModalOpen, setImagesModalOpen] = useState(false)
   const { imagenes, services_block } = useSiteConfig()
   const updateConfig = useUpdateConfig()
-  const serviceImages: Record<string, string> = imagenes.servicios
 
   return (
     <>
     <EditableSection onEdit={() => setTextModalOpen(true)} label="Editar textos" bottomButton={bottomButton}>
-    <section className="bg-stone px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="sobre-piedra bg-stone-light py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={services_block.eyebrow}
           title={services_block.titulo}
           subtitle={services_block.subtitulo}
-          invert
+          centrado={centrado}
         />
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div data-aparece="" className="border-t border-linea lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_1fr] lg:border-t-0">
           {serviceBlocks.map(({ id, icon: Icon }, index) => {
             const { title, headline, desc, services, impact } = services_block.items[index] ?? serviceBlocks[index]
-            const isOpen = open === id
+            const visible = abierta === id
+            const porDefecto = abierta === null && index === 0
+            const activa = visible || (escritorio && porDefecto)
             return (
-              <m.article
-                key={id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-80px' }}
-                className="relative overflow-hidden border border-primary/15 p-7 transition-all duration-300 hover:border-l-[3px] hover:border-l-gold"
-              >
-                {/* Imagen de fondo con overlay claro */}
-                <Image
-                  src={serviceImages[id]}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover opacity-15"
-                />
-                <div className="absolute inset-0 bg-stone-light/90" />
-
-                {/* Contenido */}
-                <div className="relative z-10">
+              <article key={id} className="border-b border-linea lg:contents">
+                <h3 className="lg:col-start-1">
                   <button
                     type="button"
-                    className="focus-gold flex w-full items-start justify-between gap-4 text-left"
-                    onClick={() => setOpen(isOpen ? '' : id)}
-                    aria-expanded={isOpen}
+                    onClick={() => setAbierta(visible && !escritorio ? null : id)}
+                    aria-expanded={activa}
+                    aria-controls={`area-${id}`}
+                    className={`flex min-h-16 w-full items-center gap-4 py-3 text-left font-inter text-lg text-texto transition-colors lg:border-b lg:border-l-4 lg:border-b-linea lg:px-5 lg:py-5 ${
+                      activa ? 'font-semibold lg:border-l-primary lg:bg-stone' : 'font-semibold lg:border-l-transparent lg:font-medium lg:hover:bg-stone/60'
+                    }`}
                   >
-                    <span className="flex gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-gold/70 bg-primary text-gold">
-                        <Icon size={24} aria-hidden="true" />
-                      </span>
-                      <span>
-                        <span className="font-cinzel text-xs font-semibold uppercase tracking-[0.28em] text-gold">{title}</span>
-                        <h3 className="mt-3 font-cinzel text-xl font-semibold tracking-wide text-primary">{headline}</h3>
-                      </span>
-                    </span>
-                    <ChevronDown className={`mt-2 shrink-0 text-gold transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    <Icon size={24} className="shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{title}</span>
+                    <ChevronDown size={22} className={`shrink-0 transition-transform lg:-rotate-90 ${visible ? 'rotate-180 lg:-rotate-90' : ''}`} aria-hidden="true" />
                   </button>
-                  <p className="mt-5 font-inter text-sm font-light leading-7 text-primary/65">{desc}</p>
-                  <AnimatePresence initial={false}>
-                    {isOpen ? (
-                      <m.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                      >
-                        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                          {services.map((service) => (
-                            <li key={service} className="flex gap-2 font-inter text-sm font-light text-primary/65">
-                              <Check size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-                              {service}
-                            </li>
-                          ))}
-                        </ul>
-                        <p className="mt-6 border-t border-primary/15 pt-5 font-cinzel text-sm font-semibold tracking-wide text-gold">{impact}</p>
-                      </m.div>
-                    ) : null}
-                  </AnimatePresence>
+                </h3>
+                <div
+                  id={`area-${id}`}
+                  className={`pb-6 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:py-2 lg:pl-12 ${
+                    visible ? 'animate-subir' : porDefecto ? 'hidden lg:block' : 'hidden'
+                  }`}
+                >
+                  <p className="max-w-[28ch] text-xl font-semibold leading-snug text-texto lg:text-2xl">{headline}</p>
+                  <p className="lectura mt-3">{desc}</p>
+                  <ul className="mt-5 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+                    {services.map((service) => (
+                      <li key={service} className="flex gap-2.5 text-base text-texto">
+                        <Check size={18} className="mt-1 shrink-0" aria-hidden="true" />
+                        {service}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-6 max-w-[60ch] text-base font-semibold text-texto">{impact}</p>
                 </div>
-              </m.article>
+              </article>
             )
           })}
         </div>
@@ -114,7 +93,7 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -125,17 +104,17 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
               <Input value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
             </Field>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            compacto
             onClick={() => { setTextModalOpen(false); setImagesModalOpen(true) }}
-            className="w-full border border-gold/50 px-4 py-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:border-gold hover:bg-gold/10"
           >
-            Editar imágenes de fondo →
-          </button>
+            Fotos de esta sección
+          </Button>
           <div className="space-y-4">
             {draft.items.map((service, i) => (
-              <div key={serviceBlocks[i]?.title ?? `servicio-${i}`} className="space-y-3 border border-border bg-card-bg p-4">
-                <p className="font-montserrat text-xs font-bold uppercase tracking-widest text-gold">
+              <div key={serviceBlocks[i]?.title ?? `servicio-${i}`} className="space-y-3 rounded-md border border-linea p-4">
+                <p className="text-base font-semibold text-texto">
                   {serviceBlocks[i]?.title ?? `Área ${i + 1}`}
                 </p>
                 <Field label="Título">
@@ -203,9 +182,10 @@ export default function ServicesBlock({ bottomButton = false }: { bottomButton?:
     >
       {(draft, setDraft) => (
         <div className="space-y-4">
+          <p className="text-base text-suave">Por ahora estas fotos no se muestran en la página. Se conservan para cuando haya fotos reales de la firma.</p>
           {serviceBlocks.map(({ id, title }, i) => (
-            <div key={id} className="border border-border bg-card-bg p-4">
-              <p className="mb-3 font-montserrat text-xs font-bold uppercase tracking-widest text-gold">{title}</p>
+            <div key={id} className="rounded-md border border-linea p-4">
+              <p className="mb-3 text-base font-semibold text-texto">{title}</p>
               <ImageUploadField
                 label="Imagen de fondo"
                 value={draft.servicios[id as keyof typeof draft.servicios]}

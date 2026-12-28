@@ -1,8 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { getUser } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/admin-auth'
+import { ARTICULOS_TAG } from '@/lib/blog'
 import { supabaseErrorResponse } from '@/lib/api-errors'
 
 const patchSchema = z.object({
@@ -40,6 +42,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .update({ ...parsed.data, updated_at: new Date().toISOString() })
     .eq('id', id)
   if (error) return supabaseErrorResponse('admin/articulos PATCH', error, 'Error al actualizar el artículo.')
+  revalidateTag(ARTICULOS_TAG)
   return NextResponse.json({ success: true })
 }
 
@@ -50,5 +53,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   const { id } = await params
   const { error } = await supabase.from('articulos').delete().eq('id', id)
   if (error) return supabaseErrorResponse('admin/articulos DELETE', error, 'Error al eliminar el artículo.')
+  revalidateTag(ARTICULOS_TAG)
   return NextResponse.json({ success: true })
 }

@@ -15,26 +15,18 @@ export default function ConfidencialidadSection() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <SectionHeader
-          title={confidencialidad_block.titulo}
-          subtitle={confidencialidad_block.subtitulo}
-        />
-        <div className="grid gap-4 md:grid-cols-5">
-          {confidencialidad_block.items.map((item) => (
-            <div
-              key={item}
-              className="border border-gold/20 bg-card-bg p-5 text-center transition-colors hover:border-gold"
-            >
-              <Lock className="mx-auto mb-4 text-gold" size={24} aria-hidden="true" />
-              <p className="font-inter text-sm font-medium text-text-light">{item}</p>
-            </div>
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
+        <SectionHeader title={confidencialidad_block.titulo} subtitle={confidencialidad_block.subtitulo} centrado />
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
+          {confidencialidad_block.items.map((item, index) => (
+            <li key={index} data-aparece="" className="group flex items-center gap-4 rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold px-5 py-3.5 text-lg font-medium leading-snug text-texto lg:flex-col lg:gap-3 lg:px-3 lg:py-6 lg:text-center">
+              <Lock className="shrink-0 text-gold transition-transform duration-300 group-hover:scale-110" size={26} aria-hidden="true" />
+              {item}
+            </li>
           ))}
-        </div>
-        <p className="mt-10 text-center font-cinzel text-xl font-semibold text-gold">
-          {confidencialidad_block.closing}
-        </p>
+        </ul>
+        <p data-aparece="" className="cierre mt-8 lg:mt-12">{confidencialidad_block.closing}</p>
       </div>
     </section>
     </EditableSection>
@@ -55,11 +47,11 @@ export default function ConfidencialidadSection() {
           <Field label="Subtítulo de la sección">
             <Textarea rows={2} value={draft.subtitulo} onChange={(e) => setDraft((p) => ({ ...p, subtitulo: e.target.value }))} />
           </Field>
-          <Field label="Lista de items (5)">
+          <Field label="Lista de casos (5)">
             <ListEditor
               items={draft.items}
               onChange={(items) => setDraft((p) => ({ ...p, items }))}
-              placeholder="Agregar item..."
+              placeholder="Agregar un caso"
             />
           </Field>
           <Field label="Frase de cierre">

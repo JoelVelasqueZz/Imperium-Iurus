@@ -12,9 +12,9 @@ export default function EditableSection({
 }: {
   label?: string
   onEdit: () => void
-  /** Agrega mt-16 al wrapper para secciones que renderizan justo debajo del navbar fijo */
+  /** Agrega margen superior para secciones que quedan justo debajo de la cabecera fija */
   topSafe?: boolean
-  /** Ubica el botón en la esquina inferior derecha en vez de la superior (útil para Hero que tiene navbar encima) */
+  /** Ubica el botón en la esquina inferior derecha en vez de la superior (para la portada, que tiene la cabecera encima) */
   bottomButton?: boolean
   children: React.ReactNode
 }) {
@@ -23,16 +23,16 @@ export default function EditableSection({
   if (!editMode) return <>{children}</>
 
   return (
-    <div className={`relative ${topSafe ? 'mt-16' : ''}`}>
+    <div className={`relative ${topSafe ? 'mt-6' : ''}`}>
       <div className="pointer-events-none absolute inset-0 z-30 border-2 border-gold" />
       <button
         type="button"
         onClick={onEdit}
-        className={`absolute z-40 flex items-center gap-2 border border-gold bg-primary px-3 py-2 font-montserrat text-xs font-bold uppercase tracking-widest text-gold shadow-lg shadow-black/50 transition-colors hover:bg-gold hover:text-primary ${
+        className={`absolute z-30 flex min-h-11 items-center gap-2 rounded-md border border-gold bg-primary px-4 font-inter text-base font-semibold text-gold transition-colors hover:bg-gold hover:text-primary ${
           bottomButton ? 'bottom-3 right-3' : 'right-3 top-3'
         }`}
       >
-        <Pencil size={13} /> {label}
+        <Pencil size={18} aria-hidden="true" /> {label}
       </button>
       {children}
     </div>

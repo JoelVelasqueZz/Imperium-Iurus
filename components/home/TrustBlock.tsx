@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { m } from 'framer-motion'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { trustCards } from '@/lib/constants'
 import { useSiteConfig, useUpdateConfig } from '@/components/providers/ConfigProvider'
@@ -26,38 +25,32 @@ export default function TrustBlock() {
   return (
     <>
     <EditableSection onEdit={() => setModalOpen(true)}>
-    <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="bg-primary py-12 lg:py-20">
+      <div className="contenedor">
         <SectionHeader
           eyebrow={trust_block.eyebrow}
           title={trust_block.titulo}
           subtitle={trust_block.subtitulo}
+          centrado
         />
-        <m.div
-          className="grid gap-5 md:grid-cols-2 lg:grid-cols-3"
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: '-100px' }}
-          variants={{ show: { transition: { staggerChildren: 0.1 } }, hidden: {} }}
-        >
+        {/* Seis tarjetas de 3 en 3; en el teléfono, filas sin caja para no alargar la página. */}
+        <div className="grid gap-y-8 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
           {trustCards.map(({ icon: Icon }, index) => {
             const { title, body, sub } = trust_block.tarjetas[index] ?? trustCards[index]
             return (
-              <m.article
-                key={title}
-                variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0 } }}
-                className="group border border-border bg-card-bg p-8 shadow-lg shadow-black/40 transition-all duration-300 hover:border-gold"
-              >
-                <Icon className="mb-5 text-gold" size={32} aria-hidden="true" />
-                <h3 className="font-cinzel text-lg font-semibold tracking-wide text-text-light">{title}</h3>
-                <p className="mt-4 font-inter text-sm font-light leading-7 text-text-muted">
-                  <Highlight text={body} phrases={BODY_HIGHLIGHTS[index] ?? []} className="font-semibold text-text-light" />
-                </p>
-                <p className="mt-5 border-t border-border pt-4 font-inter text-xs font-medium uppercase tracking-widest text-gold">{sub}</p>
-              </m.article>
+              <article key={index} data-aparece="" className="group flex gap-4 md:block md:rounded-[10px] md:border md:border-linea md:bg-panel md:p-7 md:transition-colors md:hover:border-gold">
+                <Icon className="mt-0.5 h-7 w-7 shrink-0 text-gold transition-transform duration-300 group-hover:scale-110 md:mb-5 md:mt-0 md:h-8 md:w-8" aria-hidden="true" />
+                <div>
+                  <h3 className="titulo-fila text-balance">{title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-suave md:mt-3">
+                    <Highlight text={body} phrases={BODY_HIGHLIGHTS[index] ?? []} className="font-semibold text-texto" />
+                  </p>
+                  {sub && <p className="mt-2 text-base font-medium text-gold md:mt-5 md:border-t md:border-linea md:pt-4">{sub}</p>}
+                </div>
+              </article>
             )
           })}
-        </m.div>
+        </div>
       </div>
     </section>
     </EditableSection>
@@ -72,7 +65,7 @@ export default function TrustBlock() {
     >
       {(draft, setDraft) => (
         <>
-          <Field label="Eyebrow (texto pequeño superior)">
+          <Field label="Texto pequeño sobre el título">
             <Input value={draft.eyebrow} onChange={(e) => setDraft((p) => ({ ...p, eyebrow: e.target.value }))} />
           </Field>
           <div className="grid gap-5 md:grid-cols-2">
@@ -85,7 +78,7 @@ export default function TrustBlock() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {draft.tarjetas.map((tarjeta, i) => (
-              <div key={trustCards[i]?.title ?? `tarjeta-${i}`} className="space-y-2 border border-border bg-card-bg p-4">
+              <div key={trustCards[i]?.title ?? `tarjeta-${i}`} className="space-y-2 rounded-md border border-linea p-4">
                 <Input
                   value={tarjeta.title}
                   placeholder="Título de la tarjeta"
@@ -105,7 +98,7 @@ export default function TrustBlock() {
                 />
                 <Input
                   value={tarjeta.sub}
-                  placeholder="Línea de impacto (dorada)"
+                  placeholder="Frase final"
                   onChange={(e) => setDraft((p) => ({
                     ...p,
                     tarjetas: p.tarjetas.map((t, idx) => (idx === i ? { ...t, sub: e.target.value } : t)),

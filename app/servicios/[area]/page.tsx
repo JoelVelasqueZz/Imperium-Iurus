@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import GoldDivider from '@/components/ui/GoldDivider'
+import { ArrowLeft } from 'lucide-react'
+import Button from '@/components/ui/Button'
+import { BotonesUrgencia } from '@/components/shared/ContactoUrgente'
 import FinalCTA from '@/components/home/FinalCTA'
 import { getAreaConServicios, type AreaConServicios } from '@/lib/catalogo'
 import { SITE_URL } from '@/lib/site'
@@ -56,54 +58,43 @@ export default async function AreaPage({ params }: Props) {
   if (!area) notFound()
 
   return (
-    <main className="pt-20">
-      <section className="bg-primary px-4 py-24 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <nav aria-label="Ruta de navegación" className="mb-10 font-inter text-sm font-light text-text-muted">
-            <Link href="/servicios" className="focus-gold hover:text-gold">Servicios</Link>
+    <main>
+      <section className="bajo-cabecera bg-primary pb-12 lg:pb-20">
+        <div className="contenedor">
+          <nav aria-label="Ruta de navegación" className="-mt-3 mb-3 text-base text-suave lg:mb-6">
+            <Link href="/servicios" className="inline-flex min-h-11 items-center text-gold underline decoration-1 underline-offset-4 hover:decoration-2">Servicios</Link>
             <span className="mx-2" aria-hidden="true">/</span>
-            <span>{area.nombre}</span>
+            <span aria-current="page">{area.nombre}</span>
           </nav>
 
-          <div className="mx-auto mb-12 max-w-3xl text-center">
-            <p className="mb-3 font-cinzel text-xs font-semibold uppercase tracking-[0.35em] text-gold">
-              Área {String(area.numero).padStart(2, '0')}
-            </p>
-            <h1 className="font-cinzel text-3xl font-bold tracking-wider text-gold md:text-4xl">{area.nombre}</h1>
-            <GoldDivider />
+          <div className="mx-auto mb-8 max-w-4xl text-center lg:mb-12">
+            <p className="antetitulo mb-2 animate-entrar">Área {String(area.numero).padStart(2, '0')}</p>
+            <h1 style={{ animationDelay: '120ms' }} className="titulo-pagina animate-entrar !text-gold">{area.nombre}</h1>
+            <div className="raya mt-4 w-16" />
           </div>
 
           {area.servicios.length === 0 ? (
-            <p className="text-center font-inter text-base font-light text-text-muted">
-              Los servicios de esta área estarán disponibles próximamente.
-            </p>
+            <p className="entrada mx-auto text-center">Los servicios de esta área estarán disponibles próximamente.</p>
           ) : (
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
               {area.servicios.map((servicio) => (
-                <li
-                  key={servicio.slug}
-                  className="flex items-center gap-4 border border-border bg-card-bg p-6 transition-colors duration-300 hover:border-gold"
-                >
-                  <span
-                    className="flex h-12 w-12 shrink-0 items-center justify-center border border-gold/70 bg-primary font-cinzel text-sm font-semibold text-gold"
-                    aria-hidden="true"
-                  >
+                <li key={servicio.slug} data-aparece="" className="flex items-center gap-4 rounded-[10px] border border-linea bg-panel transition-colors hover:border-gold p-3 lg:p-5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-gold/70 bg-primary font-trajan text-base font-bold text-gold" aria-hidden="true">
                     {String(servicio.numero).padStart(2, '0')}
                   </span>
-                  <h2 className="font-inter text-base font-normal text-text-light">{servicio.nombre}</h2>
+                  <h2 className="font-inter text-base font-medium leading-snug text-texto lg:text-lg">{servicio.nombre}</h2>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="mt-12 text-center">
-            <Link
-              href="/servicios"
-              className="focus-gold font-cinzel text-sm font-semibold tracking-wide text-gold transition-colors hover:text-gold-bright"
-            >
-              ← Todas las áreas
-            </Link>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:mt-12">
+            <BotonesUrgencia className="w-full sm:w-auto" />
+            <Button href="/agenda" variant="tertiary" className="sm:ml-3">Agendar una cita</Button>
           </div>
+          <p className="mt-3 text-center">
+            <Button href="/servicios" variant="tertiary"><ArrowLeft size={18} aria-hidden="true" /> Todas las áreas</Button>
+          </p>
         </div>
       </section>
       <FinalCTA />
