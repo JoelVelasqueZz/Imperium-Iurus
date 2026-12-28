@@ -48,7 +48,7 @@ Instalar n8n con [N8N_LOCAL.md](N8N_LOCAL.md). Después:
 
 El archivo del repositorio no lleva credenciales. Si se vuelve a exportar, comprobarlo antes de subirlo.
 
-n8n marca cada correo como leído al recibirlo. Si el sitio no responde, lo intenta 5 veces; si aun así falla, la ejecución queda en **Executions** y se reintenta desde ahí. No se duplica.
+n8n solo toma correos sin leer que hayan llegado desde el día en que se activó el flujo, y los marca como leídos. Si el sitio no responde, lo intenta 5 veces; si aun así falla, la ejecución queda en **Executions** y se reintenta desde ahí. No se duplica.
 
 ## Reglas importantes
 
